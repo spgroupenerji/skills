@@ -16,7 +16,7 @@ Tablodaki adlar kurulu beceriler ve bağlanabilir MCP'lerdir; çağrı biçimi r
 
 | Aşama | Birincil | Ne zaman / sınır | Çıktı ve kanıt |
 | --- | --- | --- | --- |
-| Brief ve niyet | brainstorming, sp-orkestra, research | Kapsam belirsiz, yeni/yeniden tasarım, çok adımlı iş | Onaylı brief, karar notu |
+| Brief ve niyet | brainstorming, research | Kapsam belirsiz, yeni/yeniden tasarım, çok adımlı iş | Onaylı brief, karar notu |
 | Sanat yönü | design-taste-frontend, frontend-design, hallmark, ui-ux-pro-max, awesome-design-md, brand-intake, design-system, sp-zen-dizayn | Yeni sayfa, AI-slop kırma, token sistemi, marka dili, Apple-klasik | Yön sheet, design package, ekran |
 | Denetim ve cila | impeccable, emil-design-eng, break-ui | İlk build sonrası denetim, cila, mikro etkileşim, en kötü veri | Puan, bulgu, düzeltme |
 | Metin | brand, insan editör | Ses/ton; ayrı copy becerisi yok | Copy deck, editör kanıtı |
@@ -65,7 +65,7 @@ Tablodaki adlar kurulu beceriler ve bağlanabilir MCP'lerdir; çağrı biçimi r
 
 7.1. Tanı sırası: hedef uygulama/sunucu kapalı mı, bağımlılık eksik mi, ağ mı, yetki/hesap mı, yol veya sürüm uyumsuz mu. Şıklar tek tek ayrılır.
 7.2. Basit çözüm: uygulamayı aç, yalnız gerekli bağımlılığı kur, yerel veya offline alternatife geç. Ücretli hesap zorlanmaz.
-7.3. Tarayıcı MCP'si bağlanmıyorsa tarayıcı açılır; 3B MCP'si için uygulama ve eklenti açılır. Açılmıyorsa manuel doğrulama yapılır ve "doğrulanmalı" işaretlenir; çözülemeyen erişimde işe başlamadan kullanıcıya bildirilir (sp-orkestra 3.4, 4).
+7.3. Tarayıcı MCP'si bağlanmıyorsa tarayıcı açılır; 3B MCP'si için uygulama ve eklenti açılır. Açılmıyorsa manuel doğrulama yapılır ve "doğrulanmalı" işaretlenir; çözülemeyen erişimde işe başlamadan kullanıcıya bildirilir (anayasa §4).
 
 ## 8. Hibrit kullanım ve bütçe
 
