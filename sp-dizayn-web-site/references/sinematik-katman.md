@@ -40,8 +40,8 @@
 
 ## 5. Kütüphane ve teslim politikası
 
-5.1. Üç yol: (a) vanilya + kopyalanabilir statik motor (ör. 10k-websites engine; motor CSS'i tek site.css'e birleştirilir, aksi halde kullanılmaz); (b) self-host GSAP + ScrollTrigger + Lenis; (c) Three.js. Seçim moda, bütçeye ve lisans doğrulamasına göredir.
-5.2. CDN yoktur; tüm betikler self-host edilir, ikinci stil dosyası teslim edilmez. Kütüphane sürümü/lisansı çalışma anında resmî kaynaktan doğrulanır; kopyalanan motorun kaynağı ve lisansı kayda geçer.
+5.1. Üç yol: (a) vanilya + kopyalanabilir statik motor (ör. 10k-websites engine; motor sınıfları Tailwind çıktısıyla çakışmadan tek derlenen stil dosyasına bağlanır veya doğrudan Tailwind sınıflarıyla kurulur); (b) self-host GSAP + ScrollTrigger + Lenis; (c) Three.js. Seçim moda, bütçeye ve lisans doğrulamasına göredir.
+5.2. CDN yoktur; tüm betikler self-host edilir, elle yazılmış ikinci stil dosyası veya `:root` katmanı teslim edilmez. Kütüphane sürümü/lisansı çalışma anında resmî kaynaktan doğrulanır; kopyalanan motorun kaynağı ve lisansı kayda geçer.
 5.3. JS bütçesi istisnası proje kaydında onaylanır; varsayılan bütçe aşılıyorsa gerekçe, ölçüm, fallback ve geri alma yazılır. İstisna sayfa bazlıdır.
 5.4. Aynı sayfada iki scroll otoritesi, iki animation loop veya iki 3B bağlamı olmaz. "Sinematik" iddiası araç adıyla değil; trace, frame süresi, ekran ve cihaz testiyle kanıtlanır.
 

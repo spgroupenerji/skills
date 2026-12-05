@@ -13,11 +13,11 @@
 | Sanat yönü ve keşif | Brief, gerçek malzeme, referans | design/design-package.md | Yön ve erken treatment onayı |
 | Metin | Onaylı brief ve araştırma | copy/copy.md, birebir metinler | Kopya ve insan dili kapısı |
 | Medya | Onaylı paket ve izinli bütçe | assets/media/, master ve teslim | Görsel doğrulama ve hareket pilotu |
-| Build | Onaylı paket, metin, medya | site/, tek site.css | Çalışan önizleme |
+| Build | Onaylı paket, metin, medya | site/ (şablonlarda Tailwind + Standalone CLI çıktısı) | Çalışan önizleme |
 | QA | Çalışan önizleme | review/ rapor ve görseller | Kabul kapıları |
 | Yayın | QA onaylı çıktı ve canlı ortam | canlı site, release kaydı | Canlı smoke, geri alma |
 
-1.4. Zero-build sınırı: build akışı Node veya CDN üretmez; medya offline üretilip statik varlığa dönüşür. Yayın ayrı alt adımdır; yayın kabulü canlı doğrulamayla kapanır.
+1.4. Node ve CSS CDN sınırı: build akışı Node/npm veya CSS CDN üretmez; şablonlarda saf Tailwind sınıfları Standalone CLI ile derlenir; medya offline üretilip statik varlığa dönüşür. Yayın ayrı alt adımdır; yayın kabulü canlı doğrulamayla kapanır.
 1.5. Akış atlanmaz; küçük işte akışlar birleşse bile artefakt ve kapı ayrımı korunur.
 1.6. Süreç kapısı: brief ve yön onayı brainstorming ile, çok adımlı iş writing-plans ile, kapanış kanıtı verification-before-completion ile alınır.
 1.7. Akış-beceri ataması references/arac-ortam.md §2'dedir; aynı iş iki beceriye verilmez, tek sahip ve tek kanıt zinciri kurulur.

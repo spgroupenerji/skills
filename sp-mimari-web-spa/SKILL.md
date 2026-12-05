@@ -1,7 +1,7 @@
 ---
 name: sp-mimari-web-spa
 description: "Vite ile derlenen React SPA'nın (istemci yönlendirme) LiteSpeed üzerinde PHP REST API ve nohup Python arka plan veri servisiyle mimarisini kurar: kök yayını (çıktı depo kökünde; kök index.html ve public/ derleme çıktısı, kaynak spa/ altında, elle konan medya assets/ altında), GitHub kancasıyla git çekme dağıtımı, /api/* → api.php yönlendirmesi, PHP çalıştırma beyaz listesi, aynı origin oturum ve CSRF, sözleşme-önce API, veri servisinin dağıtımda yeniden başlatılması, süreklilik ve release kapıları. Şu durumlarda kullan: React SPA + PHP API kurulumu, SPA yönlendirme/derin bağlantı sorunu, API sözleşmesi, SPA yanında arka plan veri servisi. Kullanma: SSR panel, statik/SEO site, salt estetik dil; bu alanlarda yüklenmez."
-version: "v202612030427"
+version: "v202612052345"
 ---
 
 # sp-mimari-web-spa
@@ -26,9 +26,9 @@ Vite ile derlenen React SPA, LiteSpeed üzerinde PHP REST API ve aynı sunucudak
 1.2. Çalışma zamanı modeli istemci yönlendirmeli SPA'dır; sunucu kök `index.html` ile `public/` altındaki derlenmiş dosyaları, `assets/` altındaki elle konan medyayı ve beyaz listedeki PHP girişlerini verir.
 1.3. PHP yönetim paneli (`merkez.php`) ayrı bir yüzeydir: SPA ile aynı sayfada karışmaz, kendi oturum ve CSRF bağlamını korur.
 1.4. Python arka plan servisi HTTP isteği karşılamaz; veriyi aynı sunucudaki depoya yazar, PHP oradan okur.
-1.5. Kapsam dışı: SSR zero-build PHP panel (sp-mimari-web-uygulama), statik/SEO site (sp-mimari-web-site), salt estetik dil (sp-zen-dizayn), yapısal UI tasarımı (sp-dizayn-web-uygulama).
+1.5. Kapsam dışı: SSR PHP panel (sp-mimari-web-uygulama), statik/SEO site (sp-mimari-web-site), salt estetik dil (sp-zen-dizayn), yapısal UI tasarımı (sp-dizayn-web-uygulama).
 1.6. İki teslim modeli aynı yüzeyde karışmaz: SSR panel rotaları SPA fallback'ine, SPA rotaları panele düşmez.
-1.7. Yapısal UI ve erişilebilirlik sp-dizayn-web-uygulama alanındadır; o becerinin zero-build/htmx teslim bölümü SPA'da uygulanmaz, build ve teslim mekaniği bu beceridedir.
+1.7. Yapısal UI ve erişilebilirlik sp-dizayn-web-uygulama alanındadır; o becerinin Standalone CLI/htmx teslim bölümü SPA'da uygulanmaz, build ve teslim mekaniği bu beceridedir.
 1.8. Çelişkide öncelik: kullanıcı talimatı > anayasa > platform mimari becerisi > tasarım becerisi > estetik dil; SPA teslim mekaniğinde bu beceri mimari katmandır.
 
 ## 2. Model ve dağıtım
@@ -46,7 +46,7 @@ Vite ile derlenen React SPA, LiteSpeed üzerinde PHP REST API ve aynı sunucudak
 2.11. Build yeniden üretilebilir: aynı lockfile ve komut aynı çıktıyı verir; yayın çıktısı (kök `index.html` + `public/`) depoda tutulur ve tek doğruluk kaynağıdır; git yedeği, cPanel kopyası ve rollback hedefi aynı commit'tir.
 2.12. Build-time ortam değişkenleri yalnız kamuya açık değerleri taşır; sır istemci paketine gömülmez, API anahtarları PHP tarafındadır.
 2.13. Node, Vite, React ve PHP sürümleri çalışma anında resmî kaynaktan doğrulanır; beceriye sürüm yazılmaz.
-2.14. Stil kaynağı build'e girer: seçilen stil çözümü proje kaydında tanımlanır ve sürümü doğrulanır; CDN stil veya script yoktur.
+2.14. Stil kaynağı build'e girer: şablonlarda (`.tsx`) doğrudan Tailwind CSS sınıfları kullanılır ve `@tailwindcss/vite` ile derlenir (`spa/stil.css` yalnız `@import "tailwindcss";` taşır; elle özel CSS veya `:root` token dosyası yoktur); sürüm Context7 veya resmî kaynaktan doğrulanır; CDN stil veya script yoktur.
 2.15. Python servisi `python_daq/` altındadır; ayrı süreçtir, PHP veya LiteSpeed içinde çalışmaz.
 2.16. Servis Passenger/WSGI ile çalışmaz; `passenger_wsgi.py` kullanılmaz. Barındırıcının süreç başlatma izniyle daemon olarak çalışır.
 2.17. Servis kendi sanal ortamını ve `requirements.txt` pinlerini kullanır; bağımlılık kurulumu yayın hattında değil, sunucuda bilinçli adımdır.
@@ -143,7 +143,7 @@ Vite ile derlenen React SPA, LiteSpeed üzerinde PHP REST API ve aynı sunucudak
 
 9.1. Sınır: bu beceri SPA, PHP API ve arka plan veri servisinin mimarisini bağlar; SSR panel, statik site ve salt estetik dil kapsam dışıdır.
 9.2. Aynı hüküm başka beceride varsa oraya atıf verilir; süreç ve araç disiplini anayasa §2 ve §4'tedir.
-9.3. Yapısal UI ve erişilebilirlik sp-dizayn-web-uygulama, estetik dil sp-zen-dizayn alanındadır; teslim mekaniğinde bu beceri önceliklidir.
+9.3. Yapısal UI, `## Arayüz ve Tailwind CSS İlkeleri` (TSX şablonları dahil) ve erişilebilirlik `sp-dizayn-web-uygulama`, estetik dil `sp-zen-dizayn` alanındadır; teslim mekaniğinde bu beceri önceliklidir.
 9.4. References:
 - references/vite-derleme.md
 - references/litespeed-yonlendirme.md

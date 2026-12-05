@@ -1,7 +1,7 @@
 ---
 name: sp-mimari-web-uygulama
-description: "Oturumlu, rol tabanlı PHP panel uygulamalarının mimarisini kurar: istek yaşam döngüsü, katman sınırları, oturum/yetki/CSRF, SSR teslimi (sabit sürümlü Tailwind tarayıcı motoru, htmx), MySQL veri katmanı, servis ve dağıtım disiplini. Şu durumlarda kullan: yeni panel modülü, oturum ve yetki akışı, htmx kısmi etkileşim. Kullanma: statik tanıtım sitesi/SEO, yalnız estetik dil, yapısal UI tasarımı, Rust masaüstü, Vite+React SPA + PHP API (sp-mimari-web-spa)."
-version: "v202612030427"
+description: "Oturumlu, rol tabanlı PHP panel uygulamalarının mimarisini kurar: istek yaşam döngüsü, katman sınırları, oturum/yetki/CSRF, SSR teslimi (Tailwind Standalone CLI, htmx), MySQL veri katmanı, servis ve dağıtım disiplini. Şu durumlarda kullan: yeni panel modülü, oturum ve yetki akışı, htmx kısmi etkileşim. Kullanma: statik tanıtım sitesi/SEO, yalnız estetik dil, yapısal UI tasarımı, Rust masaüstü, Vite+React SPA + PHP API (sp-mimari-web-spa)."
+version: "v202612052345"
 ---
 
 # sp-mimari-web-uygulama
@@ -67,13 +67,13 @@ Oturumlu, rol tabanlı PHP panel uygulamalarının mimari sözleşmesi. Varsayı
 ## 5. Ön yüz teslimi
 
 5.1. Sayfalar sunucuda render edilmiş HTML olarak teslim edilir; SPA framework, istemci yönlendirici ve sanal DOM yasaktır; tam sayfa gezinme normal bağlantıyla yapılır.
-5.2. Stil yalnız sabit sürümlü Tailwind tarayıcı motorundan ve şablondaki text/tailwindcss bloğundaki @theme tokenlarından gelir; derleme, PostCSS, ikinci CSS dosyası ve serbest stil bloğu yoktur.
+5.2. Stil doğrudan PHP/HTML şablonlarında Tailwind CSS yardımcı sınıflarıyla yazılır; üretim CSS çıktısı Node gerektirmeyen Tailwind Standalone CLI ile tek dosyada derlenir (giriş dosyası yalnız `@import "tailwindcss";` taşır). Elle yazılmış özel CSS, `:root` tokenları, serbest stil bloğu ve üretimde Play CDN yoktur.
 5.3. htmx yalnız gerekli kısmi etkileşimde kullanılır: liste yenileme, satır içi form, modal içerik; sürüm pinlenir, release'de SRI doğrulanır; kısmi yanıt sunucuda üretilir ve yalnız hedef bölgeyi değiştirir.
 5.4. htmx isteklerinin CSRF başlığı tek istemci sözleşmesinden eklenir; modül içinde ikinci başlık kopyası yoktur.
 5.5. İstemci sözleşmesi apiIstek, bildirimGoster ve htmlTemizle üzerinden çalışır; modül içi fetch veya kaçış üretimi yasaktır; yakalanmamış hata ve red tek bildirim kanalına bağlanır.
 5.6. İstemci varlıkları kendi alan adımızdan sabit sürümle servis edilir; yerel JS ve toplam istemci varlığı için proje bütçesi vardır ve release'de ölçülür.
 5.7. İkonlar tek sağlayıcı ve tek önekle Iconify Web Component üzerinden gelir; yükleyici pinlidir ve release'de SRI ile doğrulanır; yerel SVG, sprite, ikon fontu, base64 SVG ve ikinci set yoktur.
-5.8. Ayrıntı: references/on-yuz-htmx.md; yapısal UI ve erişilebilirlik ayrıntısı sp-dizayn-web-uygulama alanındadır.
+5.8. Ayrıntı: references/on-yuz-htmx.md; yapısal UI, Tailwind CSS ilkeleri (tek doğruluk kaynağı, saf yerleşik ölçek, sayfa ritmi) ve erişilebilirlik sp-dizayn-web-uygulama alanındadır.
 
 ## 6. Servis ve telemetri (koşullu)
 
@@ -100,7 +100,7 @@ Oturumlu, rol tabanlı PHP panel uygulamalarının mimari sözleşmesi. Varsayı
 
 | Alan | Geliştirme (varsayılan) | Release/prod kapıları |
 |---|---|---|
-| Ön yüz | Sabit sürümlü Tailwind tarayıcı motoru CDN; derleme yok; localhost'ta SRI/başlık kapısı yok | CSP/HSTS, SRI, gzip bütçesi, Lighthouse |
+| Ön yüz | Şablonda saf Tailwind; yerel geliştirme için Standalone CLI (`--watch`) veya geçici Play CDN | Standalone CLI tek minify CSS çıktısı; sıfır Node/Play CDN, CSP/HSTS, SRI (htmx/iconify), gzip bütçesi, Lighthouse |
 | Doğrulama | php -l, grep seti, Chrome DevTools | Tüm kabul kapıları ve ölçüm kayıtları |
 | Veri | Yerel şema, ölçeklenmiş EXPLAIN | Göç disiplini, yedek/onay, yetki ayrımı |
 | Dağıtım | Yok | ff-only, HMAC, rollback kaydı, sağlık kontrolü |
@@ -128,7 +128,7 @@ Oturumlu, rol tabanlı PHP panel uygulamalarının mimari sözleşmesi. Varsayı
 
 - references/php-panel.md: istek döngüsü, modül çözümlemesi, katman sınırları, tip/adlandırma, hata yönetimi.
 - references/kimlik-guvenlik.md: oturum, parola, CSRF, yetki, hız sınırı, denetim, yükleme, sırlar, release başlıkları.
-- references/on-yuz-htmx.md: SSR, Tailwind tarayıcı motoru, htmx, istemci sözleşmesi, varlık bütçesi, ikon teslimi.
+- references/on-yuz-htmx.md: SSR, Tailwind Standalone CLI, htmx, istemci sözleşmesi, varlık bütçesi, ikon teslimi.
 - references/servis-telemetri.md: asenkron servis, eşzamanlılık, sınırlar, dayanıklılık, yapısal log.
 - references/dagitim.md: dağıtım, kanca, panel tetikleme, rollback, dağıtım sonrası kontroller.
 - references/veri-tabani.md: PDO, kodlama, şema/indeks, sorgu, transaction, göç, erişim/yedek.

@@ -55,6 +55,6 @@
 
 8.1. HTTPS zorunludur; HTTP istekleri kalıcı yönlendirme ile HTTPS'e taşınır.
 8.2. HSTS includeSubDomains ve sabit max-age ile yayınlanır; X-Content-Type-Options: nosniff ve Referrer-Policy eksiksizdir.
-8.3. CSP'de script-src içinde unsafe-inline ve unsafe-eval yoktur; object-src none ve frame-ancestors none olur. Stil katmanı için gereken izin gerekçelendirilir ve motor davranışı resmî kaynaktan doğrulanır.
+8.3. CSP'de `script-src` ve `style-src` içinde `unsafe-inline` ve `unsafe-eval` yoktur; `object-src none` ve `frame-ancestors none` olur; üretimde Play CDN kullanılmaz.
 8.4. Başlık değerleri ve SRI hash'leri beceriye gömülmez; release anında resmî kaynaktan alınır ve kayda geçer.
 8.5. Başlık doğrulaması release kapısıdır; gövdedeki mod sözleşmesine göre yüklenir.

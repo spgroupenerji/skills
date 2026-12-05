@@ -95,4 +95,4 @@ Bu tablo asgari kümedir; eksik ölçüt WCAG 2.2 AA hedefini düşürür.
 
 1. WCAG 2.2 (W3C Recommendation, 12 Aralık 2024) — https://www.w3.org/TR/WCAG22/
 2. `prefers-reduced-motion` — https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion
-3. Tailwind CSS tema değişkenleri — https://tailwindcss.com/docs/theme
+3. Tailwind CSS dokümantasyonu — https://tailwindcss.com/docs/theme

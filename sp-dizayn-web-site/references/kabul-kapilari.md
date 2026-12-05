@@ -45,7 +45,7 @@ Kural: 10 üzerinden 8+ hedeflenir; en zayıf üç boyut ve her biri için tek s
 - İlk yükleme bütçesi proje kaydında tanımlıdır ve aşılmaz; JS toplamı site mimarisi bütçesine uyar. LCP ≤ 2,5 sn ve CLS ≤ 0,1 lab ile ölçülür; INP alan verisi veya etkileşim trace'iyle ölçülür, yoksa "doğrulanmalı" yazılır.
 - Görseller WebP/AVIF, görüntülenen boyutta, `width`/`height` tanımlı; hero dışı `loading=lazy`.
 - Hero video poster ile başlar, sessizdir, kullanıcı kontrolü vardır; mobilde statik alternatif.
-- Tek `assets/css/site.css`, `:root` tokenları; Node, CDN, harici font CDN'i ve ikinci stil dosyası yok.
+- Şablonlarda saf Tailwind sınıfları ve Standalone CLI derleme çıktısı; elle yazılmış `site.css`/`:root`, Node çalışma bağımlılığı, CSS CDN'i ve ikinci stil dosyası yok.
 - Sinematik varsa: JS/GPU bütçesi proje kaydında onaylıdır; kütüphaneler self-host ve lisansı doğrulanmıştır; reduced-motion, video/WebGL yokluğu ve JS kapalı testleri geçmiştir.
 - Hash'li varlıklar uzun ömürlü, HTML kısa ömürlü önbelleklenir; kaynak haritası ve sır istemciye gitmez.
 

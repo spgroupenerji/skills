@@ -58,7 +58,7 @@ Tablodaki adlar kurulu beceriler ve bağlanabilir MCP'lerdir; çağrı biçimi r
 6.1. Spline MCP 3B sahneyi, Framer MCP sayfa/animasyon/CMS'i ajan üzerinden düzenler; resmî uç nokta, hesap ve OAuth ister. Bağlı değilse yalnız manuel sahne/sayfa ve export yöntemi kullanılır.
 6.2. threejs-devtools-mcp canlı Three.js sahnesini inceler; Three.js Resources MCP sürüm doğrulanmış rehber ve shader dönüşümü sunar; ikisi de runtime'da sınanır.
 6.3. Üçüncü taraf WebSocket tabanlı 3B MCP'ler yalnız kaynak deposu ve lisansı doğrulandıktan sonra değerlendirilir; paket/dağıtım adı doğrulanmadan kurulmaz.
-6.4. Spline + Framer gibi no-code yollar ayrı teslim modelidir, zero-build kapsamına girmez; MotionSites/Scrollytelling gibi şablon platformlar yalnız ilham kaynağıdır ve iddiaları doğrulanmadan kullanılmaz.
+6.4. Spline + Framer gibi no-code yollar ayrı teslim modelidir, şablon içi Tailwind kapsamına girmez; MotionSites/Scrollytelling gibi şablon platformlar yalnız ilham kaynağıdır ve iddiaları doğrulanmadan kullanılmaz.
 6.5. Harici MCP bağlı değilse "bağlı" sayılmaz; yalnız yöntem ve manuel adım yazılır. Kurulum, hesap ve ücret onay ister; çağrı mekaniği bu dosyaya yazılmaz.
 
 ## 7. Erişim hatasında tanı
@@ -72,7 +72,7 @@ Tablodaki adlar kurulu beceriler ve bağlanabilir MCP'lerdir; çağrı biçimi r
 8.1. Görsel hattı: yön becerisiyle kompozisyon, varlığın kullanıcıdan veya açık lisans arşivinden temini, ffmpeg/Pillow ile optimize, chrome-devtools ile sayfada doğrulama.
 8.2. Hareket hattı: kod tabanlı üretim veya kullanıcı videosu, ffmpeg ile encode ve poster, tarayıcıda oynatma, seek ve reduced-motion kontrolü.
 8.3. QA hattı: chrome-devtools ile ekran, konsol ve ağ; Lighthouse veya a11y denetimi; metin ve imlâ taraması; ölçüm kaydı. Tek araç tam kabul üretmez.
-8.4. Zero-build sınırı: hiçbir araç siteye Node bağımlılığı, CDN kütüphanesi veya ikinci stil dosyası sokamaz; araç çıktısı assets/ altında statik varlığa dönüşür. Sinematik istisna proje kaydında onaylanır; JS/GPU bütçesi sp-mimari-web-site alanındadır, bu beceri bütçeyi kendisi değiştirmez.
+8.4. Node/CDN sınırı: hiçbir araç siteye Node çalışma bağımlılığı, CSS/JS CDN'i veya elle yazılmış ikinci stil dosyası sokamaz; araç çıktısı assets/ altında statik varlığa dönüşür. Sinematik istisna proje kaydında onaylanır; JS/GPU bütçesi sp-mimari-web-site alanındadır, bu beceri bütçeyi kendisi değiştirmez.
 
 ## 9. Ücret, lisans, güncellik
 

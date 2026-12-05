@@ -1,7 +1,7 @@
 ---
 name: sp-dizayn-web-uygulama
-description: "Oturumlu panel ve uygulama arayüzlerinin YAPISAL tasarımı: kalıcı kabuk, yerleşim ve yoğunluk, tipografi ölçeği, durum renkleri, ikonlar, bileşen davranışları, yükleme/boş/hata durumları, WCAG 2.2 AA ve zero-build teslim. Şu durumlarda yükle: panel arayüzü, uygulama ekranı tasarımı, SCADA/dashboard, tutarlı uygulama hissi, bileşen/durum tasarımı. Kullanma: statik tanıtım sitesi, salt estetik dil talebi, backend ve veritabanı mimarisi; Vite SPA teslimi."
-version: "v202610300420"
+description: "Oturumlu panel ve uygulama arayüzlerinin YAPISAL tasarımı: kalıcı kabuk, yerleşim ve yoğunluk, Tailwind CSS ilkeleri, tipografi, durum renkleri, ikonlar, bileşen davranışları, yükleme/boş/hata durumları, WCAG 2.2 AA ve Standalone CLI teslimi. Şu durumlarda yükle: panel arayüzü, ekran tasarımı, SCADA/dashboard, tutarlı uygulama hissi, bileşen/durum tasarımı. Kullanma: tanıtım sitesi, salt estetik dil, backend/veritabanı mimarisi."
+version: "v202612052345"
 ---
 
 # sp-dizayn-web-uygulama
@@ -10,6 +10,13 @@ Oturumlu panel, gösterge tablosu ve uygulama ekranlarının yapısal tasarımı
 
 - Öncelik: kullanıcının güncel yazılı talimatı > ana anayasa > platform mimari becerisi > bu beceri > estetik dil becerisi.
 - Sınır: bu beceri yapıyı ve davranışı tanımlar. Estetik dil (palet hissi, materyal, derinlik, hareket karakteri) `sp-zen-dizayn` alanıdır; statik tanıtım sitesi, backend, veritabanı ve dağıtım kapsam dışıdır; yalnız bunlar isteniyorsa yüklenmez. Vite+React SPA'nın derleme ve teslim hükümleri sp-mimari-web-spa'dadır.
+
+## Arayüz ve Tailwind CSS İlkeleri
+
+- **Tek Doğruluk Kaynağı:** Tüm stilleri doğrudan şablon dosyalarında (`HTML` / `PHP` / `TSX`) kullanılan güncel **Tailwind CSS** sürümünün yardımcı sınıflarıyla kurgula; tekrarlayan yapıları şablon parçası (`component` / `include`) olarak modülerleştir. Ayrı elle yazılan CSS dosyası (`site.css`) veya `:root` token dosyası oluşturma.
+- **Saf Yerleşik Ölçek:** Boşluk, tipografi, renk, yarıçap ve kırılımlarda yalnızca Tailwind'in standart tasarım ölçeğindeki tam adımları (v4'te oransal denge için ayrık aralık basamakları: `1, 2, 3, 4, 6, 8, 12, 16`; keyfi `[...]` sözdizimi ve özel token sınıfları yok) ve derleyicinin okuyabileceği statik sınıf adlarını kullan (dinamik string birleştirme yok).
+- **Doğal Öncelik ve Dönüşüm:** Stil önceliğini tekil ve temiz sınıf atamasıyla doğal DOM akışında çöz (`!important` veya özgüllük savaşı yok); düzenlediğin bileşenlerdeki eski özel CSS sınıflarını saf Tailwind karşılıklarıyla güncelle.
+- **Sayfa Ritmi ve Panel Yoğunluğu:** Mobil-öncelikli (`sm:`, `md:`, `lg:`) kademeli geçiş uygula; standart sayfa `<section>` geçişlerinde simetrik dikey iç dolgu (`py-8 md:py-12 lg:py-16`) koru — **yalnız yoğun panel/dashboard `<section>` kartları** (`p-4`/`p-6` kompakt dolgu) bu sabit sayfa dolgusundan muaftır — ve güncel sözdizimini Context7 üzerinden doğrula.
 
 ## 1. Kabuk ve yerleşim
 
@@ -32,7 +39,7 @@ Oturumlu panel, gösterge tablosu ve uygulama ekranlarının yapısal tasarımı
 
 ## 3. Tipografi
 
-3.1. `font-sans` sistem yığınıdır; harici font ve gömülü web font yoktur. Taban gövde 13/14px'tir (`text-sm`); yoğunluğu azaltmak için `text-base` boyutuna zorlama yoktur.
+3.1. `font-sans` sistem yığınıdır; harici font ve gömülü web font yoktur. Taban gövde 14px'tir (`text-sm`); yoğunluğu azaltmak için `text-base` boyutuna zorlama yoktur.
 3.2. Yalnız Tailwind ölçeği kullanılır: `text-xs` 12, `text-sm` 14, `text-base` 16, `text-lg` 18, `text-xl` 20, `text-2xl` 24 px. Keyfi punto yoktur.
 3.3. Hiyerarşi ağırlıkla kurulur: `h1` `text-2xl font-semibold`, panel başlığı `text-lg font-semibold`, etiket `text-sm font-medium`, gövde normal ağırlıktadır.
 3.4. Satır uzunluğu en fazla 75 karakterdir (`max-w-prose`); tablo hücresi ve etiket tek satıra zorlanmaz.
@@ -95,19 +102,19 @@ Oturumlu panel, gösterge tablosu ve uygulama ekranlarının yapısal tasarımı
 
 ## 10. Teslim
 
-10.1. Stil kaynağı, sabit sürümlü Tailwind tarayıcı motoru (sürüm resmî kaynaktan doğrulanıp pinlenir) ve şablondaki `<style type="text/tailwindcss">` bloğundaki `@theme` tokenlarıdır; derleme adımı, PostCSS, ikinci CSS dosyası ve serbest `<style>` bloğu yoktur.
+10.1. Stil doğrudan şablonlarda Tailwind CSS yardımcı sınıflarıyla yazılır; PHP SSR panelde üretim CSS çıktısı Node gerektirmeyen Tailwind Standalone CLI ile tek dosyada derlenir (giriş dosyası yalnız `@import "tailwindcss";` içerir; elle yazılmış CSS dosyası, `:root` tokenları, özel `@theme` yarıçap/renk tanımları ve serbest `<style>` bloğu yoktur).
 10.2. Stil Tailwind utility sınıflarıyla verilir; satır içi `style` yalnız JS'in hesapladığı dinamik koordinat ve ölçüde kullanılır; `innerHTML` ile stil enjekte edilmez.
 10.3. htmx (sürüm resmî kaynaktan doğrulanıp pinlenir) yalnız kısmi etkileşimde (liste yenileme, satır içi form, modal içerik) kullanılır; tam sayfa gezinme normal bağlantıyla yapılır, kısmi yanıt yalnız hedef bölgeyi değiştirir ve istemci tarafı şablon motoru yoktur.
-10.4. Sayfa iskeleti ve `@theme` bloğu: references/token-bilesenler.md.
+10.4. Bileşen sınıf örnekleri ve sayfa iskeleti: references/token-bilesenler.md.
 10.5. Satır içi olay özniteliği (`hx-on`) kullanılmaz; CSP etkisi ve alternatif desen sürümün resmî dokümanından doğrulanır. Davranış `data-*` ve `js/app.js` sözleşmesiyle kurulur.
-10.6. CSP, seçilen motorların gerçek davranışına göre resmî dokümanla belirlenir; stil katmanının gerektirdiği izin gerekçelenir, `script-src` içinde `unsafe-eval` bulunmaz.
-10.7. Tarayıcı motorunun üretim uygunluğu ve lisansı resmî dokümandan doğrulanır; zero-build politikası gereği üretimde kullanılıyorsa gerekçe release kaydında yazılır.
-10.8. Vite+React SPA hedefinde derleme ve stil kaynağı sp-mimari-web-spa hükmüne tabidir; bu bölümdeki zero-build teslim kuralları uygulanmaz.
+10.6. CSP'de `script-src` ve `style-src 'self'` korunur; `script-src` içinde `unsafe-eval` ve üretimde Play CDN (`@tailwindcss/browser`) yoktur (Play CDN yalnız yerel geliştirme önizlemesinde geçici kullanılabilir, üretime Standalone CLI çıktısıyla çıkılır).
+10.7. Tailwind CSS sürüm sözdizimi ve Standalone CLI çıktısı çalışma anında Context7 veya resmî dokümandan doğrulanır.
+10.8. Vite+React SPA hedefinde derleme ve stil teslimi sp-mimari-web-spa hükmüne tabidir; bu bölümdeki Standalone CLI kuralları SPA'da uygulanmaz.
 
 ## Kabul kapısı
 
 - [ ] Üç modül çıktısında sidebar, üst çubuk ve `<main>` aynı sıradadır; sayfada tek `h1` vardır.
-- [ ] Statik tarama `(bg|text|border)-\[#`, `text-\[[0-9]`, `(p|px|py|gap)-\[[0-9]` kalıplarında eşleşme üretmez.
+- [ ] Statik tarama `(bg|text|border)-\[#`, `text-\[[0-9]`, `(p|px|py|gap)-\[[0-9]`, `rounded-(kutu|panel)` ve `!important` kalıplarında eşleşme üretmez; elle `site.css` veya `:root` tanımı yoktur.
 - [ ] `aria-current="page"` yalnız bir menü öğesindedir; arama yalnız >100 kayıt veya birincil görev sayfasında vardır.
 - [ ] Her liste ve tablo yükleniyor, boş, hata ve dolu durumlarını içerir.
 - [ ] Klavye turunda odak tuzağı yalnız modaldadır; ESC kapatır ve odak tetikleyiciye döner.

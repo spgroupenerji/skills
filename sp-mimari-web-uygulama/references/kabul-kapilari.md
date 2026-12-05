@@ -12,7 +12,7 @@
 ## 2. Geliştirme hızlı kontrolü (varsayılan)
 
 2.1. Değişen PHP dosyaları sözdizimi denetiminden geçer: php -l.
-2.2. Statik grep seti: SELECT *, controller ve sayfa dizinlerinde PDO veya SQL metni, style= kullanımı, keyfi değer kalıpları, emoji, ikinci ikon seti, harici script, dinamik sürüm etiketi.
+2.2. Statik grep seti: `SELECT *`, controller ve sayfa dizinlerinde PDO veya SQL metni, `style=` kullanımı, keyfi `[...]` değer kalıpları, özel `rounded-(kutu|panel)`/`!important`, `:root`/elle CSS sınıfı, emoji, ikinci ikon seti, harici script, dinamik sürüm etiketi.
 2.3. Tarayıcı kontrolü Chrome DevTools ile yapılır: Console hatasızlığı, Network 4xx/5xx, Accessibility sekmesi, reduced-motion emülasyonu, 320px yatay kaydırma.
 2.4. Geliştirmede CSP, HSTS, SRI ve gzip kapıları çalıştırılmaz; bunlar release kapısıdır.
 2.5. Hızlı kontrol tam ölçüm değildir; release kaydı yerine geçmez.
@@ -28,7 +28,7 @@
 ## 4. Release — güvenlik
 
 4.1. Giriş ve yönetim uçlarında HSTS, CSP, nosniff ve Referrer-Policy başlıkları doğrulanır.
-4.2. CSP script-src içinde unsafe-inline ve unsafe-eval yoktur; stil katmanı izni gerekçeli ve motor davranışına göre doğrulanmıştır.
+4.2. CSP `script-src` ve `style-src` içinde `unsafe-inline` ile `unsafe-eval` yoktur; üretimde Play CDN kullanılmaz.
 4.3. CDN script etiketlerinde SRI ve crossorigin vardır; hash release anında resmî kaynaktan üretilir ve doğrulanır.
 4.4. Eksik CSRF 403, yetkisiz erişim 403 ve hız sınırı aşımı 429 döner; denetim kaydı bu olayları içerir.
 4.5. Ortam dosyası ve yükleme dizini HTTP'den erişilemez; yükleme dizini script çalıştırmaz.

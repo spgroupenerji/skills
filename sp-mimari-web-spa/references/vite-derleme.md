@@ -19,7 +19,7 @@
 
 ## 3. Yayın iskeleti ve build
 
-3.1. Vite kökü `spa/`'dır ve kaynak düzdür: `spa/index.html` giriş kabuğu, `spa/main.tsx`, `spa/App.tsx`, `spa/ortak.tsx`, `spa/stil.css`, `spa/sayfa/`. `src/` katmanı yoktur; kök `index.html` ile `spa/index.html` iki ayrı dosyadır.
+3.1. Vite kökü `spa/`'dır ve kaynak düzdür: `spa/index.html` giriş kabuğu, `spa/main.tsx`, `spa/App.tsx`, `spa/ortak.tsx`, `spa/stil.css` (yalnız `@import "tailwindcss";` girişi; elle `:root` veya özel CSS sınıfı yok), `spa/sayfa/`. `src/` katmanı yoktur; kök `index.html` ile `spa/index.html` iki ayrı dosyadır.
 3.2. `vite.config` hedefi depo köküdür: `root: 'spa'`, `build.outDir: '..'`, `build.assetsDir: 'public'`, `build.emptyOutDir: false`, `base: '/'`.
 3.3. Kök `public/` yalnız build çıktısıdır: hash'li JS/CSS ve içeri alınmış varlıklar buraya yazılır; elle dosya konmaz, kaynak ağacında aynı adda dizin bulunmaz.
 3.4. Vite'ın `publicDir` seçeneği `spa/public/` dizinidir; içeriği dönüştürülmeden `outDir` köküne kopyalanır. Kök `public/` ile aynı dizin değildir ve karıştırılmaz; kullanılmıyorsa `publicDir: false` yazılır.

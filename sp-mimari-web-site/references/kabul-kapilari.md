@@ -10,10 +10,10 @@ Bu dosya yalnız risk sınıfı veya açık yayın isteğiyle yüklenir. Her mad
 
 ## 1. Depo ve derleme
 
-1.1. test ! -e package.json ve test ! -e node_modules doğrulanır; derleme adımı yoktur.
+1.1. `test ! -e package.json` ve `test ! -e node_modules` doğrulanır; Node/npm bağımlılığı yoktur (CSS derlemesi Tailwind Standalone CLI ile yapılır).
 1.2. git ls-files çıktısında sitemap.xml, .env ve .sql bulunmaz.
 1.3. Tüm PHP dosyaları php -l ile hatasız döner.
-1.4. Tek stil kaynağı assets/css/site.css'tir; CSS CDN'i, harici CSS, @import ve serbest style bloğu yoktur.
+1.4. Tek stil çıktısı Standalone CLI ile derlenen Tailwind CSS dosyasıdır; elle yazılmış `site.css`, `:root` token dosyası, CSS CDN'i, harici CSS ve serbest `<style>` bloğu yoktur.
 1.5. Sayfa başına toplam JavaScript gzip boyutu 30 KB bütçesini aşmaz.
 
 ## 2. Barındırma ve başlıklar

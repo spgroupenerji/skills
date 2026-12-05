@@ -65,7 +65,7 @@
 6.3. Video: poster zorunlu, preload yok, sessiz, satır içi oynatılır; mobil için ayrı dikey kaynak veya doğrulanmış kırpma sunulur. Statik alternatif gerekiyorsa poster ayrı mobil kompozisyonda üretilir; otomatik sesli video ve iki kaynağın birlikte indirilmesi yoktur.
 6.4. Boyut hedefi değil ölçüm esastır: gerçek yükleme süresi ve transfer boyutu ölçülür; bütçe aşılırsa içerik ve kompozisyon sadeleşir, kalite sessizce düşürülmez.
 6.5. Master'lar, ham render'lar ve ara dosyalar dağıtıma girmez; yalnız optimize edilmiş teslim varlıkları siteye eklenir.
-6.6. Medya self-host edilir; harici medya barındırma, gömülü oynatıcı ve üçüncü taraf CDN bağımlılığı yoktur. Site yalnız tek assets/css/site.css ve kök tokenlarla çalışır; medya için ikinci stil kaynağı veya Node adımı açılmaz.
+6.6. Medya self-host edilir; harici medya barındırma, gömülü oynatıcı ve üçüncü taraf CDN bağımlılığı yoktur. Site yalnız şablon içi Tailwind sınıfları ve Standalone CLI çıktısıyla çalışır; elle yazılmış ikinci stil kaynağı, `:root` veya Node adımı açılmaz.
 6.7. HTML yerleştirme, dizin, önbellek ve sayfa bütçesi kuralları sp-mimari-web-site alanındadır; bu dosya teslim edilecek varlığın biçim ve davranışını tanımlar.
 
 ## 7. Sinematik tipografi

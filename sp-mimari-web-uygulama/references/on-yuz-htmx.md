@@ -1,6 +1,6 @@
-# on-yuz-htmx — SSR teslimi, Tailwind tarayıcı motoru, htmx, istemci sözleşmesi
+# on-yuz-htmx — SSR teslimi, Tailwind Standalone CLI, htmx, istemci sözleşmesi
 
-> Bu dosya sp-mimari-web-uygulama becerisinin references dosyasıdır; gövdedeki 5. bölümün ayrıntısını taşır. Sürüm, SRI ve motor davranışı iddiaları burada tutulmaz; çalışma anında resmî kaynaktan doğrulanır. Yapısal UI ve erişilebilirlik ayrıntısı sp-dizayn-web-uygulama alanındadır.
+> Bu dosya sp-mimari-web-uygulama becerisinin references dosyasıdır; gövdedeki 5. bölümün ayrıntısını taşır. Sürüm, SRI ve motor davranışı iddiaları burada tutulmaz; çalışma anında Context7 veya resmî kaynaktan doğrulanır. Yapısal UI, Tailwind CSS ilkeleri ve erişilebilirlik ayrıntısı sp-dizayn-web-uygulama alanındadır.
 
 ## 1. SSR teslimi
 
@@ -9,15 +9,14 @@
 1.3. Sunucu yanıtı tek doğruluk kaynağıdır; istemci aynı iş kuralını yeniden üretmez.
 1.4. İlk açılışta sayfa kabuğu ve içerik aynı yanıtta gelir; istemci tarafında zorunlu ikinci istek yoktur.
 
-## 2. Tailwind tarayıcı motoru
+## 2. Tailwind CSS teslimi (Standalone CLI)
 
-2.1. Tek stil kaynağı sabit sürümlü Tailwind tarayıcı motorudur; sürüm, URL ve SRI release anında resmî kaynaktan doğrulanır ve pinlenir.
-2.2. Derleme adımı, PostCSS ve standalone ikili yoktur; sınıflar tarayıcıda üretilir.
-2.3. Depoda CSS dosyası tutulmaz; tema yalnız şablondaki text/tailwindcss bloğunda @theme tokenlarıyla tanımlanır.
-2.4. @theme yalnız token tanımlar; ham değer, utility dışı serbest CSS ve ikinci stil dosyası yasaktır.
-2.5. Çalışma zamanında ikinci stil CDN'i veya serbest stil bloğu kullanılmaz; release'de CSP ile uyum doğrulanır.
-2.6. Motorun üretim uygunluğu ve lisansı resmî kaynaktan doğrulanır; zero-build istisnası release kaydında gerekçelenir.
-2.7. Stil kararları (token, ölçek, renk, durum) yapısal tasarım becerisinde tanımlıdır; bu dosya yalnız teslim sözleşmesini bağlar.
+2.1. Stil doğrudan PHP/HTML şablonlarında Tailwind CSS yerleşik sınıflarıyla yazılır; üretim CSS dosyası Node.js gerektirmeyen Tailwind Standalone CLI tarafından tek giriş (`@import "tailwindcss";`) üzerinden derlenir.
+2.2. Node/npm, `package.json` ve PostCSS yoktur; ajan elle CSS dosyası, `:root` tokenı veya özel CSS sınıfı yazmaz.
+2.3. `@tailwindcss/browser` (Play CDN) resmî dokümanlara göre yalnız yerel geliştirme önizlemesi içindir; üretimde kullanılmaz.
+2.4. Çalışma zamanında ikinci stil dosyası, harici CSS CDN'i veya serbest `<style>` bloğu kullanılmaz; release'de CSP ile uyum doğrulanır.
+2.5. Tailwind CSS sürümü ve Standalone CLI bayrakları çalışma anında Context7 veya resmî dokümandan doğrulanır.
+2.6. Ölçek, bileşen, `<section>` ritmi ve muafiyet kuralları `sp-dizayn-web-uygulama` becerisindedir; bu dosya yalnız teslim sözleşmesini bağlar.
 
 ## 3. htmx
 
@@ -37,7 +36,7 @@
 
 ## 5. Varlık ve bütçe
 
-5.1. İstemci varlıkları kendi alan adımızdan sabit sürümle servis edilir; harici varlık CDN'i yoktur; stil motoru ve ikon yükleyicisi sabit sürümlü istisnadır.
+5.1. İstemci varlıkları kendi alan adımızdan sabit sürümle servis edilir; harici varlık CDN'i yoktur; zorunlu ikon yükleyicisi sabit sürümlü ve SRI'lı istisnadır.
 5.2. Yerel JS gzip toplamı ve toplam istemci varlığı için proje bütçesi tanımlıdır; bütçe değerleri beceriye gömülmez, release kaydında ölçülür.
 5.3. Bütçe aşımı kök neden giderilmeden release edilmez; ölçüm komutu ve sonucu kanıtlanır.
 5.4. Varlık sürümü değiştiğinde SRI ve CSP birlikte güncellenir; eski sürüm kaydı silinmez.

@@ -18,15 +18,15 @@ SP GROUP projelerinde kullanılan ajan yeteneklerinin (skill) tek deposu. Her ye
 
 | Yetenek | Sürüm | Kapsam |
 | --- | --- | --- |
-| [`sp-mimari-web-site`](sp-mimari-web-site/SKILL.md) | v202612030427 | Statik/SEO tanıtım sitesi mimarisi: barındırma, elle yazılmış site.css, varlık/JS bütçesi, SEO, lead formu güvenliği, opsiyonel MySQL, sinematik JS istisnası, release kapıları |
-| [`sp-dizayn-web-site`](sp-dizayn-web-site/SKILL.md) | v202612030427 | Herkese açık siteler için en üst seviye tasarım: ziyaretçi işi, sanat yönü, insan dili metin, görsel/video/ses üretimi, sinematik scroll ve 3B/WebGL, araç zinciri, zero-build site.css ve ölçülebilir kalite kapıları |
-| [`sp-mimari-web-uygulama`](sp-mimari-web-uygulama/SKILL.md) | v202612030427 | Oturumlu PHP panel mimarisi: istek yaşam döngüsü, katman sınırları, oturum/yetki/CSRF, SSR + Tailwind tarayıcı motoru + htmx, MySQL, servis, dağıtım |
-| [`sp-mimari-web-spa`](sp-mimari-web-spa/SKILL.md) | v202612030427 | Vite + React SPA + LiteSpeed PHP API mimarisi: kök yayını (kök index.html + public/ derleme çıktısı, kaynak spa/ altında, elle medya assets/ altında), GitHub kancasıyla git çekme dağıtımı, /api/* → api.php yönlendirmesi ve PHP çalıştırma beyaz listesi, nohup Python veri servisinin dağıtımda yeniden başlatılması, same-origin oturum/CSRF, sözleşme-önce API, mevcut DB/deploy sürekliliği |
+| [`sp-mimari-web-site`](sp-mimari-web-site/SKILL.md) | v202612052345 | Statik/SEO tanıtım sitesi mimarisi: barındırma, şablonlarda Tailwind CSS (Standalone CLI), varlık/JS bütçesi, SEO, lead formu güvenliği, opsiyonel MySQL, sinematik JS istisnası, release kapıları |
+| [`sp-dizayn-web-site`](sp-dizayn-web-site/SKILL.md) | v202612052345 | Herkese açık siteler için en üst seviye tasarım: ziyaretçi işi, sanat yönü, insan dili metin, görsel/video/ses üretimi, sinematik scroll ve 3B/WebGL, Tailwind CSS ilkeleri (sinematik muafiyetle) ve ölçülebilir kalite kapıları |
+| [`sp-mimari-web-uygulama`](sp-mimari-web-uygulama/SKILL.md) | v202612052345 | Oturumlu PHP panel mimarisi: istek yaşam döngüsü, katman sınırları, oturum/yetki/CSRF, SSR + Tailwind Standalone CLI + htmx, MySQL, servis, dağıtım |
+| [`sp-mimari-web-spa`](sp-mimari-web-spa/SKILL.md) | v202612052345 | Vite + React SPA + LiteSpeed PHP API mimarisi: kök yayını (kök index.html + public/ derleme çıktısı, kaynak spa/ altında, elle medya assets/ altında), `@tailwindcss/vite`, GitHub kancasıyla git çekme dağıtımı, /api/* → api.php yönlendirmesi, Python veri servisi, same-origin oturum/CSRF, release kapıları |
 | [`sp-mimari-masaustu`](sp-mimari-masaustu/SKILL.md) | v202612030427 | Rust/GPUI masaüstü mimarisi: katman, bağımlılık, eşzamanlılık, davranış, SQLite, MCP sunucu desteği (sidecar/named pipe, loopback HTTP, araç, UI köprüsü, güvenlik), paketleme ve derleme/sürüm artefaktı |
-| [`sp-dizayn-web-uygulama`](sp-dizayn-web-uygulama/SKILL.md) | v202610300420 | Panel/uygulama yapısal tasarımı: kabuk, yoğunluk, tipografi, renk/durum, ikon, bileşen davranışı, erişilebilirlik, zero-build teslim |
+| [`sp-dizayn-web-uygulama`](sp-dizayn-web-uygulama/SKILL.md) | v202612052345 | Panel/uygulama yapısal tasarımı: kabuk, yoğunluk, Tailwind CSS ilkeleri (saf yerleşik ölçek), tipografi, renk/durum, ikon, bileşen davranışı, erişilebilirlik, Standalone CLI teslimi |
 | [`sp-dizayn-masaustu`](sp-dizayn-masaustu/SKILL.md) | v202612030427 | GPUI masaüstü yapısal tasarımı: tema/token, ölçü, bileşen/ikon, pencere ve durumlar, hareket, erişilebilirlik |
 | [`sp-zen-dizayn`](sp-zen-dizayn/SKILL.md) | v202612030427 | Apple klasik/ilk iPhone dönemi tasarım felsefesi: sakinlik, az-çok, aktif boşluk, doğal hareket, içeriği öne çıkaran his; yalnız kullanıcı manuel tetiklediğinde yüklenir |
-| [`sp-gorsel-tedarik`](sp-gorsel-tedarik/SKILL.md) | v202611081749 | kaynak kayıt defterindeki ticari güvenli kaynaklardan görsel tedarik: kategori yönlendirme, lisans sınıfı ve ticari onay kapısı, kaynak API/kota yönetimi, SEO adlı yerel WebP/JPG + srcset, baskın renk/WCAG kontrast analizi, credits.json denetimi ve ek API kabul-red envanteri |
+| [`sp-gorsel-tedarik`](sp-gorsel-tedarik/SKILL.md) | v202612052345 | Ticari güvenli kaynaklardan çoklu görsel adayı arama: kategori yönlendirme, lisans sınıfı ve onay kapısı, SEO adlı yerel WebP/JPG + srcset, credits.json denetimi (lite gövde) |
 
 Yeni yetenek eklendiğinde bu tabloya satır eklenir; sabit bir beceri sayısı varsayılmaz. Tablo, depodaki `SKILL.md` dizinlerinden türetilen canlı katalogdur; kurulum ve doğrulama sayıyı çalışma anında okur.
 
@@ -66,7 +66,7 @@ Yetenekler `description` alanındaki tetikleyicilere göre otomatik yüklenir; m
 - `sp-mimari-web-uygulama` + `sp-dizayn-web-uygulama`: yeni panel modülü, oturum/yetki akışı veya panel ekranı tasarımında birlikte yüklenir; mimari ve yapısal tasarımı ayırır.
 - `sp-mimari-web-site` + `sp-dizayn-web-site`: tanıtım/landing sitesi işlerinde mimari ile tasarım/üretim hattını ayırır; panel kapsam dışıdır.
 - `sp-mimari-masaustu` + `sp-dizayn-masaustu`: Rust/GPUI masaüstü uygulamasında mimari (derleme/sürüm dahil) ve arayüz işlerini ayırır.
-- `sp-mimari-web-spa` + `sp-dizayn-web-uygulama`: Vite + React SPA + PHP API hedefinde mimari ve yapısal tasarımı ayırır; SSR zero-build panel hedefiyle karıştırılmaz.
+- `sp-mimari-web-spa` + `sp-dizayn-web-uygulama`: Vite + React SPA + PHP API hedefinde mimari ve yapısal tasarımı ayırır; SSR panel hedefiyle karıştırılmaz.
 - `sp-zen-dizayn`: yalnız kullanıcı manuel tetiklediğinde yüklenir; Apple'ın klasik dönem hissini felsefe olarak yükler, tasarımı bu yöne çeker, yaratıcılığı kısıtlamaz. Yapısal/teknik uygulama istendiğinde platform becerileri kullanılır. Ayrıntı [SKILL.md](sp-zen-dizayn/SKILL.md) dosyasındadır.
 - `sp-gorsel-tedarik`: site/uygulama için ticari kullanımı güvenli görseli kaynak kayıt defterindeki lisanslı kaynaklardan seçer, yerel varlık üretir, baskın renk/WCAG kontrast analizi yapar ve lisans/onay kaydını tutar; site tasarımıyla birlikte yüklenir. Ayrıntı [SKILL.md](sp-gorsel-tedarik/SKILL.md) dosyasındadır.
 

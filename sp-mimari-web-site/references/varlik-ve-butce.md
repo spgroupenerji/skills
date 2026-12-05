@@ -15,7 +15,7 @@ Bu dosya sp-mimari-web-site gövdesinin 2 ve 3. bölümlerini açar: dizin düze
 ## 2. Dizin düzeni ve erişim
 
 2.1. Kök düzeni: index sayfaları, robots.txt, .htaccess, assets/, parcalar/, veri/, log/, .env.
-2.2. assets/css/site.css tek stil kaynağıdır; assets/js/app.js, assets/img ve assets/font aynı düzenin parçasıdır.
+2.2. `assets/css/` yalnız Standalone CLI tarafından derlenen Tailwind CSS çıktısını tutar; `assets/js/app.js`, `assets/img` ve `assets/font` aynı düzenin parçasıdır.
 2.3. parcalar/ yalnız include edilen PHP parçalarını taşır: head, meta, header, footer, form bileşenleri. Bu dizine doğrudan HTTP isteği yasaktır.
 2.4. veri/ ve log/ web erişimine kapalıdır; .env, .sql, .md ve yedek dosyaları da doğrudan istenemez, dizin listeleme kapalıdır.
 2.5. .htaccess ile en az şunlar yapılandırılır: dizin listeleme kapalı, dizinlerin doğrudan isteğine ret, HTTP'den HTTPS'e 301, sıkıştırma, varlık ve HTML önbellek başlıkları, güvenlik başlıkları için sunucu desteği.
@@ -33,10 +33,10 @@ Bu dosya sp-mimari-web-site gövdesinin 2 ve 3. bölümlerini açar: dizin düze
 
 ## 4. Stil kaynağı
 
-4.1. Stil tek dosyada, assets/css/site.css içinde elle yazılır; derleme adımı, PostCSS, CSS CDN'i, harici CSS ve @import yoktur.
-4.2. Tasarım değerleri :root altında CSS değişkeni olarak tanımlanır; bileşenler bu değişkenleri okur, sayfa içinde dağınık ham değer bırakılmaz.
-4.3. Kullanılmayan token ve ölü CSS kuralı release öncesi temizlenir; geliştirme sırasında biriken temizlik release kapısında kapatılır.
-4.4. Varlık sürümlemesi dosya adındaki hash veya sürüm damgasıyla yapılır; build aracı yoktur, hash elle veya dağıtım betiğiyle üretilir.
+4.1. Stil doğrudan HTML/PHP şablonlarında Tailwind CSS sınıflarıyla yazılır; üretim CSS çıktısı Node.js gerektirmeyen Tailwind Standalone CLI ile tek dosyada derlenir; PostCSS, CSS CDN'i (`@tailwindcss/browser` dahil) ve harici `@import` yoktur.
+4.2. Elle yazılmış `site.css`, `:root` değişken dosyası veya özel CSS sınıfı oluşturulmaz; yalnız müşteri brief'inde zorunlu marka rengi/fontu varsa derleme girişinde minimal `@theme` tanımlanır (`sp-dizayn-web-site`).
+4.3. Kullanılmayan sınıflar derleme sırasında otomatik elenir; serbest `<style>` bloğu ve `!important` kalıntısı release öncesi temizlenir.
+4.4. Varlık sürümlemesi dosya adındaki hash veya sürüm damgasıyla yapılır; Tailwind CLI `--minify` çıktısı statik olarak sunulur.
 
 ## 5. JavaScript bütçesi
 

@@ -1,31 +1,22 @@
 # Token ve Bileşen Spesifikasyonları
 
-> `sp-dizayn-web-uygulama` becerisinin eki. Boşluk, tipografi, renk ve yoğunluk tokenlarını; buton, form, tablo, modal, panel ve durum bileşenlerinin sınıf spec'lerini taşır. Çelişkide beceri gövdesi kazanır.
-> Doğrulama: biçim ve `@theme` sözdizimi çalışma anında resmî dokümandan doğrulanır; beceriye gömülü sürüm, SRI veya tarih taşınmaz.
+> `sp-dizayn-web-uygulama` becerisinin eki. Boşluk, tipografi, renk ve yoğunluk ölçeklerini; buton, form, tablo, modal, panel ve durum bileşenlerinin saf Tailwind sınıf spec'lerini taşır. Çelişkide beceri gövdesi kazanır.
+> Doğrulama: güncel Tailwind CSS sözdizimi ve Standalone CLI kullanımı çalışma anında Context7 veya resmî dokümandan doğrulanır; beceriye gömülü sürüm, SRI veya tarih taşınmaz.
 
 ## 1. Teslim bloğu
 
-Stil iki kaynaktan gelir: Tailwind tarayıcı motoru ve `@theme` tokenları. Depoda, şablonda veya ikinci bir bağlantıda başka stil dosyası bulunmaz.
+Stil doğrudan şablon dosyalarında Tailwind CSS yerleşik sınıflarıyla yazılır; üretim CSS dosyası Node gerektirmeyen Tailwind Standalone CLI tarafından tek giriş (`@import "tailwindcss";`) üzerinden derlenir. Elle yazılmış CSS dosyası, `:root` tokenları ve özel `@theme` yarıçap/renk tanımları yoktur.
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser/@{dogrulanmis-surum}/dist/index.global.js"></script>
-<script src="https://code.iconify.design/iconify-icon/@{dogrulanmis-surum}/iconify-icon.min.js"></script>
-<!-- @{dogrulanmis-surum}: çalışma anında resmî kaynaktan doğrulanan sabit sürüm; değer gömülmez. -->
-<style type="text/tailwindcss">
-  @theme {
-    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-    --radius-kutu: 0.5rem;
-    --radius-panel: 0.75rem;
-  }
-</style>
+<link rel="stylesheet" href="/assets/css/tailwind.css">
+<script src="https://code.iconify.design/iconify-icon/@{dogrulanmis-surum}/iconify-icon.min.js" integrity="@{sri}" crossorigin="anonymous"></script>
+<!-- @{dogrulanmis-surum} ve @{sri}: çalışma anında resmî kaynaktan doğrulanan sabit değerler; beceriye gömülmez. -->
 ```
 
-- `@theme` yalnızca token tanımlar; token dışı serbest CSS ve ham değer yoktur.
-- Renk `--color-*` altında yeniden tanımlanmaz; renk doğrudan Tailwind paletinden kullanılır.
-- `--radius-kutu` `rounded-kutu`, `--radius-panel` `rounded-panel` utility'sini üretir (ad alanı: `--radius-*`).
-- Sürümler sabittir; release kapısında iki script de `integrity` (SRI) ve `crossorigin="anonymous"` taşır.
-- SRI değeri gömülmez: sabit sürümün resmî kaynağından her release'te üretilip doğrulanır.
-- Tarayıcı motorunun üretim uygunluğu resmî dokümandan doğrulanır; zero-build istisnası release kaydında yazılır. Satır içi olay özniteliği kullanılmaz.
+- Yalnız yerleşik Tailwind ölçeği kullanılır: `rounded-lg` (`0.5rem`) ve `rounded-xl` (`0.75rem`) yerleşik sınıflardır; özel `rounded-kutu` / `rounded-panel` tokenları üretilmez.
+- Renk `--color-*` altında yeniden tanımlanmaz; doğrudan Tailwind paletinden seçilir.
+- `@tailwindcss/browser` (Play CDN) resmî dokümanlara göre yalnız yerel geliştirme içindir; üretimde kullanılmaz.
+- Sürümler sabittir; release kapısında harici `<script>` etiketi `integrity` (SRI) ve `crossorigin="anonymous"` taşır; satır içi olay özniteliği kullanılmaz.
 
 ## 2. Boşluk tokenları
 
@@ -96,7 +87,7 @@ Bu değerler sayfa türüne göre değişmez; yalnız tanımlı muaf yüzey 32px
 ### 6.1 Buton
 
 ```html
-<button type="button" class="inline-flex h-9 items-center justify-center gap-2 rounded-kutu bg-slate-900 px-3 text-sm font-medium text-white transition-transform duration-150 ease-out hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 active:scale-95 disabled:pointer-events-none disabled:opacity-50">Kaydet</button>
+<button type="button" class="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-slate-900 px-3 text-sm font-medium text-white transition-transform duration-150 ease-out hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 active:scale-95 disabled:pointer-events-none disabled:opacity-50">Kaydet</button>
 ```
 
 - Boy: `h-8` yoğun tablo eylemi, `h-9` varsayılan, `h-10` form gönderimi.
@@ -108,7 +99,7 @@ Bu değerler sayfa türüne göre değişmez; yalnız tanımlı muaf yüzey 32px
 ```html
 <label for="eposta" class="block text-sm font-medium text-slate-700">E-posta</label>
 <input id="eposta" name="eposta" type="email" aria-invalid="true" aria-describedby="eposta-hata"
-       class="mt-1 block h-10 w-full rounded-kutu border border-rose-400 bg-white px-3 text-sm text-slate-900 focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/30">
+       class="mt-1 block h-10 w-full rounded-lg border border-rose-400 bg-white px-3 text-sm text-slate-900 focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/30">
 <p id="eposta-hata" class="mt-1 text-sm text-rose-600">Geçerli bir e-posta adresi girin.</p>
 ```
 
@@ -119,7 +110,7 @@ Bu değerler sayfa türüne göre değişmez; yalnız tanımlı muaf yüzey 32px
 ### 6.3 Tablo
 
 ```html
-<div class="overflow-x-auto rounded-panel border border-slate-200">
+<div class="overflow-x-auto rounded-xl border border-slate-200">
   <table class="w-full border-collapse text-sm">
     <caption class="sr-only">Kullanıcı listesi</caption>
     <thead class="bg-slate-50 text-xs font-semibold text-slate-600">
@@ -145,7 +136,7 @@ Bu değerler sayfa türüne göre değişmez; yalnız tanımlı muaf yüzey 32px
 
 ```html
 <div class="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/50 p-4">
-  <div role="dialog" aria-modal="true" aria-labelledby="silme-baslik" class="mt-16 w-full max-w-lg rounded-panel bg-white p-6 shadow-lg">
+  <div role="dialog" aria-modal="true" aria-labelledby="silme-baslik" class="mt-16 w-full max-w-lg rounded-xl bg-white p-6 shadow-lg">
     <h2 id="silme-baslik" class="text-lg font-semibold text-slate-900">Kaydı sil</h2>
     <p class="mt-2 text-sm text-slate-600">Bu işlem geri alınamaz; kayıt ve bağlı hareketler kalıcı silinir.</p>
     <div class="mt-6 flex justify-end gap-2">
@@ -163,7 +154,7 @@ Bu değerler sayfa türüne göre değişmez; yalnız tanımlı muaf yüzey 32px
 ### 6.5 Panel yüzeyi
 
 ```html
-<section class="rounded-panel border border-slate-200 bg-white p-4">
+<section class="rounded-xl border border-slate-200 bg-white p-4">
   <div class="flex items-center justify-between gap-4">
     <h2 class="text-lg font-semibold text-slate-900">Son hareketler</h2>
     <button type="button">Tümünü gör</button>
@@ -176,7 +167,7 @@ Bu değerler sayfa türüne göre değişmez; yalnız tanımlı muaf yüzey 32px
 ```
 
 - Kart içinde kart yoktur; gölge yalnız modal ve açılır katmanda kullanılır.
-- Panel başlığı + eylem satırı tüm panellerde aynıdır; panel içi dikey ritim 16px'tir.
+- Panel başlığı + eylem satırı tüm panellerde aynıdır; panel içi dikey ritim 16px'tir (`p-4`, yoğun kart `<section>` muafiyeti; dış sayfa bölümleri `py-8 md:py-12 lg:py-16`).
 
 ### 6.6 Durum rozeti
 
@@ -208,11 +199,11 @@ Bu değerler sayfa türüne göre değişmez; yalnız tanımlı muaf yüzey 32px
 
 ```html
 <body class="min-h-screen bg-slate-50">
-  <a href="#ana-icerik" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-kutu focus:bg-white focus:px-3 focus:py-2 focus:text-sm">İçeriğe geç</a>
+  <a href="#ana-icerik" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2 focus:text-sm">İçeriğe geç</a>
   <aside class="fixed inset-y-0 left-0 hidden w-64 border-r border-slate-200 bg-white md:block">
     <nav aria-label="Ana menü" class="flex flex-col gap-1 p-2">
-      <a href="/panel" aria-current="page" class="flex h-9 items-center justify-between rounded-kutu bg-slate-100 px-2 text-sm font-medium text-slate-900"><span>Panel</span><iconify-icon icon="lucide:check" aria-hidden="true" class="text-base"></iconify-icon></a>
-      <a href="/kayitlar" class="flex h-9 items-center rounded-kutu px-2 text-sm text-slate-600 hover:bg-slate-100">Kayıtlar</a>
+      <a href="/panel" aria-current="page" class="flex h-9 items-center justify-between rounded-lg bg-slate-100 px-2 text-sm font-medium text-slate-900"><span>Panel</span><iconify-icon icon="lucide:check" aria-hidden="true" class="text-base"></iconify-icon></a>
+      <a href="/kayitlar" class="flex h-9 items-center rounded-lg px-2 text-sm text-slate-600 hover:bg-slate-100">Kayıtlar</a>
     </nav>
   </aside>
   <div class="md:pl-64">
@@ -223,7 +214,7 @@ Bu değerler sayfa türüne göre değişmez; yalnız tanımlı muaf yüzey 32px
     <main id="ana-icerik" class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
       <div class="flex items-center justify-between gap-4">
         <h1 class="text-2xl font-semibold text-slate-900">Kayıtlar</h1>
-        <button type="button" class="inline-flex h-9 items-center rounded-kutu bg-slate-900 px-3 text-sm font-medium text-white hover:bg-slate-800 active:scale-95">Yeni kayıt</button>
+        <button type="button" class="inline-flex h-9 items-center rounded-lg bg-slate-900 px-3 text-sm font-medium text-white hover:bg-slate-800 active:scale-95">Yeni kayıt</button>
       </div>
     </main>
   </div>
@@ -236,7 +227,7 @@ Bu değerler sayfa türüne göre değişmez; yalnız tanımlı muaf yüzey 32px
 
 ## Kaynaklar
 
-1. Tailwind CSS tema değişkenleri ve `@theme` — https://tailwindcss.com/docs/theme
-2. Tailwind tarayıcı motoru — https://www.npmjs.com/package/@tailwindcss/browser
+1. Tailwind CSS dokümantasyonu ve ölçekler — https://tailwindcss.com/docs/theme
+2. Tailwind CSS Standalone CLI — https://tailwindcss.com/blog/standalone-cli
 3. Iconify Web Component — https://iconify.design/docs/iconify-icon/
 4. Iconify Web Component — https://www.npmjs.com/package/iconify-icon

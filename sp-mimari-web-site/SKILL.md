@@ -1,7 +1,7 @@
 ---
 name: sp-mimari-web-site
-description: "Statik ve SEO odaklı tanıtım sitelerinin mimarisini tanımlar; barındırma, PHP ortak parçalar, elle yazılmış site.css, varlık ve JS bütçesi, SEO/indeksleme, lead formu güvenliği, opsiyonel MySQL ve release kapılarını kapsar. Tanıtım/landing sitesi kurulumunda, SEO ve Core Web Vitals düzeninde, PHP form ucu ve lead saklamada, site yayına almada kullanılır. Oturumlu panel veya SCADA uygulamasında, yalnız görsel tasarım veya estetik dil talebinde, Rust masaüstünde kullanılmaz."
-version: "v202612030427"
+description: "Statik ve SEO odaklı tanıtım sitelerinin mimarisini tanımlar: barındırma, PHP parçalar, şablonlarda Tailwind CSS (Standalone CLI), varlık/JS bütçesi, SEO/indeksleme, lead formu güvenliği, opsiyonel MySQL ve release kapıları. Tanıtım/landing kurulumu, SEO/CWV düzeni, PHP form ucu ve yayına almada kullanılır. Oturumlu panel veya SCADA'da, yalnız tasarım talebinde, Rust masaüstünde kullanılmaz."
+version: "v202612052345"
 ---
 
 # sp-mimari-web-site
@@ -23,7 +23,7 @@ Herkese açık, oturumsuz, statik öncelikli tanıtım sitesinin mimarisi. Amaç
 
 1.1. Kapsam: herkese açık, oturumsuz, SEO ve satış odaklı tanıtım siteleri; PHP yalnız ortak parça dahil etme ve form uçları için kullanılır.
 1.2. Kapsam dışı: oturum, panel, SCADA, e-ticaret sepeti, SPA ve Node tabanlı derleme; bunlar ayrı beceri veya ayrı anayasa konusudur.
-1.3. Varsayılan yığın: statik HTML + elle yazılmış site.css + küçük vanilla JS; veritabanı varsayılan olarak yoktur, yalnız form veya lead zorunluluğunda açılır.
+1.3. Varsayılan yığın: statik/PHP şablonlarında Tailwind CSS yardımcı sınıfları (Standalone CLI ile derlenen tek stil çıktısı) + küçük vanilla JS; Node/npm bağımlılığı yoktur; veritabanı yalnız form veya lead zorunluluğunda açılır.
 1.4. Karar sırası: önce statik çözüm, sonra PHP include, en son form ve veritabanı; her ek katman gerekçelenir.
 1.5. Yeni projede ilk adım kapsam ve sürüm doğrulamasıdır; pinlenen sürüm ve destek takvimi proje kaydına yazılır, doğrulanmamış sürüm kullanılmaz.
 1.6. Gövde karar verir, ayrıntı referanstadır: yalnız ilgili referans dosyası tetiklendiğinde bütünüyle okunur.
@@ -31,8 +31,8 @@ Herkese açık, oturumsuz, statik öncelikli tanıtım sitesinin mimarisi. Amaç
 ## 2. Barındırma, statik önce ve varlık dizinleri
 
 2.1. Site tek web kökünden yayınlanır; web kökü dışına çalışma zamanı dosyası yazılmaz. Yazılabilir tek alan veri/ ve log/ dizinleridir, ikisi de HTTP erişimine kapalıdır.
-2.2. Dizin düzeni sabittir: assets/css/site.css tek stil kaynağı, assets/js/app.js, assets/img, assets/font, parcalar/, veri/, log/; ortak HTML parçaları yalnız include ile kullanılır.
-2.3. Derleme yoktur: Node, bundler, PostCSS, CSS CDN'i ve serbest style bloğu kullanılmaz; stil tek dosyada elle yazılır, tasarım değerleri kökte CSS değişkeni olarak tanımlanır.
+2.2. Dizin düzeni sabittir: `assets/css/` (yalnız Standalone CLI derleme çıktısı), `assets/js/app.js`, `assets/img`, `assets/font`, `parcalar/`, `veri/`, `log/`; ortak HTML parçaları yalnız `include` ile kullanılır.
+2.3. Node, bundler, PostCSS ve CSS CDN'i yoktur: tüm stiller doğrudan şablonlarda Tailwind CSS sınıflarıyla yazılır ve Standalone CLI ile derlenir; elle yazılmış `site.css`, `:root` token dosyası ve serbest `<style>` bloğu kullanılmaz (yalnız müşteri marka rengi/fontu zorunluysa minimal `@theme` istisnası, `sp-dizayn-web-site`).
 2.4. İçerik sayfaları sunucuda tam HTML olarak üretilir; ana içerik istemcide JavaScript ile oluşturulmaz ve JS kapalıyken metin ile bağlantılar okunabilir kalır.
 2.5. Barındırıcı HTTPS, güncel HTTP sürümü, Brotli (yoksa gzip) ve önbellek başlıkları sunar; sürüm ve destek bilgisi çalışma anında barındırıcı belgesinden doğrulanır.
 2.6. Önbellek: hash'li varlık uzun ömürlü ve immutable, HTML kısa ömürlüdür; form tokenı veya CSP nonce'u taşıyan HTML paylaşımlı önbelleğe alınmaz.
@@ -70,7 +70,7 @@ Herkese açık, oturumsuz, statik öncelikli tanıtım sitesinin mimarisi. Amaç
 
 ## 6. Mod sözleşmesi (geliştirme / release)
 
-6.1. Geliştirme varsayılandır: site.css elle yazılır, derleme yoktur, localhost HTTP üzerinde çalışılır ve her mikro değişiklikte build veya test çalıştırılmaz; doğrulama php -l ve tarayıcı kontrolüdür.
+6.1. Geliştirme varsayılandır: şablonlarda saf Tailwind sınıfları yazılır (`tailwindcss --watch` Standalone CLI), Node/npm yoktur, localhost HTTP üzerinde çalışılır ve her mikro değişiklikte tam release testi çalıştırılmaz; doğrulama `php -l` ve tarayıcı kontrolüdür.
 6.2. Geliştirmede form ucu iskeleti CSRF, honeypot ve sunucu doğrulamasıyla birlikte kurulur; gerçek gönderim testi zararsız test adresi ve test veritabanıyla yapılır.
 6.3. Release/prod kapıları yalnız risk sınıfı veya açık yayın isteğiyle açılır; kapı listesi references/kabul-kapilari.md dosyasındadır.
 6.4. Release kapsamı: HTTPS/HSTS, CSP ve SRI, gzip/Brotli bütçesi, lab CWV ölçümü ve varsa alan verisi, robots/sitemap, dizin erişim testi, yedek ve geri dönüş adımı, sürüm/API doğrulaması.
@@ -80,7 +80,7 @@ Herkese açık, oturumsuz, statik öncelikli tanıtım sitesinin mimarisi. Amaç
 
 ## 7. Sınır ve referanslar
 
-7.1. Sınır: panel ve oturum mimarisi, estetik dil ve görsel tasarım kuralları bu becerinin dışındadır; yalnız erişilebilirlik, Türkçe imlâ ve veri/güvenlik değişmezleri burada bağlayıcıdır. Sitenin yaratıcı yönü, metni ve medyası sp-dizayn-web-site alanındadır.
+7.1. Sınır: panel ve oturum mimarisi, estetik dil ve görsel tasarım kuralları bu becerinin dışındadır; yalnız erişilebilirlik, Türkçe imlâ ve veri/güvenlik değişmezleri burada bağlayıcıdır. Sitenin yaratıcı yönü, Tailwind CSS tasarım ilkeleri (`## Arayüz ve Tailwind CSS İlkeleri`), metni ve medyası sp-dizayn-web-site alanındadır.
 7.2. Referanslar tetiklendiğinde tam okunur: varlik-ve-butce (barındırma, dizin, bütçe, önbellek), seo (indeksleme, yapısal veri, sitemap), form-guvenlik (form, CSRF, e-posta, sır, başlıklar), veri-tabani (opsiyonel MySQL, göç, KVKK), kabul-kapilari (release kapıları).
 7.3. Şüphede kalınan her sürüm, API veya davranış çalışma anında doğrulanır; doğrulanamayan bilgi "doğrulanmalı" etiketiyle teslim edilir.
 7.4. Teslimde hangi referansların okunduğu ve hangi kapıların çalıştığı komut ve özet çıktıyla kanıtlanır.

@@ -1,7 +1,7 @@
 # Sanat Yönü ve Tasarım Paketi
 
 > sp-dizayn-web-site gövde 3 ve 4'ün ayrıntısı: ziyaretçi işi, referans, konsept, tek dünya, kompozisyon, tipografi/palet, design package, treatment ve makine kalıpları.
-> Sınır: barındırma, SEO, bütçe ve release kapıları sp-mimari-web-site ile kabul-kapilari alanındadır. Zero-build: tek site.css, :root tokenları, runtime Node/CDN yok; medya statik teslim edilir; araç/sürüm iddiası taşınmaz.
+> Sınır: barındırma, SEO, bütçe ve release kapıları sp-mimari-web-site ile kabul-kapilari alanındadır. Stil: şablonlarda saf Tailwind + Standalone CLI çıktısı; elle yazılmış `site.css`/:root, runtime Node ve CSS CDN'i yok; medya statik teslim edilir; araç/sürüm iddiası taşınmaz.
 
 ## 1. Ziyaretçinin işi ve bölüm sırası
 
@@ -43,7 +43,7 @@
 5.2. Ritim: komşu bölümler farklı iş görür. İfade, sinematik görsel, sabitlenmiş sahne, galeri, dizin ve sakin kanıt bölümü bir olasılık sözlüğüdür, zorunlu sıra değildir.
 5.3. Yoğunluk dalgalanır: yoğun bölümün ardından nefes bölümü gelir; her bölüm aynı dolulukta olmaz. Asimetri, örtüşme, tam bleed ve ızgarayı kıran görsel yalnız özneyi güçlendiriyorsa kullanılır.
 5.4. Her bölümün anlamlı odağı vardır: görülmeye değer bir şey, anlaşılır bir açıklama veya yapılacak bir eylem. Süs odak değildir.
-5.5. Boşluk ölçeği 4px'in katıdır: 4, 8, 12, 16, 24, 32, 48, 64, 96, 128. Başlık üstü boşluk altından büyüktür; bölüm dolgusu ekranla büyür.
+5.5. Boşluk ölçeği 4px'in katıdır (Tailwind ayrık adımları: 4, 8, 12, 16, 24, 32, 48, 64, 96, 128). Başlık üstü boşluk altından büyüktür; standart içerik `<section>`'ları `py-8 md:py-12 lg:py-16` taşır, tam-bleed hero ve sinematik sahneler içeriğe göre boyutlanır.
 5.6. Satırlar taban çizgisinde hizalanır; ortalanmış kutu yığını kompozisyon değildir. Derinlik örtüşme, yumuşak gölge, ince kenar ışığı ve ölçekten gelir; her şeye çerçeve koymak derinlik değildir.
 5.7. Telefon karşılığı aynı anda çizilir; kırpma yeterli değilse 9:16 kompozisyon yeniden kurulur.
 5.8. Her bölümün oturmuş kırpıntısı geniş, ultra geniş ve telefon genişliğinde denetlenir; tam sayfa küçük görüntü zayıf odağı gizler.
@@ -51,10 +51,10 @@
 ## 6. Tipografi ve palet rolleri
 
 6.1. İki aile yeter: karakterli display ve sakin gövde; üçüncü yalnız küçük etiket için. Varsayılan sistem yüzü display olarak kullanılmaz; gerçek font dosyaları (italik dahil) teslim edilir, sahte eğik yasaktır.
-6.2. Palet rolleri tokenla tanımlanır: zemin, panel, ana metin, ikincil metin, çizgi, tek vurgu, vurgu hover, vurgu soluk. Zemin ve metin tonu hero'dan örneklenir; tuval saf siyah veya saf beyaz olmaz.
+6.2. Palet rolleri belirlenir (zemin, panel, ana metin, ikincil metin, çizgi, tek vurgu). Varsayılan olarak Tailwind yerleşik paletinden seçilir; yalnız müşteri brief'i zorunlu kurumsal renk dayatıyorsa derleme girişinde minimal `@theme` tokenı tanımlanır; tuval saf siyah veya saf beyaz olmaz.
 6.3. Vurgu nadirdir: CTA, odak halkası ve bir-iki vurgu anı. Her yerde olan vurgu vurgu değildir.
 6.4. Kontrast tabanı ölçülür: gövde metni 4,5:1, büyük metin ve kontrol kenarı 3:1.
-6.5. Gövde 17-20 px, satır uzunluğu 45-75 karakter, satır yüksekliği yaklaşık 1,5-1,65; ölçü metin öğesinde ch ile alınır.
+6.5. Gövde `text-base`–`text-xl` (16–20 px) aralığında Tailwind ölçeğinden seçilir; satır uzunluğu `max-w-prose` (45–75 karakter), satır yüksekliği `leading-relaxed` (~1,5–1,65) olur.
 6.6. Büyük başlıkta negatif, küçük etikette pozitif harf aralığı; tek sayısal tracking değeri her yüzü kurtarmaz. Koyu zeminde açık metin biraz daha hafif ağırlık, biraz daha aralık ve satır yüksekliği kullanır.
 6.7. Metin görüntü üstündeyse okunabilirlik sistemi kurulur: yerel scrim, gerçek gölge ve en kötü kareye göre kontrast ölçümü.
 6.8. Font sayısı ve bütçesi sp-mimari-web-site alanındadır; tasarım kararı bu sınıra uyar, sınırı esnetmez.
@@ -63,7 +63,7 @@
 
 7.1. Design package tek yaşayan belgedir; build onu birebir tüketir, yeniden yazmaz. Omurga: ziyaretçi işi, cümleyle bölüm listesi, imza, zirve ve destek anlar.
 7.2. Önerme: öznenin dünyasından tek gerçek kelime veya fikir; her bölüm, etkileşim ve kapanış cümlesi bu fikre hizmet eder.
-7.3. Token: rol adlarıyla :root değişkenleri; değerler onaylı görselden sonra kesinleşir.
+7.3. Stil sözleşmesi: doğrudan şablonlarda Tailwind sınıfları kullanılır; elle `:root` CSS dosyası tutulmaz; yalnız zorunlu marka rengi/fontu varsa minimal `@theme` bloğu eklenir.
 7.4. Tipografi ve hareket: yüzler, ağırlıklar, ölçek ilişkisi, geniş/telefon satır kırılımları, her ana başlığın film işareti ve oturduğu okuma durumu.
 7.5. Hero/film planı: önce bitiş (poster) karesi tasarlanır; açılış ve olay aynı dünyanın yeni çekimleridir; kelimeler için sakin bölge üretimden önce ayrılır; telefon için ayrı plan yazılır.
 7.6. Alt bölüm outline: her bölümün amacı, kompozisyonu, görseli ve birebir metni; SSS gerçek itirazları alıcının sözüyle yanıtlar.
