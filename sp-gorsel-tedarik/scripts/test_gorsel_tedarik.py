@@ -26,6 +26,40 @@ from tedarik.sabitler import CIKIS_TICARI, LISANS_KOSULLU
 
 JPEG_GOVDE = b"\xff\xd8\xff\xe0" + b"0" * 240
 HTML_GOVDE = b"<html><body>gecersiz gorsel</body></html>"
+
+
+def png_uret(genislik: int = 4, yukseklik: int = 2) -> bytes:
+    """Pillow'suz testler icin gecerli, kucuk bir PNG uretir."""
+    import struct
+    import zlib
+
+    ham = b"".join(b"\x00" + b"\x00\x00\x00" * genislik for _ in range(yukseklik))
+
+    def parca(tur: bytes, veri: bytes) -> bytes:
+        return struct.pack(">I", len(veri)) + tur + veri + struct.pack(">I", zlib.crc32(tur + veri) & 0xFFFFFFFF)
+
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + parca(b"IHDR", struct.pack(">IIBBBBB", genislik, yukseklik, 8, 2, 0, 0, 0))
+        + parca(b"IDAT", zlib.compress(ham))
+        + parca(b"IEND", b"")
+    )
+
+
+PNG_GOVDE = png_uret()
+JPEG_OLCU_GOVDE = (
+    b"\xff\xd8"
+    + b"\xff\xe0" + (16).to_bytes(2, "big") + b"JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
+    + b"\xff\xc0" + (11).to_bytes(2, "big") + b"\x08" + (5).to_bytes(2, "big") + (7).to_bytes(2, "big")
+    + b"\x03" + b"\x01\x11\x00\x02\x11\x01\x03\x11\x01"
+    + b"\xff\xd9" + b"\x00" * 40
+)
+WEBP_OLCU_GOVDE = (
+    b"RIFF" + (60).to_bytes(4, "little") + b"WEBP"
+    + b"VP8X" + (10).to_bytes(4, "little") + b"\x00\x00\x00\x00"
+    + (8).to_bytes(3, "little") + (5).to_bytes(3, "little")
+    + b"JUNK" + (30).to_bytes(4, "little") + b"0" * 30
+)
 KAYNAK_ADLARI = {
     "pexels", "pixabay", "unsplash", "openverse", "wikimedia",
     "smithsonian", "met", "artic", "cooperhewitt", "nasa", "polyhaven", "flickr",
@@ -447,6 +481,13 @@ class SahteSunucu:
             "url_l": f"{taban}-l.jpg", "url_o": f"{taban}-o.jpg",
         }
 
+    def _kaydet(self, yol: str, _sorgu: dict[str, str]) -> tuple[int, Any, dict[str, str]]:
+        if yol.endswith("/yonlendir"):
+            return 302, b"", {"Location": "/kaydet/img.png"}
+        if "/img" in yol:
+            return 200, PNG_GOVDE, {}
+        return 404, {"hata": "kaydet yolu"}, {}
+
 
 class GorselTedarikTest(unittest.TestCase):
     """Sahte API sunucusu ve gecici klasorle calisan temel test sinifi."""
@@ -487,7 +528,7 @@ class GorselTedarikTest(unittest.TestCase):
             "GORSEL_API_TABANI_COOPERHEWITT": f"{taban}/cooperhewitt",
         }
 
-    def ortam(self, anahtarlar: bool = True, ek: dict[str, str] | None = None) -> dict[str, str]:
+    def ortam(self, anahtarlar: bool = True, ek: dict[str, str] | None = None, pil_siz: bool = False) -> dict[str, str]:
         """Anahtarlari temizlenmis izole subprocess ortami uretir."""
         ortam = {anahtar: deger for anahtar, deger in os.environ.items() if not anahtar.upper().startswith("GORSEL_API_TABANI_")}
         for ad in GIZLI_ORTAMLAR:
@@ -497,7 +538,7 @@ class GorselTedarikTest(unittest.TestCase):
             ortam.update(ANAHTARLAR)
         if ek:
             ortam.update(ek)
-        yollar = [type(self).pil_klasoru.name]
+        yollar = [] if pil_siz else [type(self).pil_klasoru.name]
         mevcut = ortam.get("PYTHONPATH")
         if mevcut:
             yollar.append(mevcut)
@@ -505,11 +546,17 @@ class GorselTedarikTest(unittest.TestCase):
         ortam["PYTHONIOENCODING"] = "utf-8"
         return ortam
 
-    def calistir(self, *arguman: str, anahtarlar: bool = True, ek_ortam: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+    def calistir(
+        self,
+        *arguman: str,
+        anahtarlar: bool = True,
+        ek_ortam: dict[str, str] | None = None,
+        pil_siz: bool = False,
+    ) -> subprocess.CompletedProcess[str]:
         """CLI'yi izole ortamda calistirir."""
         return subprocess.run(
             [sys.executable, str(ARAC), *arguman],
-            cwd=str(self.kok), env=self.ortam(anahtarlar, ek_ortam),
+            cwd=str(self.kok), env=self.ortam(anahtarlar, ek_ortam, pil_siz),
             capture_output=True, text=True, encoding="utf-8", timeout=60,
         )
 
@@ -875,6 +922,251 @@ class GorselTedarikTest(unittest.TestCase):
         self.assertEqual(indirme["durum"], "indirildi")
         self.assertTrue((self.kok / indirme["dosyalar"][0]["yol"]).is_file())
 
+
+
+    def test_32_kaydet_yerel_png_manifest(self) -> None:
+        (self.kok / "kaynak.png").write_bytes(PNG_GOVDE)
+        veri = self.basarili(self.calistir(
+            "kaydet", "--dosya", "kaynak.png", "--ad", "yerel-kaynak",
+            "--sayfa-url", "https://ornek.org/kaynak", "--lisans", "CC0 1.0",
+            "--lisans-sinifi", "kamu-mali", "--genislikler", "640", "--format", "png",
+            anahtarlar=False))
+        self.assertEqual(veri["durum"], "kaydedildi")
+        self.assertEqual(veri["kaynak"], "tarayici")
+        self.assertFalse(veri["buyutuldu"])
+        self.assertEqual(veri["dosyalar"][0]["genislik"], 4)
+        self.assertTrue((self.kok / veri["dosyalar"][0]["yol"]).is_file())
+        kayit = self.manifest_oku()["kayitlar"][0]
+        self.assertEqual(kayit["kaynak"], "tarayici")
+        self.assertEqual(kayit["lisans_sinifi"], "kamu-mali")
+        self.assertEqual(kayit["sayfa_url"], "https://ornek.org/kaynak")
+        self.assertEqual(kayit["ticari_durum"], "manuel_dogrulama_gerekli")
+        self.assertEqual(kayit["kaynak_olcu"], {"genislik": 4, "yukseklik": 2})
+
+    def test_33_kaydet_buyut_pillow_yok(self) -> None:
+        (self.kok / "kaynak.png").write_bytes(PNG_GOVDE)
+        cp = self.calistir(
+            "kaydet", "--dosya", "kaynak.png", "--ad", "buyut-testi",
+            "--sayfa-url", "https://ornek.org/kaynak", "--lisans", "CC0 1.0",
+            "--lisans-sinifi", "kamu-mali", "--genislikler", "640", "--format", "png",
+            "--buyut", anahtarlar=False)
+        hata = self.hatali(cp, 6)
+        self.assertIn("Pillow", hata["hata"])
+        self.assertFalse((self.kok / "assets").exists())
+
+    def test_34_kaydet_kosullu_lisans_reddi(self) -> None:
+        (self.kok / "kaynak.png").write_bytes(PNG_GOVDE)
+        cp = self.calistir(
+            "kaydet", "--dosya", "kaynak.png", "--ad", "kosullu",
+            "--sayfa-url", "https://ornek.org/kaynak", "--lisans", "CC BY 4.0",
+            "--lisans-sinifi", "kosullu", anahtarlar=False)
+        self.assertEqual(cp.returncode, 2)
+        self.assertIn("invalid choice", cp.stderr)
+
+    def test_35_kaydet_url_referer_ve_png(self) -> None:
+        url = f"http://127.0.0.1:{self.sunucu.port}/kaydet/img.png"
+        veri = self.basarili(self.calistir(
+            "kaydet", "--url", url, "--referer", "https://ornek.org/kaynak",
+            "--ad", "url-kaynak", "--sayfa-url", "https://ornek.org/kaynak",
+            "--lisans", "CC0 1.0", "--lisans-sinifi", "kamu-mali",
+            "--genislikler", "320", "--format", "png", anahtarlar=False))
+        self.assertEqual(veri["dosyalar"][0]["genislik"], 4)
+        istek = next(kayit for kayit in self.sunucu.kayitlar if kayit["yol"] == "/kaydet/img.png")
+        self.assertEqual(istek["basliklar"].get("referer"), "https://ornek.org/kaynak")
+        kayit = self.manifest_oku()["kayitlar"][0]
+        self.assertEqual(kayit["varlik_url"], url)
+
+    def test_36_onizle_html_ve_kacis(self) -> None:
+        arama = {"komut": "ara", "sonuclar": [
+            {
+                "kaynak": "openverse", "kimlik": "ov-1",
+                "baslik": "<script>alert(1)</script>", "genislik": 1600, "yukseklik": 1200,
+                "lisans": {"sinif": "kamu-mali"},
+                "ticari": {"durum": "uygun", "riskler": []},
+                "gorsel": {"kucuk": "https://ornek.org/k.jpg", "indir": "https://ornek.org/k.jpg"},
+                "sayfa": "https://ornek.org/kaynak",
+            },
+            {
+                "kaynak": "wikimedia", "kimlik": "File:X.jpg",
+                "baslik": "Ikinci aday", "genislik": "<script>alert(2)</script>", "yukseklik": 800,
+                "lisans": {"sinif": "kamu-mali"},
+                "ticari": {"durum": "manuel_dogrulama_gerekli", "riskler": ["insan"]},
+                "gorsel": {"kucuk": "https://ornek.org/x.jpg", "indir": "https://ornek.org/x.jpg"},
+                "sayfa": "https://ornek.org/x",
+            },
+        ]}
+        (self.kok / "arama.json").write_text(json.dumps(arama), encoding="utf-8")
+        veri = self.basarili(self.calistir("onizle", "--arama", "arama.json", "--cikti", "onizleme.html"))
+        self.assertEqual(veri["aday_sayisi"], 2)
+        html = (self.kok / "onizleme.html").read_text(encoding="utf-8")
+        self.assertIn("openverse:ov-1", html)
+        self.assertNotIn("<script>alert(1)</script>", html)
+        self.assertNotIn("<script>alert(2)</script>", html)
+        self.assertIn("&lt;script&gt;", html)
+
+    def test_37_gorsel_olcu_png(self) -> None:
+        from tedarik import indirici
+        self.assertEqual(indirici.gorsel_olcu(PNG_GOVDE), (4, 2))
+        self.assertEqual(indirici.gorsel_olcu(JPEG_OLCU_GOVDE), (7, 5))
+        self.assertEqual(indirici.gorsel_olcu(WEBP_OLCU_GOVDE), (9, 6))
+
+    def test_39_kaydet_unsplash_yerel_kabul_kapisi(self) -> None:
+        (self.kok / "kaynak.png").write_bytes(PNG_GOVDE)
+        temel = (
+            "kaydet", "--dosya", "kaynak.png", "--ad", "unsplash-test",
+            "--sayfa-url", "https://unsplash.com/photos/x", "--lisans", "Unsplash License",
+            "--lisans-sinifi", "serbest-ticari", "--genislikler", "320", "--format", "png",
+        )
+        cp = self.calistir(*temel, anahtarlar=False)
+        hata = self.hatali(cp, 8)
+        self.assertIn("yerel-kabul", hata["hata"])
+        self.assertFalse((self.kok / "assets").exists())
+        veri = self.basarili(self.calistir(*temel, "--yerel-kabul", anahtarlar=False))
+        self.assertEqual(veri["durum"], "kaydedildi")
+
+    def test_38_kaydet_lisans_degisince_onay_sifirlanir(self) -> None:
+        (self.kok / "kaynak.png").write_bytes(PNG_GOVDE)
+
+        def kaydet(lisans: str) -> dict[str, Any]:
+            return self.basarili(self.calistir(
+                "kaydet", "--dosya", "kaynak.png", "--ad", "onay-testi",
+                "--sayfa-url", "https://ornek.org/kaynak", "--lisans", lisans,
+                "--lisans-sinifi", "kamu-mali", "--genislikler", "320", "--format", "png",
+                anahtarlar=False))
+
+        kaydet("CC0 1.0")
+        self.basarili(self.calistir(
+            "onayla", "--ad", "onay-testi", "--karar", "uygun", "--onaylayan", "Denetci"))
+        kaydet("CC0 1.0")
+        self.assertEqual(self.manifest_oku()["kayitlar"][0]["ticari_durum"], "onaylandi")
+        kaydet("CC0 1.0 (farkli)")
+        kayit = self.manifest_oku()["kayitlar"][0]
+        self.assertEqual(kayit["ticari_durum"], "manuel_dogrulama_gerekli")
+        self.assertEqual(kayit["ticari_onay"], {})
+
+    def test_40_buyut_gerekmeyince_pillow_istemez(self) -> None:
+        (self.kok / "buyuk.png").write_bytes(png_uret(640, 320))
+        veri = self.basarili(self.calistir(
+            "kaydet", "--dosya", "buyuk.png", "--ad", "buyuk-kaynak",
+            "--sayfa-url", "https://ornek.org/kaynak", "--lisans", "CC0 1.0",
+            "--lisans-sinifi", "kamu-mali", "--genislikler", "320", "--format", "png",
+            "--buyut", anahtarlar=False))
+        self.assertFalse(veri["buyutuldu"])
+        self.assertEqual(veri["dosyalar"][0]["genislik"], 640)
+
+    def test_41_onizle_toplu_ara_dali(self) -> None:
+        arama = {"komut": "toplu-ara", "varliklar": [{
+            "ad": "<script>alert(3)</script>",
+            "sonuclar": [{
+                "kaynak": "openverse", "kimlik": "ov-3", "baslik": "Toplu aday",
+                "genislik": 1200, "yukseklik": 800,
+                "lisans": {"sinif": "kamu-mali"},
+                "ticari": {"durum": "uygun", "riskler": []},
+                "gorsel": {"kucuk": "https://ornek.org/t.jpg", "indir": "https://ornek.org/t.jpg"},
+                "sayfa": "https://ornek.org/t",
+            }],
+        }]}
+        (self.kok / "toplu.json").write_text(json.dumps(arama), encoding="utf-8")
+        veri = self.basarili(self.calistir("onizle", "--arama", "toplu.json", "--cikti", "toplu.html"))
+        self.assertEqual(veri["aday_sayisi"], 1)
+        html = (self.kok / "toplu.html").read_text(encoding="utf-8")
+        self.assertNotIn("<script>alert(3)</script>", html)
+        self.assertIn("&lt;script&gt;alert(3)", html)
+
+    def test_42_kaydet_lisans_metni_riski(self) -> None:
+        (self.kok / "kaynak.png").write_bytes(PNG_GOVDE)
+
+        def dene(lisans: str, lisans_url: str = "") -> None:
+            cp = self.calistir(
+                "kaydet", "--dosya", "kaynak.png", "--ad", "lisans-riski",
+                "--sayfa-url", "https://ornek.org/kaynak", "--lisans", lisans,
+                "--lisans-url", lisans_url,
+                "--lisans-sinifi", "serbest-ticari", "--genislikler", "320", "--format", "png",
+                anahtarlar=False)
+            hata = self.hatali(cp, 8)
+            self.assertIn("uygun değil", hata["hata"])
+            self.assertFalse((self.kok / "assets").exists())
+
+        dene("CC BY-NC 4.0")
+        dene("Editorial")
+        dene("Ozel lisans", "https://creativecommons.org/licenses/by-nc/4.0/")
+
+    def test_43_kaydet_url_semasi(self) -> None:
+        (self.kok / "kaynak.png").write_bytes(PNG_GOVDE)
+        temel = (
+            "kaydet", "--dosya", "kaynak.png", "--ad", "sema-testi",
+            "--sayfa-url", "https://ornek.org/kaynak", "--lisans", "CC0 1.0",
+            "--lisans-sinifi", "kamu-mali", "--genislikler", "320", "--format", "png",
+        )
+        for bayrak, deger in (
+            ("--profil-url", "javascript:alert(1)"),
+            ("--lisans-url", "javascript:alert(1)"),
+            ("--varlik-url", "javascript:alert(1)"),
+        ):
+            cp = self.calistir(*temel, bayrak, deger, anahtarlar=False)
+            hata = self.hatali(cp, 2)
+            self.assertIn(bayrak.lstrip("-"), hata["hata"])
+            self.assertFalse((self.kok / "assets").exists())
+
+    def test_44_host_ve_yonlendirme_guvenligi(self) -> None:
+        from tedarik import ortak
+        self.assertTrue(ortak.host_guvenli("https://ornek.org/x"))
+        self.assertTrue(ortak.host_guvenli("http://127.0.0.1/x"))
+        self.assertFalse(ortak.host_guvenli("https://192.168.1.1/x"))
+        self.assertFalse(ortak.host_guvenli("https://169.254.169.254/latest"))
+        self.assertFalse(ortak.yonlendirme_guvenli("https://ornek.org/x", "http://127.0.0.1/x"))
+        self.assertTrue(ortak.yonlendirme_guvenli("https://ornek.org/x", "https://cdn.ornek.org/y"))
+
+    def test_45_referer_satir_sonu(self) -> None:
+        url = f"http://127.0.0.1:{self.sunucu.port}/kaydet/img.png"
+        cp = self.calistir(
+            "kaydet", "--url", url, "--referer", "https://ornek.org/\r\nX: y",
+            "--ad", "referer-testi", "--sayfa-url", "https://ornek.org/kaynak",
+            "--lisans", "CC0 1.0", "--lisans-sinifi", "kamu-mali",
+            "--genislikler", "320", "--format", "png", anahtarlar=False)
+        hata = self.hatali(cp, 2)
+        self.assertIn("satır sonu", hata["hata"])
+
+    def test_46_buyut_pillow_ile(self) -> None:
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("Pillow yok")
+        import io
+        tampon = io.BytesIO()
+        Image.new("RGB", (4, 2), (10, 20, 30)).save(tampon, format="PNG")
+        (self.kok / "kaynak.png").write_bytes(tampon.getvalue())
+        veri = self.basarili(self.calistir(
+            "kaydet", "--dosya", "kaynak.png", "--ad", "buyut-basarili",
+            "--sayfa-url", "https://ornek.org/kaynak", "--lisans", "CC0 1.0",
+            "--lisans-sinifi", "kamu-mali", "--genislikler", "320", "--format", "png",
+            "--buyut", anahtarlar=False, pil_siz=True))
+        self.assertTrue(veri["buyutuldu"])
+        self.assertEqual(veri["dosyalar"][0]["genislik"], 320)
+
+    def test_47_kaydet_yerel_yonlendirme(self) -> None:
+        url = f"http://127.0.0.1:{self.sunucu.port}/kaydet/yonlendir"
+        veri = self.basarili(self.calistir(
+            "kaydet", "--url", url, "--ad", "yonlendirme-testi",
+            "--sayfa-url", "https://ornek.org/kaynak", "--lisans", "CC0 1.0",
+            "--lisans-sinifi", "kamu-mali", "--genislikler", "320", "--format", "png",
+            anahtarlar=False))
+        self.assertEqual(veri["durum"], "kaydedildi")
+        self.assertEqual(veri["kaynak_olcu"], {"genislik": 4, "yukseklik": 2})
+
+    def test_48_exif_yonu_olcu(self) -> None:
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("Pillow yok")
+        import io
+        resim = Image.new("RGB", (4, 2), (10, 20, 30))
+        exif = resim.getexif()
+        exif[274] = 6
+        tampon = io.BytesIO()
+        resim.save(tampon, format="JPEG", exif=exif)
+        from tedarik import indirici
+        self.assertEqual(indirici.gorsel_olcu(tampon.getvalue()), (2, 4))
 
 
 if __name__ == "__main__":

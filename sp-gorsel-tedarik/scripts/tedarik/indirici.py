@@ -39,7 +39,7 @@ def varyant_sec(varyantlar: tuple[Varyant, ...], genislik: int) -> Varyant:
 
 
 def plan_olustur(
-    aday: Aday, genislikler: tuple[int, ...], bicim: str
+    aday: Aday, genislikler: tuple[int, ...], bicim: str, buyut: bool = False
 ) -> tuple[list[dict[str, Any]], list[str]]:
     """İstenen genişlikler için indirme planı ve uyarıları üretir."""
     if bicim not in BICIMLER:
@@ -53,9 +53,21 @@ def plan_olustur(
     for genislik in genislikler:
         varyant = varyant_sec(aday.varyantlar, genislik)
         hedef_genislik = genislik
+        buyut_adim = False
         if varyant.genislik and varyant.genislik < genislik:
-            hedef_genislik = varyant.genislik
-            uyarilar.append(f"{genislik}px kaynakta yok; {varyant.genislik}px kullanıldı.")
+            if buyut:
+                if not cevirebilir:
+                    raise AracHatasi(
+                        CIKIS_DOGRULAMA,
+                        "Büyütme için Pillow gerekli; Pillow'suz yalnız kaynak çözünürlük kullanılır.",
+                    )
+                buyut_adim = True
+                uyarilar.append(
+                    f"{genislik}px için {varyant.genislik}px kaynak Lanczos ile büyütülecek; yeni detay üretilmez."
+                )
+            else:
+                hedef_genislik = varyant.genislik
+                uyarilar.append(f"{genislik}px kaynakta yok; {varyant.genislik}px kullanıldı.")
         if not cevirebilir and varyant.genislik > hedef_genislik:
             hedef_genislik = varyant.genislik
             uyarilar.append(f"Pillow yok: {genislik}px'e küçültülemedi; {varyant.genislik}px kullanıldı.")
@@ -67,7 +79,12 @@ def plan_olustur(
         if anahtar in gorulen:
             continue
         gorulen.add(anahtar)
-        plan.append({"hedef_genislik": hedef_genislik, "hedef_bicim": hedef_bicim, "varyant": varyant})
+        plan.append({
+            "hedef_genislik": hedef_genislik,
+            "hedef_bicim": hedef_bicim,
+            "buyut": buyut_adim,
+            "varyant": varyant,
+        })
     return plan, _tekille(uyarilar)
 
 
@@ -80,12 +97,20 @@ def _govde_indir(url: str, gorsel_hostlari: tuple[str, ...], basliklar: dict[str
 
 
 def gorsel_isle(
-    govde: bytes, hedef_bicim: str, hedef_genislik: int, kalite: int, varyant: Varyant
+    govde: bytes,
+    hedef_bicim: str,
+    hedef_genislik: int,
+    kalite: int,
+    varyant: Varyant,
+    buyut: bool = False,
 ) -> tuple[bytes, str, int, int]:
     """Gerekliyse yeniden boyutlandırır/biçim dönüştürür; aksi halde baytları korur."""
     tur = gorsel_dogrula(govde)
     Image = _pil()
-    gereksiz = tur == hedef_bicim and (not hedef_genislik or varyant.genislik <= hedef_genislik)
+    boyut_farki = bool(hedef_genislik) and (
+        varyant.genislik < hedef_genislik if buyut else varyant.genislik > hedef_genislik
+    )
+    gereksiz = tur == hedef_bicim and not boyut_farki
     if Image is None:
         return govde, tur, varyant.genislik, int(varyant.yukseklik or 0)
     if gereksiz:
@@ -93,7 +118,10 @@ def gorsel_isle(
             return govde, tur, olcu.width, olcu.height
     with Image.open(io.BytesIO(govde)) as resim:
         resim = _yon_duzelt(resim)
-        if hedef_genislik and resim.width > hedef_genislik:
+        boyut_gerekli = bool(hedef_genislik) and (
+            resim.width > hedef_genislik or (buyut and resim.width < hedef_genislik)
+        )
+        if boyut_gerekli:
             oran = hedef_genislik / resim.width
             resim = resim.resize((hedef_genislik, max(1, round(resim.height * oran))), Image.LANCZOS)
         cikti = io.BytesIO()
@@ -139,7 +167,9 @@ def indir(
         if govde is None:
             govde = _govde_indir(varyant.url, gorsel_hostlari, basliklar)
             onbellek[varyant.url] = govde
-        ham, bicim, genislik, yukseklik = gorsel_isle(govde, hedef_bicim, hedef_genislik, kalite, varyant)
+        ham, bicim, genislik, yukseklik = gorsel_isle(
+            govde, hedef_bicim, hedef_genislik, kalite, varyant, bool(adim.get("buyut"))
+        )
         if bicim != _uzanti(hedef_bicim):
             dosya = dosya.with_suffix(f".{_uzanti(bicim)}")
             uyarilar.append(f"{hedef_bicim} yazılamadı; {bicim} kaydedildi.")
@@ -152,6 +182,120 @@ def indir(
             "bicim": bicim,
         })
     return dosyalar, _tekille(uyarilar)
+
+
+def yerelden_isle(
+    govde: bytes,
+    plan: list[dict[str, Any]],
+    klasor: Path,
+    ad: str,
+    kalite: int,
+    uzerine_yaz: bool,
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """Yerel bir görseli plana göre yazar; ağ kullanmaz."""
+    uyarilar: list[str] = []
+    dosyalar: list[dict[str, Any]] = []
+    tur = gorsel_dogrula(govde)
+    genislik, yukseklik = gorsel_olcu(govde)
+    varyant = Varyant(genislik, "", tur, yukseklik)
+    for adim in plan:
+        hedef_genislik = int(adim["hedef_genislik"])
+        hedef_bicim = str(adim["hedef_bicim"])
+        dosya = klasor / f"{ad}-{hedef_genislik}.{_uzanti(hedef_bicim)}"
+        if dosya.is_file() and not uzerine_yaz:
+            dosyalar.append(_dosya_bilgisi(dosya, hedef_genislik, hedef_bicim))
+            continue
+        ham, bicim, cikti_genislik, cikti_yukseklik = gorsel_isle(
+            govde, hedef_bicim, hedef_genislik, kalite, varyant, bool(adim.get("buyut"))
+        )
+        if bicim != _uzanti(hedef_bicim):
+            dosya = dosya.with_suffix(f".{_uzanti(bicim)}")
+            uyarilar.append(f"{hedef_bicim} yazılamadı; {bicim} kaydedildi.")
+        atomik_yaz(dosya, ham)
+        dosyalar.append({
+            "yol": _goreli(dosya),
+            "genislik": cikti_genislik,
+            "yukseklik": cikti_yukseklik,
+            "bayt": len(ham),
+            "bicim": bicim,
+        })
+    return dosyalar, _tekille(uyarilar)
+
+
+def gorsel_olcu(govde: bytes) -> tuple[int, int]:
+    """Görsel başlığından yön düzeltmeli genişlik/yükseklik okur; Pillow gerekmez."""
+    tur = gorsel_dogrula(govde)
+    Image = _pil()
+    if Image is not None:
+        try:
+            with Image.open(io.BytesIO(govde)) as resim:
+                resim = _yon_duzelt(resim)
+                return resim.width, resim.height
+        except Exception:
+            pass
+    if tur == "png":
+        if len(govde) < 24:
+            raise AracHatasi(CIKIS_DOGRULAMA, "PNG ölçüsü okunamadı.")
+        genislik = int.from_bytes(govde[16:20], "big")
+        yukseklik = int.from_bytes(govde[20:24], "big")
+    elif tur == "jpg":
+        genislik, yukseklik = _jpeg_olcu(govde)
+    elif tur == "webp":
+        genislik, yukseklik = _webp_olcu(govde)
+    else:
+        raise AracHatasi(CIKIS_DOGRULAMA, f"Ölçü okunamayan görsel biçimi: {tur}.")
+    if genislik <= 0 or yukseklik <= 0:
+        raise AracHatasi(CIKIS_DOGRULAMA, "Görsel ölçüsü geçersiz.")
+    return genislik, yukseklik
+
+
+_SOF_IMLELERI = frozenset(range(0xC0, 0xD0)) - {0xC4, 0xC8, 0xCC}
+
+
+def _jpeg_olcu(govde: bytes) -> tuple[int, int]:
+    konum = 2
+    while konum + 4 <= len(govde):
+        if govde[konum] != 0xFF:
+            konum += 1
+            continue
+        imle = govde[konum + 1]
+        if imle in (0xD8, 0xD9) or 0xD0 <= imle <= 0xD7 or imle == 0x01:
+            konum += 2
+            continue
+        uzunluk = int.from_bytes(govde[konum + 2:konum + 4], "big")
+        if uzunluk < 2:
+            break
+        if imle in _SOF_IMLELERI and konum + 9 <= len(govde):
+            yukseklik = int.from_bytes(govde[konum + 5:konum + 7], "big")
+            genislik = int.from_bytes(govde[konum + 7:konum + 9], "big")
+            return genislik, yukseklik
+        konum += 2 + uzunluk
+    raise AracHatasi(CIKIS_DOGRULAMA, "JPEG ölçüsü okunamadı.")
+
+
+def _webp_olcu(govde: bytes) -> tuple[int, int]:
+    if len(govde) < 30:
+        raise AracHatasi(CIKIS_DOGRULAMA, "WebP ölçüsü okunamadı.")
+    dort = govde[12:16]
+    if dort == b"VP8X":
+        genislik = int.from_bytes(govde[24:27], "little") + 1
+        yukseklik = int.from_bytes(govde[27:30], "little") + 1
+        return genislik, yukseklik
+    veri = govde[20:]
+    if dort == b"VP8 ":
+        if len(veri) < 10 or veri[3:6] != b"\x9d\x01\x2a":
+            raise AracHatasi(CIKIS_DOGRULAMA, "WebP ölçüsü okunamadı.")
+        genislik = int.from_bytes(veri[6:8], "little") & 0x3FFF
+        yukseklik = int.from_bytes(veri[8:10], "little") & 0x3FFF
+        return genislik, yukseklik
+    if dort == b"VP8L":
+        if len(veri) < 5 or veri[0] != 0x2F:
+            raise AracHatasi(CIKIS_DOGRULAMA, "WebP ölçüsü okunamadı.")
+        bitler = int.from_bytes(veri[1:5], "little")
+        genislik = (bitler & 0x3FFF) + 1
+        yukseklik = ((bitler >> 14) & 0x3FFF) + 1
+        return genislik, yukseklik
+    raise AracHatasi(CIKIS_DOGRULAMA, "WebP ölçüsü okunamadı.")
 
 
 def _dosya_bilgisi(dosya: Path, genislik: int, bicim: str) -> dict[str, Any]:

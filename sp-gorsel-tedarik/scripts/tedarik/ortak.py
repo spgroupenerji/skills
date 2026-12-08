@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import os
 import re
@@ -103,6 +104,15 @@ def host_guvenli(url: str, izinli_hostlar: tuple[str, ...] = ()) -> bool:
         return True
     if parca.scheme != "https":
         return False
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        ip = None
+    if ip is not None and (
+        ip.is_private or ip.is_loopback or ip.is_link_local
+        or ip.is_reserved or ip.is_multicast or ip.is_unspecified
+    ):
+        return False
     if not izinli_hostlar:
         return True
     for izin in izinli_hostlar:
@@ -110,6 +120,27 @@ def host_guvenli(url: str, izinli_hostlar: tuple[str, ...] = ()) -> bool:
         if host == temiz or host.endswith("." + temiz):
             return True
     return False
+
+
+def yonlendirme_guvenli(eski_url: str, yeni_url: str) -> bool:
+    """Yönlendirmenin hedefini yeniden doğrular; dışarıdan yerel adrese geçişi reddeder."""
+    if not host_guvenli(yeni_url):
+        return False
+    eski = urllib.parse.urlsplit(eski_url).hostname
+    yeni = urllib.parse.urlsplit(yeni_url).hostname
+    return not (yeni in YEREL_HOSTLAR and eski not in YEREL_HOSTLAR)
+
+
+class _YonlendirmeDenetimi(urllib.request.HTTPRedirectHandler):
+    """Her yönlendirme adımını host güvenliği açısından denetler."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not yonlendirme_guvenli(req.full_url, newurl):
+            raise urllib.error.HTTPError(newurl, code, "Güvensiz yönlendirme", headers, fp)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_ACICI = urllib.request.build_opener(_YonlendirmeDenetimi())
 
 
 def gorsel_tur_belirle(govde: bytes) -> str | None:
@@ -237,7 +268,7 @@ def _durum_hatasi(hata: _DurumHatasi, hata_kodu: int) -> AracHatasi:
 def _tek_istek(url: str, basliklar: dict[str, str], azami_bayt: int, kes: bool = False) -> tuple[bytes, dict[str, str]]:
     istek = urllib.request.Request(url, headers=basliklar)
     try:
-        with urllib.request.urlopen(istek, timeout=ZAMAN_ASIMI) as yanit:
+        with _ACICI.open(istek, timeout=ZAMAN_ASIMI) as yanit:
             veri = yanit.read(azami_bayt + 1)
             baslik = {anahtar.lower(): deger for anahtar, deger in yanit.headers.items()}
     except urllib.error.HTTPError as hata:

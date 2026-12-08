@@ -9,7 +9,7 @@ from typing import Any
 from .hata import AracHatasi
 from .model import Aday
 from .ortak import atomik_yaz, metin_temizle, simdi_iso
-from .sabitler import CIKIS_BULUNAMADI, CIKIS_DOGRULAMA, LISANS_SERBEST_TICARI, MANIFEST_ADI
+from .sabitler import CIKIS_BULUNAMADI, CIKIS_DOGRULAMA, KAYNAK_TARAYICI, LISANS_SERBEST_TICARI, MANIFEST_ADI
 
 MANIFEST_SURUM = 2
 ONAY_BEKLIYOR = "manuel_dogrulama_gerekli"
@@ -208,6 +208,51 @@ def kayit_uret(
         "ticari_durum": ONAY_BEKLIYOR,
         "ticari_onay": {},
         "kayit_zamani": simdi_iso(),
+    }
+
+
+def kayit_uret_yerel(
+    *,
+    kimlik: str,
+    ad: str,
+    baslik: str,
+    lisans: str,
+    lisans_sinifi: str,
+    lisans_url: str,
+    sayfa_url: str,
+    varlik_url: str,
+    fotografci: str,
+    profil_url: str,
+    dosyalar: list[dict[str, Any]],
+    atif_html: str | None,
+    ticari: dict[str, Any],
+    yontem: str,
+    kaynak_olcu: tuple[int, int],
+    buyutuldu: bool,
+    icerik_sha256: str,
+) -> dict[str, Any]:
+    """Tarayıcıdan veya yerelden alınan görselin v2 kaydını üretir."""
+    return {
+        "kaynak": KAYNAK_TARAYICI,
+        "kimlik": kimlik,
+        "ad": ad,
+        "baslik": metin_temizle(baslik, 120),
+        "lisans": lisans,
+        "lisans_sinifi": lisans_sinifi,
+        "lisans_url": lisans_url,
+        "sayfa_url": sayfa_url,
+        "varlik_url": varlik_url,
+        "icerik_sha256": icerik_sha256,
+        "fotografci": {"ad": fotografci, "profil": profil_url},
+        "dosyalar": dosyalar,
+        "atif_html": atif_html or "",
+        "ticari_degerlendirme": ticari,
+        "ticari_durum": ONAY_BEKLIYOR,
+        "ticari_onay": {},
+        "kayit_zamani": simdi_iso(),
+        "yontem": yontem,
+        "kaynak_olcu": {"genislik": kaynak_olcu[0], "yukseklik": kaynak_olcu[1]},
+        "buyutuldu": buyutuldu,
     }
 
 

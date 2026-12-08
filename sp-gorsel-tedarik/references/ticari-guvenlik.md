@@ -43,6 +43,10 @@ Ayrıntılı API/atıf davranışı: `kaynak-api-sozlesmesi.md`.
 - **Poly Haven:** CC0; API üzerinden indirme serbest, HTML kazıma yasak. Son kullanıcıya gösterimde "Powered by Poly Haven" atfı rica edilir (zorunlu değil).
 - **Flickr:** API ToS ticari kullanımda Creative Commons lisansı şartı koyar; **lisans 7 (No known copyright restrictions) CC lisansı değildir** ve Commons açıkça garanti vermez. Bu yüzden araç yalnız 9 (CC0) ve 10 (PDM) kullanır.
 
+### Tarayıcı yakalama
+
+Tarayıcı yolu (`kaydet --yontem tarayici`) yalnız lisansı kaynak sayfada açıkça ticari kullanıma açık görsellerde kullanılır. Özgün varlık URL'si tercih edilir; ekran görüntüsü son çaredir. Filigran, stok önizleme katmanı, editöryel/premium işaret, filtre/efekt veya AI ile üretilmiş/bozulmuş görsel kabul edilmez; filigran kaldırma veya kadraj dışına atma yasaktır. Kayıtta `sayfa_url`, `varlik_url`, lisans URL'si ve doğrulama tarihi bulunur. Piksel büyütme Lanczos ile yapılır, yeni detay üretmez ve `buyutuldu: true` olarak işaretlenir. Ayrıntı: `tarayici-yakalama.md`.
+
 ## 4. İçerik riski heuristiği
 
 Araç başlık, açıklama ve etiket metninde şu kategorileri arar ve `ticari.durum` üretir:
@@ -59,7 +63,7 @@ Bu tarama **heuristiktir**: kişiyi/logoyu tam yakalamaz, yanlış pozitif üret
 
 ## 5. Onay kapısı ve `credits.json`
 
-Her indirme `credits.json` içine `ticari_durum: manuel_dogrulama_gerekli` ile yazılır. Ticari sayfaya eklemeden önce:
+Her indirme veya tarayıcı kaydı `credits.json` içine `ticari_durum: manuel_dogrulama_gerekli` ile yazılır. Ticari sayfaya eklemeden önce:
 
 1. Görseli `read_image` ile aç; tanınabilir kişi/yüz, logo/marka, sanat eseri, özel mülk, hassas içerik, yanıltıcı bağlam yok mu?
 2. Uygunsa: `onayla --kaynak <k> --id <id> --karar uygun --onaylayan "<ad>" --not "<denetim notu>"`.
@@ -72,6 +76,9 @@ Her indirme `credits.json` içine `ticari_durum: manuel_dogrulama_gerekli` ile y
 
 - [ ] Lisans sınıfı `kamu-mali` veya `serbest-ticari`; `kosullu` değil.
 - [ ] Kaynakta premium/plus/editorial-only işaret yok.
+- [ ] Filigran, stok önizleme katmanı, filtre/efekt yok; ekran görüntüsünde tarayıcı arayüzü/reklam kalıntısı yok.
+- [ ] Tarayıcı kaydında `sayfa_url`, varsa `varlik_url`, lisans URL'si ve doğrulama tarihi var.
+- [ ] `buyutuldu` doğru işaretli; büyütme yeni detay vaat etmiyor.
 - [ ] Tanınabilir kişi/yüz yok; varsa ticari kullanım için izin durumu net.
 - [ ] Logo, marka, tabela, ürün kimliği yok.
 - [ ] Sanat eseri, heykel, mural, telifli tasarım yok.

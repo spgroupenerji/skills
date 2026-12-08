@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -12,12 +13,24 @@ from typing import Any
 from . import guvenlik, indirici, manifest, renk, yonlendirme
 from .hata import AracHatasi
 from .kaynaklar import KAYNAKLAR
-from .model import Aday, AramaIstegi
-from .ortak import anahtar_ortamdan, env_dosyasini_yukle, ikili_istek, metin_temizle, slug_uret, taban_ortamdan
+from .model import Aday, AramaIstegi, Varyant
+from .ortak import (
+    anahtar_ortamdan,
+    atomik_yaz,
+    env_dosyasini_yukle,
+    gorsel_dogrula,
+    host_guvenli,
+    html_kacir,
+    ikili_istek,
+    metin_temizle,
+    slug_uret,
+    taban_ortamdan,
+)
 from .sabitler import (
     AZAMI_ADET,
     ASGARI_GENISLIK,
     AZAMI_GENISLIK,
+    AZAMI_GORSEL_BAYT,
     CIKIS_ANAHTAR,
     CIKIS_API,
     CIKIS_BULUNAMADI,
@@ -28,7 +41,11 @@ from .sabitler import (
     CIKIS_TICARI,
     CIKIS_UYUM,
     KATEGORILER,
+    KAYNAK_TARAYICI,
+    LISANS_KAMU_MALI,
+    LISANS_SERBEST_TICARI,
     MANIFEST_ADI,
+    TARAYICI_YONTEMLERI,
     TICARI_ENGELLI,
     VARSAYILAN_ADET,
     VARSAYILAN_GENISLIKLER,
@@ -42,7 +59,8 @@ from .sabitler import (
 def _gorunen_ad(ad: str) -> str:
     return {"pexels": "Pexels", "pixabay": "Pixabay", "unsplash": "Unsplash", "openverse": "Openverse",
             "wikimedia": "Wikimedia Commons", "smithsonian": "Smithsonian", "met": "The Met", "artic": "Art Institute of Chicago", "cooperhewitt": "Cooper Hewitt",
-            "nasa": "NASA", "polyhaven": "Poly Haven", "flickr": "Flickr"}.get(ad, ad.title())
+            "nasa": "NASA", "polyhaven": "Poly Haven", "flickr": "Flickr",
+            KAYNAK_TARAYICI: "Tarayıcı"}.get(ad, ad.title())
 
 
 def _json_yaz(veri: Any, akis: Any = None) -> None:
@@ -198,7 +216,13 @@ def komut_kaynaklar(_ayar: argparse.Namespace) -> dict[str, Any]:
         "komut": "kaynaklar",
         "cevirici": {"pillow": indirici.cevirici_var()},
         "kaynaklar": kaynaklar,
-        "ipucu": "Kategori seçimi için SKILL.md yönlendirme tablosunu kullan; anahtarsız kaynaklar hazır.",
+        "tarayici": {
+            "komut": "kaydet",
+            "kaynak": KAYNAK_TARAYICI,
+            "yontemler": list(TARAYICI_YONTEMLERI),
+            "buyutme": indirici.cevirici_var(),
+        },
+        "ipucu": "Anahtarsız kaynaklar hazır; konu yoksa tarayıcı yakalaması için kaydet komutunu kullan.",
     }
 
 
@@ -289,7 +313,7 @@ def _tetikle_ve_indir(aday: Aday, tanim: Any, ayar: argparse.Namespace) -> dict[
             raise AracHatasi(CIKIS_UYUM, "İndirme tetikleyicisi başarısız; görsel indirilmedi.", hata.mesaj) from hata
     klasor = Path(ayar.klasor)
     genislikler = _genislikleri_coz(ayar.genislikler)
-    plan, uyarilar = indirici.plan_olustur(aday, genislikler, ayar.format)
+    plan, uyarilar = indirici.plan_olustur(aday, genislikler, ayar.format, bool(getattr(ayar, "buyut", False)))
     manifest_veri, manifest_uyari = manifest.manifest_oku(klasor)
     if manifest_uyari:
         uyarilar.append(manifest_uyari)
@@ -302,6 +326,8 @@ def _tetikle_ve_indir(aday: Aday, tanim: Any, ayar: argparse.Namespace) -> dict[
     uyarilar.extend(indirme_uyarilari)
     atif = indirici.atif_html_uret(aday, _gorunen_ad(tanim.ad), tanim.atif_zorunlu)
     kayit = manifest.kayit_uret(aday, ad, dosyalar, atif, ticari, aday.ek.get("lisans_url") or "")
+    kayit["kaynak_olcu"] = {"genislik": aday.genislik, "yukseklik": aday.yukseklik}
+    kayit["buyutuldu"] = any(bool(adim.get("buyut")) for adim in plan)
     renk_verisi = _renk_hesapla(dosyalar)
     kayit["renk"] = renk_verisi
     if isinstance(onceki, dict):
@@ -321,6 +347,7 @@ def _tetikle_ve_indir(aday: Aday, tanim: Any, ayar: argparse.Namespace) -> dict[
         "img": indirici.img_etiketleri(dosyalar, metin_temizle(aday.baslik, 120) or ad, aday),
         "atif_html": atif,
         "renk": renk_verisi,
+        "buyutuldu": kayit["buyutuldu"],
         "credits": {"dosya": (klasor / MANIFEST_ADI).as_posix(), "surum": manifest.MANIFEST_SURUM},
         "ticari": {
             "degerlendirme": ticari,
@@ -393,6 +420,276 @@ def komut_denetle(ayar: argparse.Namespace) -> dict[str, Any]:
     return sonuc
 
 
+def _yerel_govde(ayar: argparse.Namespace) -> bytes:
+    """--dosya veya --url kaynağından görsel baytlarını üretir."""
+    dosya = str(getattr(ayar, "dosya", "") or "").strip()
+    url = str(getattr(ayar, "url", "") or "").strip()
+    if bool(dosya) == bool(url):
+        raise AracHatasi(CIKIS_KULLANIM, "--dosya veya --url seçeneklerinden tam olarak biri verilmeli.")
+    if url:
+        if not host_guvenli(url):
+            raise AracHatasi(CIKIS_KULLANIM, "--url https (veya yerel http) olmalı.")
+        referer = str(getattr(ayar, "referer", "") or "").strip()
+        if "\r" in referer or "\n" in referer:
+            raise AracHatasi(CIKIS_KULLANIM, "--referer satır sonu içeremez.")
+        basliklar = {"Referer": referer} if referer else None
+        govde, _ = ikili_istek(url, basliklar, azami_bayt=AZAMI_GORSEL_BAYT)
+        return govde
+    yol = Path(dosya)
+    if not yol.is_file():
+        raise AracHatasi(CIKIS_KULLANIM, f"Dosya bulunamadı: {yol}")
+    if yol.stat().st_size > AZAMI_GORSEL_BAYT:
+        raise AracHatasi(CIKIS_DOGRULAMA, "Görsel boyutu sınırı aştı.")
+    return yol.read_bytes()
+
+
+def _yerel_atif(ayar: argparse.Namespace) -> str | None:
+    """Fotoğrafçı ve atıf metninden görünür atıf paragrafı üretir."""
+    parcalar = []
+    fotografci = str(getattr(ayar, "fotografci", "") or "").strip()
+    profil = str(getattr(ayar, "profil_url", "") or "").strip()
+    atif = str(getattr(ayar, "atif", "") or "").strip()
+    if fotografci:
+        if profil and host_guvenli(profil):
+            parcalar.append(f'<a href="{html_kacir(profil)}">{html_kacir(fotografci)}</a>')
+        else:
+            parcalar.append(html_kacir(fotografci))
+    if atif:
+        parcalar.append(html_kacir(atif))
+    return f'<p class="fotograf-atif">Fotoğraf: {" / ".join(parcalar)}</p>' if parcalar else None
+
+
+def komut_kaydet(ayar: argparse.Namespace) -> dict[str, Any]:
+    if not str(ayar.ad or "").strip():
+        raise AracHatasi(CIKIS_KULLANIM, "--ad zorunlu (SEO dostu Türkçe ad).")
+    if not 1 <= int(ayar.kalite) <= 100:
+        raise AracHatasi(CIKIS_KULLANIM, "--kalite 1-100 aralığında olmalı.")
+    sayfa_url = str(ayar.sayfa_url or "").strip()
+    if not host_guvenli(sayfa_url):
+        raise AracHatasi(CIKIS_KULLANIM, "--sayfa-url geçerli https URL olmalı (lisans denetim izi).")
+    lisans_url = str(ayar.lisans_url or "").strip()
+    if lisans_url and not host_guvenli(lisans_url):
+        raise AracHatasi(CIKIS_KULLANIM, "--lisans-url geçerli https URL olmalı.")
+    profil_url = str(ayar.profil_url or "").strip()
+    if profil_url and not host_guvenli(profil_url):
+        raise AracHatasi(CIKIS_KULLANIM, "--profil-url geçerli https URL olmalı.")
+    varlik_url = str(ayar.varlik_url or ayar.url or "").strip()
+    if varlik_url and not host_guvenli(varlik_url):
+        raise AracHatasi(CIKIS_KULLANIM, "--varlik-url geçerli https URL olmalı.")
+    lisans = metin_temizle(ayar.lisans, 120)
+    if not lisans:
+        raise AracHatasi(CIKIS_KULLANIM, "--lisans zorunlu.")
+    lisans_riskleri = guvenlik.lisans_metni_riskleri(f"{lisans} {lisans_url}")
+    if lisans_riskleri:
+        raise AracHatasi(
+            CIKIS_TICARI,
+            f"Lisans metni ticari kullanıma uygun değil: {', '.join(lisans_riskleri)}.",
+        )
+    if ayar.lisans_sinifi not in (LISANS_KAMU_MALI, LISANS_SERBEST_TICARI):
+        raise AracHatasi(CIKIS_KULLANIM, "--lisans-sinifi kamu-mali veya serbest-ticari olmalı.")
+    kaynak_metni = f"{sayfa_url} {lisans} {lisans_url}".lower()
+    if "unsplash" in kaynak_metni and not ayar.yerel_kabul:
+        raise AracHatasi(
+            CIKIS_TICARI,
+            "Unsplash kaynağında yerel kopya için --yerel-kabul bayrağını bilinçli kullan.",
+        )
+    govde = _yerel_govde(ayar)
+    tur = gorsel_dogrula(govde)
+    if tur == "gif":
+        raise AracHatasi(CIKIS_KULLANIM, "GIF desteklenmiyor; PNG, JPEG veya WebP kullan.")
+    genislik, yukseklik = indirici.gorsel_olcu(govde)
+    icerik_ozeti = hashlib.sha256(govde).hexdigest()
+    kimlik = str(getattr(ayar, "id", "") or "").strip() or icerik_ozeti[:16]
+    aday = Aday(
+        kaynak=KAYNAK_TARAYICI,
+        kimlik=kimlik,
+        baslik=metin_temizle(ayar.baslik or ayar.ad, 120),
+        genislik=genislik,
+        yukseklik=yukseklik,
+        lisans_adi=lisans,
+        lisans_sinifi=ayar.lisans_sinifi,
+        sayfa_url=sayfa_url,
+        varyantlar=(Varyant(genislik, "", tur, yukseklik),),
+        fotografci=str(ayar.fotografci or "").strip(),
+        profil_url=profil_url,
+        aciklama=metin_temizle(ayar.aciklama, 240),
+        risk_metni=metin_temizle(f"{ayar.baslik} {ayar.aciklama}", 240),
+        ek={"lisans_url": lisans_url},
+    )
+    ticari = guvenlik.ticari_degerlendir(aday)
+    guvenlik.kapi(ticari)
+    klasor = Path(ayar.klasor)
+    genislikler = _genislikleri_coz(ayar.genislikler)
+    plan, uyarilar = indirici.plan_olustur(aday, genislikler, ayar.format, bool(ayar.buyut))
+    manifest_veri, manifest_uyari = manifest.manifest_oku(klasor)
+    if manifest_uyari:
+        uyarilar.append(manifest_uyari)
+    onceki = manifest.kayit_bul(manifest_veri, KAYNAK_TARAYICI, kimlik)
+    ad = manifest.ad_benzersiz(manifest_veri, slug_uret(ayar.ad), KAYNAK_TARAYICI, kimlik)
+    dosyalar, yerel_uyarilar = indirici.yerelden_isle(
+        govde, plan, klasor, ad, int(ayar.kalite), bool(ayar.uzerine_yaz)
+    )
+    uyarilar.extend(yerel_uyarilar)
+    buyutuldu = any(int(dosya["genislik"]) > genislik for dosya in dosyalar)
+    atif = _yerel_atif(ayar)
+    kayit = manifest.kayit_uret_yerel(
+        kimlik=kimlik,
+        ad=ad,
+        baslik=ayar.baslik or ayar.ad,
+        lisans=lisans,
+        lisans_sinifi=ayar.lisans_sinifi,
+        lisans_url=lisans_url,
+        sayfa_url=sayfa_url,
+        varlik_url=varlik_url,
+        fotografci=str(ayar.fotografci or "").strip(),
+        profil_url=profil_url,
+        dosyalar=dosyalar,
+        atif_html=atif,
+        ticari=ticari,
+        yontem=ayar.yontem,
+        kaynak_olcu=(genislik, yukseklik),
+        buyutuldu=buyutuldu,
+        icerik_sha256=icerik_ozeti,
+    )
+    renk_verisi = _renk_hesapla(dosyalar)
+    kayit["renk"] = renk_verisi
+    if (
+        isinstance(onceki, dict)
+        and onceki.get("icerik_sha256") == icerik_ozeti
+        and onceki.get("sayfa_url") == sayfa_url
+        and onceki.get("lisans") == lisans
+        and onceki.get("lisans_sinifi") == ayar.lisans_sinifi
+    ):
+        kayit["ticari_durum"] = onceki.get("ticari_durum") or kayit["ticari_durum"]
+        kayit["ticari_onay"] = onceki.get("ticari_onay") or {}
+        kayit["kayit_zamani"] = onceki.get("kayit_zamani") or kayit["kayit_zamani"]
+    manifest.kayit_ekle(manifest_veri, kayit)
+    manifest.manifest_yaz(klasor, manifest_veri)
+    return {
+        "durum": "kaydedildi",
+        "kaynak": KAYNAK_TARAYICI,
+        "kimlik": kimlik,
+        "ad": ad,
+        "yontem": ayar.yontem,
+        "sayfa_url": sayfa_url,
+        "varlik_url": varlik_url,
+        "kaynak_olcu": {"genislik": genislik, "yukseklik": yukseklik},
+        "buyutuldu": buyutuldu,
+        "dosyalar": dosyalar,
+        "srcset": indirici.srcset_uret(dosyalar),
+        "img": indirici.img_etiketleri(dosyalar, metin_temizle(ayar.baslik or ad, 120), aday),
+        "atif_html": atif,
+        "renk": renk_verisi,
+        "credits": {"dosya": (klasor / MANIFEST_ADI).as_posix(), "surum": manifest.MANIFEST_SURUM},
+        "ticari": {
+            "degerlendirme": ticari,
+            "durum": kayit["ticari_durum"],
+            "onay_gerekli": True,
+            "sonraki": f"onayla --kaynak {KAYNAK_TARAYICI} --id {kimlik} --karar uygun --onaylayan <ad>",
+        },
+        "uyarilar": uyarilar,
+    }
+
+
+def _onizleme_adaylari(veri: Any) -> list[tuple[str, dict[str, Any]]]:
+    """Ara/toplu-ara JSON çıktısından (varlık, aday) çiftleri üretir."""
+    if not isinstance(veri, dict):
+        raise AracHatasi(CIKIS_KULLANIM, "--arama dosyası ara veya toplu-ara JSON çıktısı olmalı.")
+    if isinstance(veri.get("sonuclar"), list):
+        return [(str(veri.get("konu") or ""), sonuc) for sonuc in veri["sonuclar"] if isinstance(sonuc, dict)]
+    if isinstance(veri.get("varliklar"), list):
+        adaylar: list[tuple[str, dict[str, Any]]] = []
+        for varlik in veri["varliklar"]:
+            if not isinstance(varlik, dict):
+                continue
+            for sonuc in varlik.get("sonuclar") or []:
+                if isinstance(sonuc, dict):
+                    adaylar.append((str(varlik.get("ad") or ""), sonuc))
+        return adaylar
+    raise AracHatasi(CIKIS_KULLANIM, "--arama dosyası ara veya toplu-ara JSON çıktısı olmalı.")
+
+
+def _onizleme_html(adaylar: list[tuple[str, dict[str, Any]]], baslik: str) -> str:
+    """Adayları tarayıcıda seçilebilir bir galeriye dönüştürür."""
+    kartlar = []
+    for sira, (varlik, sonuc) in enumerate(adaylar, 1):
+        gorsel = sonuc.get("gorsel") if isinstance(sonuc.get("gorsel"), dict) else {}
+        kucuk = str(gorsel.get("kucuk") or gorsel.get("indir") or "")
+        lisans = sonuc.get("lisans") if isinstance(sonuc.get("lisans"), dict) else {}
+        ticari = sonuc.get("ticari") if isinstance(sonuc.get("ticari"), dict) else {}
+        riskler = ", ".join(str(risk) for risk in (ticari.get("riskler") or [])) or "yok"
+        kimlik = f'{sonuc.get("kaynak", "")}:{sonuc.get("kimlik", "")}'
+        sayfa = str(sonuc.get("sayfa") or "")
+        resim = (
+            f'<img src="{html_kacir(kucuk)}" alt="{html_kacir(sonuc.get("baslik") or "")}" loading="lazy" referrerpolicy="no-referrer">'
+            if host_guvenli(kucuk) else '<div class="yok">görsel URL yok</div>'
+        )
+        baglanti = (
+            f'<a href="{html_kacir(sayfa)}" target="_blank" rel="noreferrer">kaynak sayfası</a>'
+            if host_guvenli(sayfa) else ""
+        )
+        kartlar.append(f"""
+<article>
+  <div class="sira">{sira}</div>
+  <div class="gorsel">{resim}</div>
+  <h2>{html_kacir(varlik or "varlık")}</h2>
+  <p class="kimlik">{html_kacir(kimlik)}</p>
+  <p>{html_kacir(sonuc.get("genislik", 0))}×{html_kacir(sonuc.get("yukseklik", 0))} · {html_kacir(lisans.get("sinif") or "")}</p>
+  <p>{html_kacir(ticari.get("durum") or "")} · risk: {html_kacir(riskler)}</p>
+  <p class="baslik">{html_kacir(sonuc.get("baslik") or "")}</p>
+  {baglanti}
+</article>""")
+    return f"""<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>{html_kacir(baslik)}</title>
+<style>
+  body {{ margin: 0; padding: 24px; background: #101114; color: #eceae4; font: 14px/1.45 system-ui, sans-serif; }}
+  h1 {{ font-size: 20px; margin: 0 0 18px; }}
+  .izgara {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }}
+  article {{ position: relative; background: #191b20; border: 1px solid #2b2e36; border-radius: 10px; padding: 10px; overflow: hidden; }}
+  .sira {{ position: absolute; top: 14px; left: 14px; z-index: 1; background: #f4b942; color: #111; font-weight: 700; border-radius: 6px; padding: 2px 8px; }}
+  .gorsel {{ aspect-ratio: 4/3; background: #0b0c0e; border-radius: 7px; overflow: hidden; display: grid; place-items: center; }}
+  .gorsel img {{ width: 100%; height: 100%; object-fit: cover; }}
+  .yok {{ color: #777; }}
+  h2 {{ font-size: 15px; margin: 10px 0 4px; }}
+  p {{ margin: 3px 0; color: #a9adb8; }}
+  .kimlik {{ font-family: ui-monospace, monospace; color: #d9dbe2; }}
+  .baslik {{ color: #eceae4; }}
+  a {{ color: #f4b942; }}
+</style>
+</head>
+<body>
+<h1>{html_kacir(baslik)} · {len(adaylar)} aday</h1>
+<div class="izgara">{''.join(kartlar)}
+</div>
+</body>
+</html>
+"""
+
+
+def komut_onizle(ayar: argparse.Namespace) -> dict[str, Any]:
+    dosya = Path(ayar.arama)
+    if not dosya.is_file():
+        raise AracHatasi(CIKIS_KULLANIM, f"Arama dosyası bulunamadı: {dosya}")
+    try:
+        veri = json.loads(dosya.read_text(encoding="utf-8"))
+    except ValueError as hata:
+        raise AracHatasi(CIKIS_KULLANIM, "Arama dosyası geçerli JSON değil.", str(hata)[:180]) from hata
+    adaylar = _onizleme_adaylari(veri)
+    if not adaylar:
+        raise AracHatasi(CIKIS_BULUNAMADI, "Arama dosyasında aday yok.")
+    cikti = Path(ayar.cikti)
+    atomik_yaz(cikti, _onizleme_html(adaylar, ayar.baslik).encode("utf-8"))
+    return {
+        "komut": "onizle",
+        "dosya": cikti.as_posix(),
+        "aday_sayisi": len(adaylar),
+        "ipucu": "Galeriyi tarayıcıda aç; seçtiğin adayı indir veya kaydet ile arşive ekle.",
+    }
+
+
 def _ortak_argumanlar(ayristirici: argparse.ArgumentParser) -> None:
     ayristirici.add_argument("--env-dosyasi", default=".env", help="Ortam dosyası yolu (varsayılan .env).")
 
@@ -431,6 +728,7 @@ def _ust_ayristirici() -> argparse.ArgumentParser:
     indir.add_argument("--format", default="webp", choices=("webp", "jpg", "png"))
     indir.add_argument("--kalite", type=int, default=VARSAYILAN_KALITE)
     indir.add_argument("--yerel-kabul", action="store_true", help="Hotlink isteyen kaynakta yerel indirmeyi kabul et.")
+    indir.add_argument("--buyut", action="store_true", help="Kaynak küçükse Lanczos ile büyüt (Pillow gerekir).")
     indir.add_argument("--uzerine-yaz", action="store_true")
     _ortak_argumanlar(indir)
 
@@ -447,6 +745,39 @@ def _ust_ayristirici() -> argparse.ArgumentParser:
     denetle = alt.add_parser("denetle", help="credits.json kayıtlarını ve onay durumunu denetler.")
     denetle.add_argument("--klasor", default=VARSAYILAN_KLASOR)
     _ortak_argumanlar(denetle)
+
+    kaydet = alt.add_parser("kaydet", help="Tarayıcıdan veya yerelden alınan görseli lisans kaydıyla arşive ekler.")
+    girdi = kaydet.add_mutually_exclusive_group(required=True)
+    girdi.add_argument("--dosya", help="Yerel görsel dosyası (tarayıcı ekran görüntüsü dâhil).")
+    girdi.add_argument("--url", help="İndirilecek görsel varlığının URL'si.")
+    kaydet.add_argument("--referer", default="", help="--url indirmesinde gönderilecek Referer.")
+    kaydet.add_argument("--ad", required=True)
+    kaydet.add_argument("--baslik", default="")
+    kaydet.add_argument("--aciklama", default="")
+    kaydet.add_argument("--sayfa-url", required=True, help="Lisansın doğrulandığı kaynak sayfası.")
+    kaydet.add_argument("--lisans", required=True)
+    kaydet.add_argument("--lisans-sinifi", required=True, choices=(LISANS_KAMU_MALI, LISANS_SERBEST_TICARI))
+    kaydet.add_argument("--lisans-url", default="")
+    kaydet.add_argument("--varlik-url", default="", help="Görsel varlığının URL'si (ekran görüntüsünde kaynak izi).")
+    kaydet.add_argument("--atif", default="")
+    kaydet.add_argument("--fotografci", default="")
+    kaydet.add_argument("--profil-url", default="")
+    kaydet.add_argument("--id", default="", help="Kimlik (varsayılan: dosya SHA-256 kısaltması).")
+    kaydet.add_argument("--yontem", default="tarayici", choices=TARAYICI_YONTEMLERI)
+    kaydet.add_argument("--klasor", default=VARSAYILAN_KLASOR)
+    kaydet.add_argument("--genislikler", default=VARSAYILAN_GENISLIKLER)
+    kaydet.add_argument("--format", default="webp", choices=("webp", "jpg", "png"))
+    kaydet.add_argument("--kalite", type=int, default=VARSAYILAN_KALITE)
+    kaydet.add_argument("--buyut", action="store_true", help="Hedef genişlik kaynaktan büyükse Lanczos ile büyüt.")
+    kaydet.add_argument("--yerel-kabul", action="store_true", help="Unsplash gibi hotlink isteyen kaynakta yerel kopyayı kabul et.")
+    kaydet.add_argument("--uzerine-yaz", action="store_true")
+    _ortak_argumanlar(kaydet)
+
+    onizle = alt.add_parser("onizle", help="Ara/toplu-ara JSON'undan HTML aday galerisi üretir.")
+    onizle.add_argument("--arama", required=True)
+    onizle.add_argument("--cikti", default="gorsel-onizleme.html")
+    onizle.add_argument("--baslik", default="Görsel adayları")
+    _ortak_argumanlar(onizle)
     return ayristirici
 
 
@@ -459,6 +790,8 @@ def _komut_calistir(ayar: argparse.Namespace) -> dict[str, Any]:
         "indir": komut_indir,
         "onayla": komut_onayla,
         "denetle": komut_denetle,
+        "kaydet": komut_kaydet,
+        "onizle": komut_onizle,
     }
     isleyici = komutlar.get(ayar.komut)
     if isleyici is None:

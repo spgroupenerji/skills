@@ -53,6 +53,9 @@ CIKIS_KAYNAK = 9
 
 KATEGORILER = ("genel", "kurumsal", "sanat", "bilim-uzay", "doku-3b", "tarih")
 
+KAYNAK_TARAYICI = "tarayici"
+TARAYICI_YONTEMLERI = ("tarayici", "yerel")
+
 ISTEMCI_AJANI = "sp-gorsel-tedarik/1.0 (SP GROUP; info@spgroupenerji.com)"
 YEREL_HOSTLAR = frozenset({"127.0.0.1", "localhost", "::1"})
 UTM_UYGULAMA = "sp-gorsel-tedarik"

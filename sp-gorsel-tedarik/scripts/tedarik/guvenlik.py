@@ -46,6 +46,22 @@ RISK_TERIMLERI: dict[str, tuple[str, ...]] = {
 
 _TICARI_ONAY_KARARLARI = (TICARI_ONAY_UYGUN, TICARI_ONAY_UYGUN_DEGIL)
 
+LISANS_RISK_TERIMLERI = (
+    "cc by", "cc-by", "by-nc", "by-nd", "by-sa",
+    "noncommercial", "non-commercial",
+    "editorial", "editoryal",
+    "premium", "plus", "unsplash+",
+    "rights managed", "rights-managed", "all rights reserved",
+    "getty", "shutterstock", "adobe stock", "alamy", "istock", "dreamstime",
+    "no known copyright restrictions", "flickr-7", "flickr 7",
+)
+
+
+def lisans_metni_riskleri(metin: str) -> list[str]:
+    """Lisans metninde ticari kullanımı kısıtlayan ifadeleri bulur."""
+    kucuk = turkce_kucult(metin)
+    return [terim for terim in LISANS_RISK_TERIMLERI if terim in kucuk]
+
 
 def riskleri_bul(metin: str) -> list[str]:
     """Metindeki risk kategorilerini kelime eşleşmesiyle döndürür."""

@@ -44,6 +44,11 @@ uploads/tmp_pdf/
 .zcode/
 .zcodeignore
 .ignore
+# Trail ajan kablolamasi (yerel uretilir, surume girmez)
+.adal/
+.grok/
+.kiro/
+.windsurf/
 # Proje seviyesi ajan bellegi ve calisma kaydi (yerel kalir, surume girmez)
 .workbuddy-ai/
 

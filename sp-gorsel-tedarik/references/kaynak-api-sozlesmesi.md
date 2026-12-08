@@ -146,6 +146,10 @@ Anahtarlar yalnız ortam değişkeni veya proje kökü `.env` üzerinden okunur;
 
 ---
 
+## Tarayıcı yolu (API dışı)
+
+API anahtarı olmayan veya konunun stokta bulunmadığı durumda `kaydet` komutu kullanılır. Bu bir API adaptörü değildir; `KAYNAKLAR` kaydına girmez ve `ara` içinde dönmez. Manifestte `kaynak: tarayici`, `kimlik: <sha256 kısaltması veya --id>` olarak yer alır; `sayfa_url`, `varlik_url`, `icerik_sha256`, `lisans`, `lisans_sinifi`, `lisans_url`, `yontem` (`tarayici`/`yerel`), `kaynak_olcu` ve `buyutuldu` alanlarını taşır. Lisans sınıfı yalnız `kamu-mali` veya `serbest-ticari` olabilir; `kosullu` ve ticari kısıtlı lisans metinleri reddedilir. Ayrıntılı Chrome DevTools akışı: `tarayici-yakalama.md`.
+
 ## Adaptör sözleşmesi (bakım için)
 
 Her kaynak `scripts/tedarik/kaynaklar/<ad>.py` içinde `class XKaynak` ve `KAYNAK = XKaynak()` tanımlar; `Kaynak` protokolü `model.py`'dedir: `ara(istek, anahtar, taban)`, `detay(kimlik, anahtar, taban)` ve sınıf değişkenleri (`ad`, `lisans_adi`, `yerel_indirme`, `atif_zorunlu`, `anahtar_ortami`, `varsayilan_taban`, `taban_ortami`, `gorsel_hostlari`, `kota_basliklari`). Adaptör lisans süzgecini kendi içinde yapar ve `kosullu` aday döndürmez; görsel URL'lerini `host_guvenli` ile doğrular. Yeni kaynak eklemek: yeni modül + `kaynaklar/__init__.py` registry satırı + `references/` güncellemesi + test.

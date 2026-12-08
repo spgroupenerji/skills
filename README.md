@@ -26,7 +26,7 @@ SP GROUP projelerinde kullanılan ajan yeteneklerinin (skill) tek deposu. Her ye
 | [`sp-dizayn-web-uygulama`](sp-dizayn-web-uygulama/SKILL.md) | v202612052345 | Panel/uygulama yapısal tasarımı: kabuk, yoğunluk, Tailwind CSS ilkeleri (saf yerleşik ölçek), tipografi, renk/durum, ikon, bileşen davranışı, erişilebilirlik, Standalone CLI teslimi |
 | [`sp-dizayn-masaustu`](sp-dizayn-masaustu/SKILL.md) | v202612030427 | GPUI masaüstü yapısal tasarımı: tema/token, ölçü, bileşen/ikon, pencere ve durumlar, hareket, erişilebilirlik |
 | [`sp-zen-dizayn`](sp-zen-dizayn/SKILL.md) | v202612030427 | Apple klasik/ilk iPhone dönemi tasarım felsefesi: sakinlik, az-çok, aktif boşluk, doğal hareket, içeriği öne çıkaran his; yalnız kullanıcı manuel tetiklediğinde yüklenir |
-| [`sp-gorsel-tedarik`](sp-gorsel-tedarik/SKILL.md) | v202612052345 | Ticari güvenli kaynaklardan çoklu görsel adayı arama: kategori yönlendirme, lisans sınıfı ve onay kapısı, SEO adlı yerel WebP/JPG + srcset, credits.json denetimi (lite gövde) |
+| [`sp-gorsel-tedarik`](sp-gorsel-tedarik/SKILL.md) | v202612080720 | Ticari güvenli görsel tedariki: anahtarlı/anahtarsız kaynaklar, Chrome DevTools ile tarayıcıdan özgün varlık/ekran görüntüsü, Lanczos piksel büyütme, HTML aday galerisi, lisans ve onay kapısı, SEO adlı WebP/JPG + srcset, credits.json denetimi |
 
 Yeni yetenek eklendiğinde bu tabloya satır eklenir; sabit bir beceri sayısı varsayılmaz. Tablo, depodaki `SKILL.md` dizinlerinden türetilen canlı katalogdur; kurulum ve doğrulama sayıyı çalışma anında okur.
 
@@ -68,7 +68,7 @@ Yetenekler `description` alanındaki tetikleyicilere göre otomatik yüklenir; m
 - `sp-mimari-masaustu` + `sp-dizayn-masaustu`: Rust/GPUI masaüstü uygulamasında mimari (derleme/sürüm dahil) ve arayüz işlerini ayırır.
 - `sp-mimari-web-spa` + `sp-dizayn-web-uygulama`: Vite + React SPA + PHP API hedefinde mimari ve yapısal tasarımı ayırır; SSR panel hedefiyle karıştırılmaz.
 - `sp-zen-dizayn`: yalnız kullanıcı manuel tetiklediğinde yüklenir; Apple'ın klasik dönem hissini felsefe olarak yükler, tasarımı bu yöne çeker, yaratıcılığı kısıtlamaz. Yapısal/teknik uygulama istendiğinde platform becerileri kullanılır. Ayrıntı [SKILL.md](sp-zen-dizayn/SKILL.md) dosyasındadır.
-- `sp-gorsel-tedarik`: site/uygulama için ticari kullanımı güvenli görseli kaynak kayıt defterindeki lisanslı kaynaklardan seçer, yerel varlık üretir, baskın renk/WCAG kontrast analizi yapar ve lisans/onay kaydını tutar; site tasarımıyla birlikte yüklenir. Ayrıntı [SKILL.md](sp-gorsel-tedarik/SKILL.md) dosyasındadır.
+- `sp-gorsel-tedarik`: site/uygulama/video için ticari kullanımı güvenli görseli lisanslı kaynaklardan veya Chrome DevTools tarayıcı yolundan seçer, yerel varlık üretir, piksel büyütme ve aday galerisi sunar, baskın renk/WCAG kontrast analizi yapar ve lisans/onay kaydını tutar; site tasarımıyla birlikte yüklenir. Ayrıntı [SKILL.md](sp-gorsel-tedarik/SKILL.md) dosyasındadır.
 
 ## Yeni Yetenek Ekleme
 
