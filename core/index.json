@@ -135,6 +135,7 @@
         }
       ],
       "tetikler": [
+        "panel",
         "panel arayüzü",
         "panel ekranı",
         "dashboard tasarımı",
@@ -661,6 +662,7 @@
         }
       ],
       "tetikler": [
+        "panel",
         "panel modülü",
         "oturum",
         "yetki akışı",

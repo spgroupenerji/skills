@@ -35,3 +35,9 @@ mutlak tabanlara çevrildi (spec §5.1 güncellendi) ve kısa açıklamalarla ye
 Bağlayıcı hüküm: **seviye 1** — doğru@5 %63 ≥ %50 tabanı; yanlış tetik %14 ≤ %35 tavanı ve bazın
 (%73) altında. Dev ayarı yapılmadı: dev doğru@5 tavanda (%100) ve heldout'a bakarak ayar yapılmaz.
 Varsayılan seviye 1 kalır; hook/plugin/CLI varsayılanları (seviye 1) bununla uyumludur.
+
+Düzeltme turu (son inceleme düzeltmeleri, 2026-12-15): negasyon dalı temizleme, ASCII Türkçe için
+ikincil anahtar ve çıplak `panel` tetiği sonrası yeniden ölçüm — dev %100/%39, heldout %68/%27
+(baz aynı); hüküm yine **seviye 1**. Çıplak panel tetiği belirsiz panel isteklerini çözülebilir
+yaptı; panel vakalarında çift öneri arttığı için dev yanlış %16→%39, heldout yanlış %14→%27 oldu
+(tavan %35'in altında).

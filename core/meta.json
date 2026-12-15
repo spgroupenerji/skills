@@ -10,12 +10,12 @@
     "composes": []
   },
   "sp-mimari-web-uygulama": {
-    "tetikler": ["panel modülü", "oturum", "yetki akışı", "php panel", "htmx", "rol tabanlı panel"],
+    "tetikler": ["panel", "panel modülü", "oturum", "yetki akışı", "php panel", "htmx", "rol tabanlı panel"],
     "olumsuzTetikler": ["statik tanıtım sitesi", "react spa", "vite+react", "masaüstü uygulaması", "salt estetik"],
     "composes": [{ "skill": "sp-dizayn-web-uygulama", "mode": "required" }]
   },
   "sp-dizayn-web-uygulama": {
-    "tetikler": ["panel arayüzü", "panel ekranı", "dashboard tasarımı", "scada", "bileşen tasarımı", "yapısal tasarımı"],
+    "tetikler": ["panel", "panel arayüzü", "panel ekranı", "dashboard tasarımı", "scada", "bileşen tasarımı", "yapısal tasarımı"],
     "olumsuzTetikler": ["tanıtım sitesi", "landing", "masaüstü", "statik site"],
     "composes": []
   },

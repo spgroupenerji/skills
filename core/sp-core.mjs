@@ -191,34 +191,56 @@ function tokenla(katlanmisMetin) {
   return katlanmisMetin.match(/[\p{L}\p{N}]+/gu) ?? []
 }
 
+export function ikincilAnahtar(metin) {
+  return turkceKatla(metin).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('ı', 'i')
+}
+
+function negasyonuTemizle(katlanmisMetin) {
+  // "react spa değil, panel kur": değil'den önceki dal elenir; kalan dal puanlanir.
+  return katlanmisMetin.split(/[,;]/).map((seg) => {
+    let enErken = -1
+    let uzunluk = 0
+    for (const isaret of ['değil', 'degil']) {
+      const i = seg.indexOf(isaret)
+      if (i >= 0 && (enErken < 0 || i < enErken)) { enErken = i; uzunluk = isaret.length }
+    }
+    if (enErken < 0) return seg
+    const son = seg.indexOf(' ', enErken + uzunluk)
+    return son < 0 ? '' : seg.slice(son + 1)
+  }).join(' ')
+}
+
 export function skoruHesapla(skill, katlanmisMetin) {
-  const idKatli = skill.id ? turkceKatla(skill.id) : ''
-  const adKatli = skill.ad ? turkceKatla(skill.ad) : ''
-  const bypass = (idKatli && katlanmisMetin.includes(idKatli)) || (adKatli && katlanmisMetin.includes(adKatli))
+  const temizMetin = negasyonuTemizle(katlanmisMetin)
+  const ikincilMetin = ikincilAnahtar(temizMetin)
+  const icerir = (parca) => temizMetin.includes(turkceKatla(parca)) || ikincilMetin.includes(ikincilAnahtar(parca))
+  const bypass = (skill.id && icerir(skill.id)) || (skill.ad && icerir(skill.ad))
   if (bypass) return { puan: PUAN_BYPASS, gerekceler: ['acik-isimlendirme'], bypass: true, elendi: false }
   for (const olumsuz of skill.olumsuzTetikler) {
-    if (katlanmisMetin.includes(turkceKatla(olumsuz))) {
+    if (icerir(olumsuz)) {
       return { puan: 0, gerekceler: [`olumsuz-tetik:${olumsuz}`], bypass: false, elendi: true }
     }
   }
   const gerekceler = []
   let puan = 0
   for (const tetik of skill.tetikler) {
-    if (katlanmisMetin.includes(turkceKatla(tetik))) {
+    if (icerir(tetik)) {
       puan += PUAN_TETIK
       gerekceler.push(`tetik:${tetik}`)
     }
   }
-  const metinTokenlari = new Set(tokenla(katlanmisMetin))
+  const metinTokenlari = new Set(tokenla(temizMetin))
+  const ikincilTokenlar = new Set(tokenla(ikincilMetin))
+  const tokenEslesir = (t) => metinTokenlari.has(t) || ikincilTokenlar.has(ikincilAnahtar(t))
   for (const t of turkceKatla(skill.ad).split('-')) {
-    if (t.length > 2 && t !== 'sp' && metinTokenlari.has(t)) {
+    if (t.length > 2 && t !== 'sp' && tokenEslesir(t)) {
       puan += PUAN_AD_TOKEN
       gerekceler.push(`ad:${t}`)
     }
   }
   const aciklamaTokenlari = new Set(tokenla(turkceKatla(skill.aciklama)).filter((t) => !DURDUR_KELIMELER.has(t)))
   let eslesme = 0
-  for (const t of aciklamaTokenlari) if (metinTokenlari.has(t)) eslesme++
+  for (const t of aciklamaTokenlari) if (tokenEslesir(t)) eslesme++
   if (eslesme) {
     puan += eslesme * PUAN_ACIKLAMA_TOKEN
     gerekceler.push(`aciklama:${eslesme} eslesme`)

@@ -562,6 +562,35 @@ test('doctor derin referans yolunu hata sayar', () => {
   assert.ok(doctorCalistir(kok).hatalar.some((h) => h.kod === 'referans-derinlik'))
 })
 
+test('negasyonlu daldaki ifade veto etmez, dogru skill onerilir', () => {
+  const indeks = indeksiKur('.')
+  const a = yetenekCoz(indeks, 'react spa değil, php oturumlu panel kur').oneri.map((o) => o.id)
+  assert.ok(a.includes('sp-mimari-web-uygulama'), a.join(','))
+  assert.ok(!a.includes('sp-mimari-web-spa'), a.join(','))
+  const b = yetenekCoz(indeks, 'masaüstü uygulaması değil, tanıtım sitesi kur').oneri.map((o) => o.id)
+  assert.ok(b.includes('sp-mimari-web-site'), b.join(','))
+  assert.ok(!b.includes('sp-mimari-masaustu'), b.join(','))
+})
+
+test('literal İ focus vakasi panel onerir', () => {
+  const indeks = indeksiKur('.')
+  const idler = yetenekCoz(indeks, "İstanbul'da PANEL kuracağım").oneri.map((o) => o.id)
+  assert.ok(idler.includes('sp-mimari-web-uygulama'), idler.join(','))
+})
+
+test('ascii turkce tanitim sitesini bulur', () => {
+  const indeks = indeksiKur('.')
+  const idler = yetenekCoz(indeks, 'tanitim sitesi kur').oneri.map((o) => o.id)
+  assert.ok(idler.includes('sp-mimari-web-site'), idler.join(','))
+})
+
+test('ascii negasyon da calisir', () => {
+  const indeks = indeksiKur('.')
+  const idler = yetenekCoz(indeks, 'tanitim sitesi degil, oturumlu panel kur').oneri.map((o) => o.id)
+  assert.ok(idler.includes('sp-mimari-web-uygulama'), idler.join(','))
+  assert.ok(!idler.includes('sp-mimari-web-site'), idler.join(','))
+})
+
 test('build CLI indeksi yazar', () => {
   const kok = geciciKok([{ id: 'sp-test', surum: 'v202612150000', icerik: skillIcerik('sp-test', 'kisa aciklama') }])
   const a = spawnSync(process.execPath, ['core/sp-core.mjs', 'build', '--root', kok], { encoding: 'utf8' })
