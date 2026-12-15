@@ -133,6 +133,72 @@ export function indeksiYaz(kokDizin, indeks = undefined) {
   return { yol: 'core/index.json', ozet: createHash('sha256').update(icerik).digest('hex') }
 }
 
+export const PUAN_TETIK = 10
+export const PUAN_AD_TOKEN = 5
+export const PUAN_ACIKLAMA_TOKEN = 1
+export const PUAN_ESIK = 10
+export const PUAN_BYPASS = 1000
+
+const DURDUR_KELIMELER = new Set([
+  've', 'bir', 'için', 'ile', 'şu', 'bu', 'da', 'de', 'ne', 'en', 'gibi', 'olarak',
+  'çok', 'her', 'kendi', 'yalnız', 'sadece', 'kullan', 'kullanma', 'kullanılır',
+  'durumda', 'durumlarında', 'ilgili', 'tarafından', 'şu', 'şunlara', 'bunlara',
+])
+
+function tokenla(katlanmisMetin) {
+  return katlanmisMetin.match(/[\p{L}\p{N}]+/gu) ?? []
+}
+
+export function skoruHesapla(skill, katlanmisMetin) {
+  const bypass = katlanmisMetin.includes(turkceKatla(skill.id)) || katlanmisMetin.includes(turkceKatla(skill.ad))
+  if (bypass) return { puan: PUAN_BYPASS, gerekceler: ['acik-isimlendirme'], bypass: true, elendi: false }
+  for (const olumsuz of skill.olumsuzTetikler) {
+    if (katlanmisMetin.includes(turkceKatla(olumsuz))) {
+      return { puan: 0, gerekceler: [`olumsuz-tetik:${olumsuz}`], bypass: false, elendi: true }
+    }
+  }
+  const gerekceler = []
+  let puan = 0
+  for (const tetik of skill.tetikler) {
+    if (katlanmisMetin.includes(turkceKatla(tetik))) {
+      puan += PUAN_TETIK
+      gerekceler.push(`tetik:${tetik}`)
+    }
+  }
+  const metinTokenlari = new Set(tokenla(katlanmisMetin))
+  for (const t of turkceKatla(skill.ad).split('-')) {
+    if (t.length > 2 && t !== 'sp' && metinTokenlari.has(t)) {
+      puan += PUAN_AD_TOKEN
+      gerekceler.push(`ad:${t}`)
+    }
+  }
+  const aciklamaTokenlari = new Set(tokenla(turkceKatla(skill.aciklama)).filter((t) => !DURDUR_KELIMELER.has(t)))
+  let eslesme = 0
+  for (const t of aciklamaTokenlari) if (metinTokenlari.has(t)) eslesme++
+  if (eslesme) {
+    puan += eslesme * PUAN_ACIKLAMA_TOKEN
+    gerekceler.push(`aciklama:${eslesme} eslesme`)
+  }
+  return { puan, gerekceler, bypass: false, elendi: false }
+}
+
+export function yetenekCoz(indeks, metin, secenek = {}) {
+  const { enCok = 5, seviye = 1, goruldu = new Set() } = secenek
+  if (seviye === 0) return { oneri: [], bagimliliklar: [], blok: '' }
+  const katlanmis = turkceKatla(metin)
+  const oneri = []
+  for (const skill of indeks.skilller) {
+    const skor = skoruHesapla(skill, katlanmis)
+    if (skor.elendi) continue
+    if (skill.elIle && !skor.bypass) continue
+    if (goruldu.has(skill.id) && !skor.bypass) continue
+    if (skor.puan < PUAN_ESIK) continue
+    oneri.push({ id: skill.id, puan: skor.puan, gerekceler: skor.gerekceler, birincil: true })
+  }
+  oneri.sort((a, b) => b.puan - a.puan || a.id.localeCompare(b.id))
+  return { oneri: oneri.slice(0, enCok), bagimliliklar: [], blok: '' }
+}
+
 export function doctorCalistir(kok) {
   const hatalar = []
   const uyarilar = []
@@ -201,6 +267,37 @@ export function doctorCalistir(kok) {
       hatalar.push({ kod: 'damga-uyumsuz', skill: id, ileti: 'katalogda var, skill dizini yok' })
     }
   }
+
+  const skillIdleri = new Set(indeks.skilller.map((s) => s.id))
+  const kenarlar = new Map()
+  for (const s of indeks.skilller) {
+    if (s.composes.length > 8) {
+      hatalar.push({ kod: 'meta-kenar', skill: s.id, ileti: `composes ${s.composes.length} kenar > 8` })
+    }
+    kenarlar.set(s.id, s.composes.map((c) => c.skill))
+    for (const c of s.composes) {
+      if (!skillIdleri.has(c.skill)) {
+        hatalar.push({ kod: 'meta-hedef-yok', skill: s.id, ileti: `bilinmeyen hedef: ${c.skill}` })
+      }
+    }
+  }
+  const renk = new Map()
+  let donguVar = false
+  const ziyaret = (id) => {
+    renk.set(id, 1)
+    for (const komsu of kenarlar.get(id) ?? []) {
+      if (!kenarlar.has(komsu)) continue
+      const r = renk.get(komsu) ?? 0
+      if (r === 1) { donguVar = true; return }
+      if (r === 0) { ziyaret(komsu); if (donguVar) return }
+    }
+    renk.set(id, 2)
+  }
+  for (const id of kenarlar.keys()) {
+    if ((renk.get(id) ?? 0) === 0) ziyaret(id)
+    if (donguVar) break
+  }
+  if (donguVar) hatalar.push({ kod: 'meta-dongu', ileti: 'composes dongusu var' })
   return { hatalar, uyarilar, baslangicTokenToplam: toplam }
 }
 
@@ -217,6 +314,40 @@ function anaCalistir(argv) {
     console.log(`${r.yol} ozet=${r.ozet}`)
     return 0
   }
+  if (komut === 'resolve') {
+    const metin = bayrakOku(argv, '--text', null)
+    if (!metin) {
+      console.error('kullanim: resolve --text "<mesaj>" [--json] [--max N] [--level 0|1|2] [--explain <id>]')
+      return 2
+    }
+    let indeks
+    try {
+      indeks = JSON.parse(readFileSync(join(kok, 'core', 'index.json'), 'utf8'))
+    } catch {
+      indeks = indeksiKur(kok)
+    }
+    const acikla = bayrakOku(argv, '--explain', null)
+    if (acikla) {
+      const skill = indeks.skilller.find((s) => s.id === acikla)
+      if (!skill) { console.error(`skill bulunamadi: ${acikla}`); return 2 }
+      const skor = skoruHesapla(skill, turkceKatla(metin))
+      if (argv.includes('--json')) console.log(JSON.stringify({ skill: acikla, ...skor }, null, 2))
+      else console.log(`${acikla} puan=${skor.puan} elendi=${skor.elendi} bypass=${skor.bypass} gerekceler=${skor.gerekceler.join(', ')}`)
+      return 0
+    }
+    const enCok = Number(bayrakOku(argv, '--max', '5')) || 5
+    const seviyeHam = bayrakOku(argv, '--level', '1')
+    const seviye = /^\d+$/.test(String(seviyeHam)) ? Number(seviyeHam) : 1
+    const sonuc = yetenekCoz(indeks, metin, { enCok, seviye })
+    if (argv.includes('--json')) {
+      console.log(JSON.stringify(sonuc, null, 2))
+    } else {
+      for (const o of sonuc.oneri) console.log(`- ${o.id} puan=${o.puan} ${o.gerekceler.join(', ')}`)
+      if (sonuc.blok) console.log(sonuc.blok)
+      if (!sonuc.oneri.length) console.log('(oneri yok)')
+    }
+    return 0
+  }
   if (komut === 'doctor') {
     const r = doctorCalistir(kok)
     for (const h of r.hatalar) console.log(`HATA ${h.kod} ${h.skill ?? ''}: ${h.ileti}`)
@@ -224,7 +355,7 @@ function anaCalistir(argv) {
     console.log(`OZET baslangic-token-toplam=${r.baslangicTokenToplam} hata=${r.hatalar.length} uyari=${r.uyarilar.length}`)
     return r.hatalar.length ? 1 : 0
   }
-  console.error('kullanim: build|doctor [--root <dir>]')
+  console.error('kullanim: build|doctor|resolve [--root <dir>]')
   return 2
 }
 

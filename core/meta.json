@@ -1,0 +1,48 @@
+{
+  "sp-mimari-web-site": {
+    "tetikler": ["tanıtım sitesi", "landing", "seo odaklı", "statik site", "lead formu", "kurumsal site", "yayına alma"],
+    "olumsuzTetikler": ["oturumlu panel", "panel modülü", "react spa", "vite", "masaüstü"],
+    "composes": [{ "skill": "sp-dizayn-web-site", "mode": "required" }]
+  },
+  "sp-dizayn-web-site": {
+    "tetikler": ["tanıtım sitesi tasarla", "landing tasarla", "portfolyo sitesi", "sinematik scroll", "scrollytelling", "webgl sahne", "site tasarımı"],
+    "olumsuzTetikler": ["panel arayüzü", "oturumlu panel", "masaüstü pencere", "react spa kurulumu"],
+    "composes": []
+  },
+  "sp-mimari-web-uygulama": {
+    "tetikler": ["panel modülü", "oturum", "yetki akışı", "php panel", "htmx", "rol tabanlı panel"],
+    "olumsuzTetikler": ["statik tanıtım sitesi", "react spa", "vite+react", "masaüstü uygulaması", "salt estetik"],
+    "composes": [{ "skill": "sp-dizayn-web-uygulama", "mode": "required" }]
+  },
+  "sp-dizayn-web-uygulama": {
+    "tetikler": ["panel arayüzü", "panel ekranı", "dashboard tasarımı", "scada", "bileşen tasarımı", "yapısal tasarımı"],
+    "olumsuzTetikler": ["tanıtım sitesi", "landing", "masaüstü", "statik site"],
+    "composes": []
+  },
+  "sp-mimari-web-spa": {
+    "tetikler": ["react spa", "vite", "spa kurulumu", "istemci yönlendirme", "php rest api", "aynı origin", "sözleşme-önce api"],
+    "olumsuzTetikler": ["ssr panel", "statik site", "tanıtım sitesi", "salt estetik"],
+    "composes": [{ "skill": "sp-dizayn-web-uygulama", "mode": "required" }]
+  },
+  "sp-mimari-masaustu": {
+    "tetikler": ["gpui", "rust masaüstü", "sqlite göçü", "mcp desteği", "release exe", "sidecar", "katman kararı"],
+    "olumsuzTetikler": ["görsel tasarım", "web paneli", "salt estetik", "tanıtım sitesi"],
+    "composes": [{ "skill": "sp-dizayn-masaustu", "mode": "required" }]
+  },
+  "sp-dizayn-masaustu": {
+    "tetikler": ["gpui arayüzü", "masaüstü pencere", "masaüstü panel yerleşimi", "bileşen durumları"],
+    "olumsuzTetikler": ["yalnız estetik", "sadece rust mimarisi", "web sitesi", "panel arayüzü"],
+    "composes": []
+  },
+  "sp-gorsel-tedarik": {
+    "tetikler": ["görsel bul", "görsel indir", "stok fotoğraf", "telifsiz görsel", "görseli büyüt", "piksel büyütme", "lisanslı görsel", "ticari güvenli görsel"],
+    "olumsuzTetikler": ["ai görsel üretimi", "rastgele kazıma"],
+    "composes": []
+  },
+  "sp-zen-dizayn": {
+    "tetikler": ["zen", "minimal estetik", "sade ama sıcak", "az çok", "klasik iphone"],
+    "olumsuzTetikler": [],
+    "composes": [],
+    "elIle": true
+  }
+}

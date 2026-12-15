@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
-import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir } from './sp-core.mjs'
+import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir, yetenekCoz } from './sp-core.mjs'
 
 function geciciKok(skilller) {
   const kok = mkdtempSync(join(tmpdir(), 'spcore-'))
@@ -69,7 +69,8 @@ test('indeksiKur 9 sp-* skillini deterministik uretir', () => {
   const spa = a.skilller.find((s) => s.id === 'sp-mimari-web-spa')
   assert.ok(spa.aciklamaKarakter > 480, 'spa aciklamasi mevcut durumda 480 ustu (Gorev 9 duzeltecek)')
   assert.ok(spa.govde.satir > 0 && spa.govde.satir <= 500)
-  assert.deepEqual(spa.tetikler, [])
+  assert.ok(Array.isArray(spa.tetikler))
+  assert.equal(spa.composes[0].skill, 'sp-dizayn-web-uygulama')
 })
 
 test('indeksiYaz dosyayi yazar ve ozet doner', () => {
@@ -138,6 +139,65 @@ test('doctor CLI yesilde 0 kirmizida 1 ile cikar', () => {
   const b = spawnSync(process.execPath, ['core/sp-core.mjs', 'doctor', '--root', kotu], { encoding: 'utf8' })
   assert.equal(b.status, 1)
   assert.match(b.stdout, /aciklama-uzun/)
+})
+
+test('acik isimlendirme kapiyi bypass eder', () => {
+  const indeks = indeksiKur('.')
+  const r = yetenekCoz(indeks, 'sp-mimari-web-spa kullan')
+  assert.equal(r.oneri[0].id, 'sp-mimari-web-spa')
+})
+
+test('buyuk İ/I içeren mesaj dogru skilli bulur', () => {
+  const indeks = indeksiKur('.')
+  const r = yetenekCoz(indeks, 'İSTANBUL PANELİ için oturum akışı kur')
+  assert.ok(r.oneri.some((o) => o.id === 'sp-mimari-web-uygulama'))
+})
+
+test('olumsuz tetik yanlis skilli eler ama dogruyu elemez', () => {
+  const indeks = indeksiKur('.')
+  const r = yetenekCoz(indeks, 'tanıtım sitesi paneli değil, oturumlu panel modülü kur')
+  const idler = r.oneri.map((o) => o.id)
+  assert.ok(!idler.includes('sp-mimari-web-site'), idler.join(','))
+  assert.ok(idler.includes('sp-mimari-web-uygulama'), idler.join(','))
+})
+
+test('elIle skill otomatik onerilmez, isimle bypass edilir', () => {
+  const indeks = indeksiKur('.')
+  const genel = yetenekCoz(indeks, 'sade sakin az çok kuralıyla bir his istiyorum')
+  assert.ok(!genel.oneri.some((o) => o.id === 'sp-zen-dizayn'))
+  const isimli = yetenekCoz(indeks, 'sp-zen-dizayn kullan')
+  assert.ok(isimli.oneri.some((o) => o.id === 'sp-zen-dizayn'))
+})
+
+test('zayif eslesmede oneri bos', () => {
+  const indeks = indeksiKur('.')
+  assert.deepEqual(yetenekCoz(indeks, 'teşekkürler, eline sağlık').oneri, [])
+})
+
+test('resolve CLI metinle oneri basar, metinsiz 2 ile cikar', () => {
+  const a = spawnSync(process.execPath, ['core/sp-core.mjs', 'resolve', '--text', 'oturumlu panel modülü ve yetki akışı'], { encoding: 'utf8' })
+  assert.equal(a.status, 0, a.stdout + a.stderr)
+  assert.match(a.stdout, /sp-mimari-web-uygulama/)
+  const b = spawnSync(process.execPath, ['core/sp-core.mjs', 'resolve'], { encoding: 'utf8' })
+  assert.equal(b.status, 2)
+  const c = spawnSync(process.execPath, ['core/sp-core.mjs', 'resolve', '--text', 'teşekkürler', '--json'], { encoding: 'utf8' })
+  assert.equal(JSON.parse(c.stdout).oneri.length, 0)
+})
+
+test('doctor meta bilinmeyen hedefi ve donguyu yakalar', () => {
+  const kok = geciciKok([
+    { id: 'sp-a', surum: 'v202612150000', icerik: skillIcerik('sp-a', 'kisa') },
+    { id: 'sp-b', surum: 'v202612150000', icerik: skillIcerik('sp-b', 'kisa') },
+  ])
+  writeFileSync(join(kok, 'core', 'meta.json'), JSON.stringify({
+    'sp-a': { composes: [{ skill: 'yok-boyle', mode: 'required' }] },
+  }), 'utf8')
+  assert.ok(doctorCalistir(kok).hatalar.some((h) => h.kod === 'meta-hedef-yok'))
+  writeFileSync(join(kok, 'core', 'meta.json'), JSON.stringify({
+    'sp-a': { composes: [{ skill: 'sp-b', mode: 'required' }] },
+    'sp-b': { composes: [{ skill: 'sp-a', mode: 'required' }] },
+  }), 'utf8')
+  assert.ok(doctorCalistir(kok).hatalar.some((h) => h.kod === 'meta-dongu'))
 })
 
 test('build CLI indeksi yazar', () => {
