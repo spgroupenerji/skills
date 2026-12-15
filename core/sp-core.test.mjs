@@ -591,6 +591,54 @@ test('ascii negasyon da calisir', () => {
   assert.ok(!idler.includes('sp-mimari-web-site'), idler.join(','))
 })
 
+function geciciKaynakKok(coreIcerik = 'SURUM1') {
+  const kok = mkdtempSync(join(tmpdir(), 'spcore-kaynak-'))
+  mkdirSync(join(kok, 'sp-test'), { recursive: true })
+  mkdirSync(join(kok, 'core'), { recursive: true })
+  writeFileSync(join(kok, 'sp-test', 'SKILL.md'), skillIcerik('sp-test', 'kisa aciklama'), 'utf8')
+  writeFileSync(join(kok, 'core', 'sp-core.mjs'), coreIcerik, 'utf8')
+  writeFileSync(join(kok, 'core', 'index.json'), '{}', 'utf8')
+  return kok
+}
+
+test('kurulum kaynaktaki core degisince kopyayi tazeler', () => {
+  const kaynak = geciciKaynakKok('SURUM1')
+  const dest = mkdtempSync(join(tmpdir(), 'spcore-dest-'))
+  kurCalistir({ kok: kaynak, harness: 'dsh', hedef: dest, mod: 'copy' })
+  assert.equal(readFileSync(join(dest, 'core', 'sp-core.mjs'), 'utf8'), 'SURUM1')
+  writeFileSync(join(kaynak, 'core', 'sp-core.mjs'), 'SURUM2', 'utf8')
+  const r2 = kurCalistir({ kok: kaynak, harness: 'dsh', hedef: dest, mod: 'copy' })
+  assert.ok(r2.kurulan.includes('core'))
+  assert.equal(readFileSync(join(dest, 'core', 'sp-core.mjs'), 'utf8'), 'SURUM2')
+})
+
+test('opencode plugin secilmis seviyeyi gomulu kurar', () => {
+  const dest = mkdtempSync(join(tmpdir(), 'spcore-dest-'))
+  const pluginHedef = mkdtempSync(join(tmpdir(), 'spcore-plugin-'))
+  kurCalistir({ kok: '.', harness: 'opencode', hedef: dest, mod: 'copy', hookMu: true, pluginHedef, seviye: 2 })
+  assert.match(readFileSync(join(pluginHedef, 'sp-core.plugin.mjs'), 'utf8'), /const SEVIYE = 2/)
+})
+
+test('opencode plugin yabanci dosyayi yedekleyerek kurar', () => {
+  const dest = mkdtempSync(join(tmpdir(), 'spcore-dest-'))
+  const pluginHedef = mkdtempSync(join(tmpdir(), 'spcore-plugin-'))
+  writeFileSync(join(pluginHedef, 'sp-core.plugin.mjs'), 'yabanci-icerik', 'utf8')
+  kurCalistir({ kok: '.', harness: 'opencode', hedef: dest, mod: 'copy', hookMu: true, pluginHedef, seviye: 1 })
+  assert.match(readFileSync(join(pluginHedef, 'sp-core.plugin.mjs'), 'utf8'), /SpCorePlugin/)
+  assert.equal(readFileSync(join(pluginHedef, 'sp-core.plugin.mjs.sp-core.bak'), 'utf8'), 'yabanci-icerik')
+})
+
+test('bozuk claude ayarinda kurulum cokmeden dokunmadigini raporlar', () => {
+  const dest = mkdtempSync(join(tmpdir(), 'spcore-dest-'))
+  const ev = mkdtempSync(join(tmpdir(), 'spcore-ev-'))
+  const ayarYolu = join(ev, 'settings.json')
+  const orijinal = '{"hooks":{"UserPromptSubmit":"bozuk"}}'
+  writeFileSync(ayarYolu, orijinal, 'utf8')
+  const r = kurCalistir({ kok: '.', harness: 'claude', hedef: dest, mod: 'copy', hookMu: true, seviye: 1, ayarYolu })
+  assert.match(r.hookNotu, /dokunulmadi/)
+  assert.equal(readFileSync(ayarYolu, 'utf8'), orijinal)
+})
+
 test('build CLI indeksi yazar', () => {
   const kok = geciciKok([{ id: 'sp-test', surum: 'v202612150000', icerik: skillIcerik('sp-test', 'kisa aciklama') }])
   const a = spawnSync(process.execPath, ['core/sp-core.mjs', 'build', '--root', kok], { encoding: 'utf8' })

@@ -442,7 +442,13 @@ function claudeHookKur({ ayarYolu, komut }) {
       return `ayar dosyasi ayristirilamadi, dokunulmadi: ${yol}`
     }
   }
+  if (ayar.hooks !== undefined && (typeof ayar.hooks !== 'object' || Array.isArray(ayar.hooks))) {
+    return `ayar bozuk (hooks nesne degil), dokunulmadi: ${yol}`
+  }
   ayar.hooks ??= {}
+  if (ayar.hooks.UserPromptSubmit !== undefined && !Array.isArray(ayar.hooks.UserPromptSubmit)) {
+    return `ayar bozuk (UserPromptSubmit dizi degil), dokunulmadi: ${yol}`
+  }
   const liste = ayar.hooks.UserPromptSubmit ?? []
   if (liste.some((g) => {
     const s = JSON.stringify(g)
@@ -505,8 +511,17 @@ export function kurCalistir(secenek = {}) {
         } catch { /* degismisse refresh asagida */ }
       }
       if (mod === 'copy' && b.id === 'core') {
-        sonuc.atlanan.push({ id: b.id, neden: 'ayni (core)' })
-        continue
+        const dosyalarAyni = ['sp-core.mjs', 'index.json'].every((f) => {
+          try {
+            const destOz = createHash('sha256').update(readFileSync(join(b.dest, f))).digest('hex')
+            const kaynakOz = createHash('sha256').update(readFileSync(join(b.kaynak, f))).digest('hex')
+            return destOz === kaynakOz
+          } catch { return false }
+        })
+        if (dosyalarAyni) {
+          sonuc.atlanan.push({ id: b.id, neden: 'ayni (core)' })
+          continue
+        }
       }
     }
     let kuruldu = false
@@ -521,7 +536,8 @@ export function kurCalistir(secenek = {}) {
         recursive: true,
         filter: (k) => !k.replaceAll('\\', '/').endsWith('/sp-core.test.mjs'),
       })
-      if (mod === 'copy') writeFileSync(isaretYolu, kaynakKok, 'utf8')
+      // junction basarisiz olup kopyaya dusulmusse de isaret yazilir; sonraki kosu kendi kopyasini yabanci sanmaz
+      writeFileSync(isaretYolu, kaynakKok, 'utf8')
     }
     sonuc.kurulan.push(b.id)
   }
@@ -536,9 +552,23 @@ export function kurCalistir(secenek = {}) {
     } else if (harness === 'opencode') {
       const pluginHedef = secenek.pluginHedef ?? join(homedir(), '.config', 'opencode', 'plugins')
       mkdirSync(pluginHedef, { recursive: true })
-      cpSync(join(kaynakKok, 'core', 'sp-core.mjs'), join(pluginHedef, 'sp-core.mjs'))
-      cpSync(join(kaynakKok, 'core', 'index.json'), join(pluginHedef, 'index.json'))
-      cpSync(join(kaynakKok, 'core', 'opencode', 'sp-core.plugin.mjs'), join(pluginHedef, 'sp-core.plugin.mjs'))
+      const yedekleKopyala = (kaynak, dest) => {
+        if (existsSync(dest)) {
+          const eski = readFileSync(dest)
+          const yeni = readFileSync(kaynak)
+          if (!eski.equals(yeni)) writeFileSync(`${dest}.sp-core.bak`, eski)
+        }
+        cpSync(kaynak, dest)
+      }
+      yedekleKopyala(join(kaynakKok, 'core', 'sp-core.mjs'), join(pluginHedef, 'sp-core.mjs'))
+      yedekleKopyala(join(kaynakKok, 'core', 'index.json'), join(pluginHedef, 'index.json'))
+      const pluginMetin = readFileSync(join(kaynakKok, 'core', 'opencode', 'sp-core.plugin.mjs'), 'utf8')
+        .replace(/^const SEVIYE = \d+/m, `const SEVIYE = ${seviye}`)
+      const pluginDest = join(pluginHedef, 'sp-core.plugin.mjs')
+      if (existsSync(pluginDest) && readFileSync(pluginDest, 'utf8') !== pluginMetin) {
+        writeFileSync(`${pluginDest}.sp-core.bak`, readFileSync(pluginDest))
+      }
+      writeFileSync(pluginDest, pluginMetin, 'utf8')
       sonuc.hookNotu = `plugin kuruldu: ${pluginHedef} (seviye ${seviye})`
     } else if (harness === 'codex') {
       sonuc.hookNotu = `codex hook bicimi dogrulanmali; komut: node "${join(coreDest, 'sp-core.mjs')}" hook --harness codex --level ${seviye} --root "${hedef}"`
