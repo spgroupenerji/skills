@@ -1,9 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, lstatSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, lstatSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir, yetenekCoz, bloguUret, tabanCizgiCoz, metrikleriHesapla, kapiKarariVer, hookGirdisiOku, hookCiktisiUret, gorulduOku, gorulduYaz, durumYolu, kurCalistir } from './sp-core.mjs'
 import SpCorePlugin, { oturumDurumuYarat, baglamOlayiniIsle } from './opencode/sp-core.plugin.mjs'
 
@@ -75,9 +76,11 @@ test('indeksiKur 9 sp-* skillini deterministik uretir', () => {
 })
 
 test('indeksiYaz dosyayi yazar ve ozet doner', () => {
-  const r = indeksiYaz('.')
+  const kok = geciciKok([{ id: 'sp-test', surum: 'v202612150000', icerik: skillIcerik('sp-test', 'kisa aciklama') }])
+  const r = indeksiYaz(kok)
   assert.equal(r.yol, 'core/index.json')
   assert.match(r.ozet, /^[0-9a-f]{64}$/)
+  assert.equal(r.ozet, createHash('sha256').update(readFileSync(join(kok, 'core', 'index.json'))).digest('hex'))
 })
 
 test('doctor 481 karakter aciklamayi hata sayar', () => {
@@ -637,6 +640,47 @@ test('bozuk claude ayarinda kurulum cokmeden dokunmadigini raporlar', () => {
   const r = kurCalistir({ kok: '.', harness: 'claude', hedef: dest, mod: 'copy', hookMu: true, seviye: 1, ayarYolu })
   assert.match(r.hookNotu, /dokunulmadi/)
   assert.equal(readFileSync(ayarYolu, 'utf8'), orijinal)
+})
+
+test('build CLI bozuk metada kodlu hata ile 1 cikar, yigin basmaz', () => {
+  const kok = geciciKok([{ id: 'sp-test', surum: 'v202612150000', icerik: skillIcerik('sp-test', 'kisa aciklama') }])
+  writeFileSync(join(kok, 'core', 'meta.json'), '{bozuk', 'utf8')
+  const a = spawnSync(process.execPath, ['core/sp-core.mjs', 'build', '--root', kok], { encoding: 'utf8' })
+  assert.equal(a.status, 1)
+  assert.match(a.stderr, /META_BOZUK/)
+  assert.doesNotMatch(a.stderr, /\n\s+at /)
+})
+
+test('resolve CLI bozuk metada kodlu hata ile 1 cikar', () => {
+  const kok = geciciKok([{ id: 'sp-test', surum: 'v202612150000', icerik: skillIcerik('sp-test', 'kisa aciklama') }])
+  writeFileSync(join(kok, 'core', 'meta.json'), '{bozuk', 'utf8')
+  const a = spawnSync(process.execPath, ['core/sp-core.mjs', 'resolve', '--root', kok, '--text', 'merhaba'], { encoding: 'utf8' })
+  assert.equal(a.status, 1)
+  assert.match(a.stderr, /META_BOZUK/)
+  assert.doesNotMatch(a.stderr, /\n\s+at /)
+})
+
+test('bench bayat indeksi degil taze indeksi olcer', () => {
+  const kok = geciciKok([{ id: 'sp-test', surum: 'v202612150000', icerik: skillIcerik('sp-test', 'kisa aciklama') }])
+  mkdirSync(join(kok, 'core', 'bench'), { recursive: true })
+  writeFileSync(join(kok, 'core', 'bench', 'cases.json'), JSON.stringify([
+    { id: 'v1', text: 'sp-test kullan', expect: ['sp-test'], kind: 'positive', kumesi: 'dev' },
+    { id: 'v2', text: 'sp-test kullan', expect: ['sp-test'], kind: 'positive', kumesi: 'heldout' },
+  ]), 'utf8')
+  writeFileSync(join(kok, 'core', 'index.json'), JSON.stringify({ surum: 1, kaynakOzetleri: {}, skilller: [] }), 'utf8')
+  const a = spawnSync(process.execPath, ['core/sp-core.mjs', 'bench', '--root', kok], { encoding: 'utf8' })
+  assert.equal(a.status, 0, a.stdout + a.stderr)
+  assert.match(a.stdout, /dev: n=1 dogru5=%100/)
+})
+
+test('indeksiYaz gecici kokte yazar, gecici dosya birakmaz', () => {
+  const kok = geciciKok([{ id: 'sp-test', surum: 'v202612150000', icerik: skillIcerik('sp-test', 'kisa aciklama') }])
+  const r = indeksiYaz(kok)
+  assert.equal(r.yol, 'core/index.json')
+  const veri = JSON.parse(readFileSync(join(kok, 'core', 'index.json'), 'utf8'))
+  assert.equal(veri.skilller.length, 1)
+  const kalan = readdirSync(join(kok, 'core')).filter((f) => f.includes('.tmp-'))
+  assert.deepEqual(kalan, [])
 })
 
 test('build CLI indeksi yazar', () => {

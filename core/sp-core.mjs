@@ -1,6 +1,6 @@
 // sp-core cekirdegi: frontmatter parser, dizin uretimi. Gorevler ilerledikce
 // resolve/doctor/bench/hook/install alt komutlari bu dosyaya eklenir.
-import { readFileSync, readdirSync, statSync, writeFileSync, existsSync, mkdirSync, cpSync, symlinkSync, lstatSync, readlinkSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync, writeFileSync, existsSync, mkdirSync, cpSync, symlinkSync, lstatSync, readlinkSync, renameSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { createHash } from 'node:crypto'
 import { join, resolve, isAbsolute } from 'node:path'
@@ -171,7 +171,10 @@ function kanonikSirala(deger) {
 export function indeksiYaz(kokDizin, indeks = undefined) {
   const veri = indeks ?? indeksiKur(kokDizin)
   const icerik = JSON.stringify(veri, null, 2) + '\n'
-  writeFileSync(join(kokDizin, 'core', 'index.json'), icerik, 'utf8')
+  const yol = join(kokDizin, 'core', 'index.json')
+  const geciciYol = join(kokDizin, 'core', `.index.json.tmp-${process.pid}`)
+  writeFileSync(geciciYol, icerik, 'utf8')
+  renameSync(geciciYol, yol)
   return { yol: 'core/index.json', ozet: createHash('sha256').update(icerik).digest('hex') }
 }
 
@@ -713,9 +716,14 @@ function anaCalistir(argv) {
   const komut = argv[0]
   const kok = bayrakOku(argv, '--root', '.')
   if (komut === 'build') {
-    const r = indeksiYaz(kok)
-    console.log(`${r.yol} ozet=${r.ozet}`)
-    return 0
+    try {
+      const r = indeksiYaz(kok)
+      console.log(`${r.yol} ozet=${r.ozet}`)
+      return 0
+    } catch (e) {
+      console.error(`HATA ${e.code ?? 'hata'}: ${e.message}`)
+      return 1
+    }
   }
   if (komut === 'resolve') {
     const metin = bayrakOku(argv, '--text', null)
@@ -727,7 +735,12 @@ function anaCalistir(argv) {
     try {
       indeks = JSON.parse(readFileSync(join(kok, 'core', 'index.json'), 'utf8'))
     } catch {
-      indeks = indeksiKur(kok)
+      try {
+        indeks = indeksiKur(kok)
+      } catch (e) {
+        console.error(`HATA ${e.code ?? 'hata'}: ${e.message}`)
+        return 1
+      }
     }
     const acikla = bayrakOku(argv, '--explain', null)
     if (acikla) {
@@ -787,9 +800,10 @@ function anaCalistir(argv) {
     }
     let indeks
     try {
-      indeks = JSON.parse(readFileSync(join(kok, 'core', 'index.json'), 'utf8'))
-    } catch {
-      indeks = indeksiKur(kok)
+      indeks = indeksiKur(kok) // bayat indeksi olcmemek icin her zaman taze insa
+    } catch (e) {
+      console.error(`HATA ${e.code ?? 'hata'}: ${e.message}`)
+      return 1
     }
     const olc = (kumesi) => {
       const liste = vakalar.filter((v) => v.kumesi === kumesi)
