@@ -107,9 +107,10 @@ Alt komutlar:
   - **Sayım:** hit = `expect`'teki skill birincil top-5 içindeyse; `composes` pointer'ları ne hit ne
     yanlış tetik sayılır; `expect` dışı birincil öneri yanlış tetiktir. Boş `expect`'te her birincil
     öneri yanlış tetiktir.
-  - **Kapı kuralı (bağlayıcı, builder çağrısı):** resolver doğru@5'te baz çizgisinin ≥10 puan altında
-    **veya** yanlış tetikte ≥10 puan üstündeyse seviye 0'a düşer. Her iki metrikte de fark <10 puan ise
-    resolver kalır; ancak yanlış tetik oranı >%35 ise yine seviye 0 (gürültü tavanı).
+  - **Kapı kuralı (bağlayıcı):** seviye 0 yalnız şu durumda — doğru@5 <%50 (mutlak taban),
+    yanlış tetik >%35 (gürültü tavanı) veya yanlış tetik baz çizgisinden yüksekse. (İlk sürüm
+    görece ≥10 puan farkı kuralıydı; baz çizgisi 9 skill'in 5'ini gösterdiği için recall farkı
+    yapısal olarak şişiyordu. Kullanıcı kararı 2026-12-15; gerekçe ve sayılar `core/bench/README.md`'de.)
 - `hook` — paylaşılan adaptör çekirdeği: stdin'den esnek alan seçimiyle (prompt/text/message,
   session/session_id, cwd) iletiyi alır, `resolve` sonucunu pointer-only bloğa çevirir. Her türlü
   hatada boş çıktı + çıkış 0 (fail-open). Harness zarfı `--harness` ile değişir (§5.5).

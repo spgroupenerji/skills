@@ -276,12 +276,13 @@ test('metrikleriHesapla el hesabi ile eslesir', () => {
   assert.equal(m.n, 4)
 })
 
-test('kapiKarariVer uc senaryoyu dogru hukum verir', () => {
-  const taban = { dogru5Yuzde: 80, yanlisTetikYuzde: 10 }
-  assert.equal(kapiKarariVer({ dogru5Yuzde: 68, yanlisTetikYuzde: 10 }, taban).seviye, 0)
-  assert.equal(kapiKarariVer({ dogru5Yuzde: 80, yanlisTetikYuzde: 40 }, taban).seviye, 0)
-  assert.equal(kapiKarariVer({ dogru5Yuzde: 75, yanlisTetikYuzde: 15 }, taban).seviye, 1)
-  assert.equal(kapiKarariVer({ dogru5Yuzde: 80, yanlisTetikYuzde: 20 }, taban).seviye, 0)
+test('kapiKarariVer mutlak taban kurallarini uygular', () => {
+  const taban = { dogru5Yuzde: 100, yanlisTetikYuzde: 77 }
+  // heldout gercegi: baz recall yuksek ama cok gurultulu; cozucu temiz ve taban ustundeyse seviye 1
+  assert.equal(kapiKarariVer({ dogru5Yuzde: 63, yanlisTetikYuzde: 14 }, taban).seviye, 1)
+  assert.equal(kapiKarariVer({ dogru5Yuzde: 45, yanlisTetikYuzde: 10 }, taban).seviye, 0)
+  assert.equal(kapiKarariVer({ dogru5Yuzde: 90, yanlisTetikYuzde: 40 }, taban).seviye, 0)
+  assert.equal(kapiKarariVer({ dogru5Yuzde: 90, yanlisTetikYuzde: 20 }, { dogru5Yuzde: 80, yanlisTetikYuzde: 10 }).seviye, 0)
 })
 
 test('cases.json semasi ve dagilimi plana uygun', () => {

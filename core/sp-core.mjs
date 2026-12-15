@@ -244,7 +244,7 @@ export function yetenekCoz(indeks, metin, secenek = {}) {
   return sonuc
 }
 
-export const KAPI_PUAN_FARKI = 10
+export const KAPI_DOGRU_TABAN = 50
 export const KAPI_GURULTU_TAVAN = 35
 
 export function tabanCizgiCoz(indeks, metin) {
@@ -283,14 +283,16 @@ export function metrikleriHesapla(vakalar, cozumler) {
 }
 
 export function kapiKarariVer(cozucu, taban) {
+  // Mutlak tabanlar (kullanici karari 2026-12-15; spec §5.1): seviye 0 yalniz dogru@5 <%50,
+  // yanlis >%35 veya yanlis tetik baz cizgisinden yuksekse.
+  if (cozucu.dogru5Yuzde < KAPI_DOGRU_TABAN) {
+    return { seviye: 0, neden: `dogru5 %${cozucu.dogru5Yuzde} < mutlak taban %${KAPI_DOGRU_TABAN}` }
+  }
   if (cozucu.yanlisTetikYuzde > KAPI_GURULTU_TAVAN) {
     return { seviye: 0, neden: `yanlis tetik %${cozucu.yanlisTetikYuzde} > tavan %${KAPI_GURULTU_TAVAN}` }
   }
-  if (cozucu.dogru5Yuzde - taban.dogru5Yuzde <= -KAPI_PUAN_FARKI) {
-    return { seviye: 0, neden: `dogru5 baz cizgisinin ${KAPI_PUAN_FARKI}+ puan altinda` }
-  }
-  if (cozucu.yanlisTetikYuzde - taban.yanlisTetikYuzde >= KAPI_PUAN_FARKI) {
-    return { seviye: 0, neden: `yanlis tetik baz cizgisinin ${KAPI_PUAN_FARKI}+ puan ustunde` }
+  if (cozucu.yanlisTetikYuzde > taban.yanlisTetikYuzde) {
+    return { seviye: 0, neden: `yanlis tetik %${cozucu.yanlisTetikYuzde} > baz %${taban.yanlisTetikYuzde}` }
   }
   return { seviye: 1, neden: 'kapi gecti' }
 }

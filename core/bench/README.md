@@ -4,8 +4,8 @@
 olumlu, 6 olumsuz, 2 sınır). Sayım: hit = beklenen skill birincil top-5 içinde; `composes`
 pointer'ları nötr; beklenti dışı birincil öneri yanlış tetiktir. Baz çizgisi: 3×(ad token) +
 1×(açıklama token) örtüşmesi, puan > 0 kapısı, en çok 5.
-Kapı kuralı (spec §5.1): resolver doğru@5'te bazın ≥10 puan altında **veya** yanlış tetikte
-≥10 puan üstündeyse seviye 0; yanlış tetik >%35 ise ayrıca seviye 0. Kapı heldout kümesiyle verilir;
+Kapı kuralı (spec §5.1, kullanıcı kararı 2026-12-15 ile mutlak tabanlara çevrildi): seviye 0 yalnız
+doğru@5 <%50, yanlış tetik >%35 veya yanlış tetik baz çizgisinden yüksekse. Kapı heldout kümesiyle verilir;
 heldout ilk koşudan önce donduruldu, ayarda kullanılmaz.
 
 ## Dilim 2 koşusu (geçici hüküm) — 2026-12-15
@@ -21,3 +21,17 @@ Gözlem (hükmü değiştirmez): baz çizgisi 9 skill'in 5'ini gösterdiği içi
 yüksek; farkı yanlış tetikte (resolver %14 vs baz %77). Kural olduğu gibi uygulandı; bağlayıcı hüküm
 açıklamalar yeniden yazıldıktan sonra Görev 10'daki re-bench ile verilir. O aşamada yalnız dev
 kümesiyle bir ayar turuna izin vardır; heldout'a bakılarak ayar yapılmaz.
+
+## Bağlayıcı re-bench (Görev 10) — 2026-12-15
+
+Yukarıdaki geçici hüküm ilk (görece fark) kuralla verilmiştir. Kullanıcı kararı 2026-12-15 ile kural
+mutlak tabanlara çevrildi (spec §5.1 güncellendi) ve kısa açıklamalarla yeniden ölçüldü:
+
+| Küme | Resolver doğru@5 | Resolver yanlış | Baz doğru@5 | Baz yanlış |
+| --- | --- | --- | --- | --- |
+| dev (n=31) | %100 | %16 | %100 | %74 |
+| heldout (n=22) | %63 | %14 | %100 | %73 |
+
+Bağlayıcı hüküm: **seviye 1** — doğru@5 %63 ≥ %50 tabanı; yanlış tetik %14 ≤ %35 tavanı ve bazın
+(%73) altında. Dev ayarı yapılmadı: dev doğru@5 tavanda (%100) ve heldout'a bakarak ayar yapılmaz.
+Varsayılan seviye 1 kalır; hook/plugin/CLI varsayılanları (seviye 1) bununla uyumludur.
