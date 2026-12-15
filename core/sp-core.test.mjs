@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
-import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir, yetenekCoz, bloguUret, tabanCizgiCoz, metrikleriHesapla, kapiKarariVer } from './sp-core.mjs'
+import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir, yetenekCoz, bloguUret, tabanCizgiCoz, metrikleriHesapla, kapiKarariVer, hookGirdisiOku, hookCiktisiUret, gorulduOku, gorulduYaz, durumYolu } from './sp-core.mjs'
 
 function geciciKok(skilller) {
   const kok = mkdtempSync(join(tmpdir(), 'spcore-'))
@@ -316,6 +316,58 @@ test('bench CLI rapor ve kapi satiri basar, cikis hukumle tutarli', () => {
   const m = a.stdout.match(/KAPI seviye=([01])/)
   assert.ok(m, a.stdout)
   assert.equal(a.status, m[1] === '1' ? 0 : 1, a.stdout + a.stderr)
+})
+
+test('hookGirdisiOku alan varyantlarini esler', () => {
+  const a = hookGirdisiOku(JSON.stringify({ prompt: 'merhaba', session_id: 's1', cwd: '/x' }))
+  assert.equal(a.metin, 'merhaba'); assert.equal(a.oturumId, 's1'); assert.equal(a.cwd, '/x')
+  const b = hookGirdisiOku(JSON.stringify({ message: [{ type: 'text', text: 'parca bir' }, { type: 'text', text: 'parca iki' }], sessionId: 's2' }))
+  assert.equal(b.metin, 'parca bir parca iki'); assert.equal(b.oturumId, 's2')
+  const c = hookGirdisiOku(JSON.stringify({ input: { prompt: 'ic ice' } }))
+  assert.equal(c.metin, 'ic ice')
+})
+
+test('hookGirdisiOku bozuk JSONda null doner', () => {
+  assert.equal(hookGirdisiOku('bozuk{'), null)
+  assert.equal(hookGirdisiOku(''), null)
+  assert.equal(hookGirdisiOku(JSON.stringify({ alakasiz: 1 })), null)
+})
+
+test('hookCiktisiUret claude zarfini JSON, generic duz metin yapar', () => {
+  const sonuc = { blok: '<ilgili-yetenekler>\n- sp-x\n</ilgili-yetenekler>' }
+  const claude = JSON.parse(hookCiktisiUret('claude', sonuc))
+  assert.equal(claude.hookSpecificOutput.hookEventName, 'UserPromptSubmit')
+  assert.equal(claude.hookSpecificOutput.additionalContext, sonuc.blok)
+  assert.equal(hookCiktisiUret('generic', sonuc), sonuc.blok)
+  assert.equal(hookCiktisiUret('claude', { blok: '' }), '')
+})
+
+test('goruldu durumu yazilir okunur, bozuk dosyada bos doner', () => {
+  const ev = mkdtempSync(join(tmpdir(), 'spcore-ev-'))
+  gorulduYaz('oturum-1', ['sp-a', 'sp-b'], ev)
+  assert.deepEqual([...gorulduOku('oturum-1', ev)].sort(), ['sp-a', 'sp-b'])
+  assert.equal(gorulduOku('yok-oturum', ev).size, 0)
+  writeFileSync(durumYolu('bozuk', ev), 'bozuk{', 'utf8')
+  assert.equal(gorulduOku('bozuk', ev).size, 0)
+  assert.match(durumYolu('oturum-1', ev), /\.sp-core[\\/]sessions[\\/][0-9a-f]{64}\.json$/)
+})
+
+test('hook CLI bozuk stdin ile 0 ve bos cikti verir', () => {
+  const a = spawnSync(process.execPath, ['core/sp-core.mjs', 'hook', '--harness', 'claude'], { encoding: 'utf8', input: 'bozuk{' })
+  assert.equal(a.status, 0, a.stderr)
+  assert.equal(a.stdout.trim(), '')
+})
+
+test('hook CLI claude zarfi ve oturum tekrar engeli calisir', () => {
+  const ev = mkdtempSync(join(tmpdir(), 'spcore-ev-'))
+  const girdi = JSON.stringify({ prompt: 'oturumlu panel modülü kur', session_id: 'calisma-1', cwd: '.' })
+  const env = { ...process.env, USERPROFILE: ev, HOME: ev }
+  const a = spawnSync(process.execPath, ['core/sp-core.mjs', 'hook', '--harness', 'claude', '--root', '.'], { encoding: 'utf8', input: girdi, env })
+  assert.equal(a.status, 0, a.stderr)
+  assert.match(JSON.parse(a.stdout).hookSpecificOutput.additionalContext, /sp-mimari-web-uygulama/)
+  const b = spawnSync(process.execPath, ['core/sp-core.mjs', 'hook', '--harness', 'claude', '--root', '.'], { encoding: 'utf8', input: girdi, env })
+  assert.equal(b.status, 0, b.stderr)
+  assert.doesNotMatch(b.stdout, /sp-mimari-web-uygulama \(yol:/)
 })
 
 test('build CLI indeksi yazar', () => {

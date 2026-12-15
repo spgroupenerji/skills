@@ -1,6 +1,7 @@
 // sp-core cekirdegi: frontmatter parser, dizin uretimi. Gorevler ilerledikce
 // resolve/doctor/bench/hook/install alt komutlari bu dosyaya eklenir.
-import { readFileSync, readdirSync, statSync, writeFileSync, existsSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -294,6 +295,66 @@ export function kapiKarariVer(cozucu, taban) {
   return { seviye: 1, neden: 'kapi gecti' }
 }
 
+function metinCikar(deger) {
+  if (typeof deger === 'string') return deger
+  if (Array.isArray(deger)) {
+    return deger.map((p) => {
+      if (typeof p === 'string') return p
+      if (p && typeof p === 'object') return p.text ?? p.content ?? ''
+      return ''
+    }).filter(Boolean).join(' ')
+  }
+  if (deger && typeof deger === 'object') return metinCikar(deger.text ?? deger.content ?? deger.prompt ?? '')
+  return ''
+}
+
+export function hookGirdisiOku(jsonMetin) {
+  let veri
+  try { veri = JSON.parse(jsonMetin) } catch { return null }
+  if (!veri || typeof veri !== 'object') return null
+  const ic = veri.input && typeof veri.input === 'object' ? veri.input : {}
+  const metin = metinCikar(veri.prompt ?? veri.message ?? veri.text ?? ic.prompt ?? ic.message ?? ic.text ?? '')
+  if (!metin) return null
+  const oturumRaw = veri.session_id ?? veri.sessionId ?? veri.sessionID ?? veri.session ?? ic.session_id ?? ic.sessionId ?? null
+  const cwdRaw = veri.cwd ?? veri.workingDirectory ?? veri.workspace ?? ic.cwd ?? null
+  return {
+    metin,
+    oturumId: oturumRaw ? String(oturumRaw) : null,
+    cwd: cwdRaw ? String(cwdRaw) : null,
+  }
+}
+
+export function hookCiktisiUret(zarf, sonuc) {
+  if (!sonuc?.blok) return ''
+  if (zarf === 'claude') {
+    return JSON.stringify({
+      hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: sonuc.blok },
+    })
+  }
+  return sonuc.blok
+}
+
+export function durumYolu(oturumId, evDizini = undefined) {
+  const ev = evDizini ?? homedir()
+  const ozet = createHash('sha256').update(String(oturumId)).digest('hex')
+  return join(ev, '.sp-core', 'sessions', `${ozet}.json`)
+}
+
+export function gorulduOku(oturumId, evDizini = undefined) {
+  try {
+    const veri = JSON.parse(readFileSync(durumYolu(oturumId, evDizini), 'utf8'))
+    if (Array.isArray(veri?.gorulen)) return new Set(veri.gorulen.filter((x) => typeof x === 'string'))
+  } catch { /* fail-open: durum okunamazsa tekillestirmesiz devam */ }
+  return new Set()
+}
+
+export function gorulduYaz(oturumId, idler, evDizini = undefined) {
+  try {
+    mkdirSync(join(evDizini ?? homedir(), '.sp-core', 'sessions'), { recursive: true })
+    writeFileSync(durumYolu(oturumId, evDizini), JSON.stringify({ gorulen: [...idler] }), 'utf8')
+  } catch { /* fail-open: durum yazilamazsa sessizce tekillestirmesiz devam */ }
+}
+
 export function doctorCalistir(kok) {
   const hatalar = []
   const uyarilar = []
@@ -443,6 +504,32 @@ function anaCalistir(argv) {
     }
     return 0
   }
+  if (komut === 'hook') {
+    try {
+      const zarf = bayrakOku(argv, '--harness', 'generic')
+      const seviyeHam = bayrakOku(argv, '--level', '1')
+      const seviye = /^\d+$/.test(String(seviyeHam)) ? Number(seviyeHam) : 1
+      const girdi = hookGirdisiOku(readFileSync(0, 'utf8'))
+      if (!girdi) return 0
+      const kokKullan = bayrakOku(argv, '--root', null) ?? girdi.cwd ?? '.'
+      let indeks
+      try {
+        indeks = JSON.parse(readFileSync(join(kokKullan, 'core', 'index.json'), 'utf8'))
+      } catch {
+        indeks = indeksiKur(kokKullan)
+      }
+      const goruldu = girdi.oturumId ? gorulduOku(girdi.oturumId) : new Set()
+      const sonuc = yetenekCoz(indeks, girdi.metin, { seviye, goruldu })
+      if (girdi.oturumId) {
+        gorulduYaz(girdi.oturumId, [...goruldu, ...sonuc.oneri.map((o) => o.id)])
+      }
+      const cikti = hookCiktisiUret(zarf, sonuc)
+      if (cikti) console.log(cikti)
+      return 0
+    } catch {
+      return 0 // fail-open: hook hatasi oturumu bozamaz
+    }
+  }
   if (komut === 'bench') {
     let vakalar
     try {
@@ -485,7 +572,7 @@ function anaCalistir(argv) {
     console.log(`OZET baslangic-token-toplam=${r.baslangicTokenToplam} hata=${r.hatalar.length} uyari=${r.uyarilar.length}`)
     return r.hatalar.length ? 1 : 0
   }
-  console.error('kullanim: build|doctor|resolve|bench [--root <dir>]')
+  console.error('kullanim: build|doctor|resolve|bench|hook [--root <dir>]')
   return 2
 }
 
