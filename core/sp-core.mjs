@@ -243,6 +243,57 @@ export function yetenekCoz(indeks, metin, secenek = {}) {
   return sonuc
 }
 
+export const KAPI_PUAN_FARKI = 10
+export const KAPI_GURULTU_TAVAN = 35
+
+export function tabanCizgiCoz(indeks, metin) {
+  const metinTokenlari = new Set(tokenla(turkceKatla(metin)))
+  const oneri = []
+  for (const s of indeks.skilller) {
+    let puan = 0
+    for (const t of turkceKatla(s.ad).split('-')) {
+      if (t.length > 2 && t !== 'sp' && metinTokenlari.has(t)) puan += 3
+    }
+    const aciklamaTokenlari = new Set(tokenla(turkceKatla(s.aciklama)).filter((t) => !DURDUR_KELIMELER.has(t)))
+    for (const t of aciklamaTokenlari) if (metinTokenlari.has(t)) puan += 1
+    if (puan > 0) oneri.push({ id: s.id, puan })
+  }
+  oneri.sort((a, b) => b.puan - a.puan || a.id.localeCompare(b.id))
+  return { oneri: oneri.slice(0, 5) }
+}
+
+export function metrikleriHesapla(vakalar, cozumler) {
+  let dogru = 0
+  let dogruPayda = 0
+  let yanlis = 0
+  for (const v of vakalar) {
+    const idler = (cozumler[v.id]?.oneri ?? []).map((o) => o.id)
+    if (v.expect.length) {
+      dogruPayda++
+      if (v.expect.some((e) => idler.includes(e))) dogru++
+    }
+    if (idler.some((id) => !v.expect.includes(id))) yanlis++
+  }
+  return {
+    dogru5Yuzde: dogruPayda ? Math.round((100 * dogru) / dogruPayda) : 0,
+    yanlisTetikYuzde: vakalar.length ? Math.round((100 * yanlis) / vakalar.length) : 0,
+    n: vakalar.length,
+  }
+}
+
+export function kapiKarariVer(cozucu, taban) {
+  if (cozucu.yanlisTetikYuzde > KAPI_GURULTU_TAVAN) {
+    return { seviye: 0, neden: `yanlis tetik %${cozucu.yanlisTetikYuzde} > tavan %${KAPI_GURULTU_TAVAN}` }
+  }
+  if (cozucu.dogru5Yuzde - taban.dogru5Yuzde <= -KAPI_PUAN_FARKI) {
+    return { seviye: 0, neden: `dogru5 baz cizgisinin ${KAPI_PUAN_FARKI}+ puan altinda` }
+  }
+  if (cozucu.yanlisTetikYuzde - taban.yanlisTetikYuzde >= KAPI_PUAN_FARKI) {
+    return { seviye: 0, neden: `yanlis tetik baz cizgisinin ${KAPI_PUAN_FARKI}+ puan ustunde` }
+  }
+  return { seviye: 1, neden: 'kapi gecti' }
+}
+
 export function doctorCalistir(kok) {
   const hatalar = []
   const uyarilar = []
@@ -392,6 +443,41 @@ function anaCalistir(argv) {
     }
     return 0
   }
+  if (komut === 'bench') {
+    let vakalar
+    try {
+      vakalar = JSON.parse(readFileSync(join(kok, 'core', 'bench', 'cases.json'), 'utf8'))
+    } catch (e) {
+      console.error(`cases.json okunamadi: ${e.message}`)
+      return 2
+    }
+    let indeks
+    try {
+      indeks = JSON.parse(readFileSync(join(kok, 'core', 'index.json'), 'utf8'))
+    } catch {
+      indeks = indeksiKur(kok)
+    }
+    const olc = (kumesi) => {
+      const liste = vakalar.filter((v) => v.kumesi === kumesi)
+      const cozucuMap = {}
+      const tabanMap = {}
+      for (const v of liste) {
+        cozucuMap[v.id] = yetenekCoz(indeks, v.text, { seviye: 2 })
+        tabanMap[v.id] = tabanCizgiCoz(indeks, v.text)
+      }
+      return { cozucu: metrikleriHesapla(liste, cozucuMap), taban: metrikleriHesapla(liste, tabanMap) }
+    }
+    const dev = olc('dev')
+    const held = olc('heldout')
+    const bicim = (ad, m) => `${ad}: n=${m.n} dogru5=%${m.dogru5Yuzde} yanlis=%${m.yanlisTetikYuzde}`
+    console.log(bicim('dev', dev.cozucu))
+    console.log(bicim('heldout', held.cozucu))
+    console.log(bicim('taban(dev)', dev.taban))
+    console.log(bicim('taban(heldout)', held.taban))
+    const hukum = kapiKarariVer(held.cozucu, held.taban)
+    console.log(`KAPI seviye=${hukum.seviye} neden=${hukum.neden}`)
+    return argv.includes('--gate') && hukum.seviye === 0 ? 1 : 0
+  }
   if (komut === 'doctor') {
     const r = doctorCalistir(kok)
     for (const h of r.hatalar) console.log(`HATA ${h.kod} ${h.skill ?? ''}: ${h.ileti}`)
@@ -399,7 +485,7 @@ function anaCalistir(argv) {
     console.log(`OZET baslangic-token-toplam=${r.baslangicTokenToplam} hata=${r.hatalar.length} uyari=${r.uyarilar.length}`)
     return r.hatalar.length ? 1 : 0
   }
-  console.error('kullanim: build|doctor|resolve [--root <dir>]')
+  console.error('kullanim: build|doctor|resolve|bench [--root <dir>]')
   return 2
 }
 

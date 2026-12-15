@@ -6,7 +6,7 @@
   },
   "sp-dizayn-web-site": {
     "tetikler": ["tanıtım sitesi tasarla", "landing tasarla", "portfolyo sitesi", "sinematik scroll", "scrollytelling", "webgl sahne", "site tasarımı"],
-    "olumsuzTetikler": ["panel arayüzü", "oturumlu panel", "masaüstü pencere", "react spa kurulumu"],
+    "olumsuzTetikler": ["panel arayüzü", "masaüstü pencere", "react spa kurulumu"],
     "composes": []
   },
   "sp-mimari-web-uygulama": {

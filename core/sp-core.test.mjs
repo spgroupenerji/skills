@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
-import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir, yetenekCoz, bloguUret } from './sp-core.mjs'
+import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir, yetenekCoz, bloguUret, tabanCizgiCoz, metrikleriHesapla, kapiKarariVer } from './sp-core.mjs'
 
 function geciciKok(skilller) {
   const kok = mkdtempSync(join(tmpdir(), 'spcore-'))
@@ -254,6 +254,68 @@ test('blok butcesi bagimliligi dusurur, birincili dusurmez', () => {
 
 test('bloguUret bos sonucda bos metin doner', () => {
   assert.equal(bloguUret({ oneri: [], bagimliliklar: [] }), '')
+})
+
+test('metrikleriHesapla el hesabi ile eslesir', () => {
+  const vakalar = [
+    { id: 'v1', expect: ['a'] },
+    { id: 'v2', expect: ['b'] },
+    { id: 'v3', expect: [] },
+    { id: 'v4', expect: ['a'] },
+  ]
+  const cozumler = {
+    v1: { oneri: [{ id: 'a' }] },
+    v2: { oneri: [{ id: 'x' }] },
+    v3: { oneri: [{ id: 'a' }] },
+    v4: { oneri: [] },
+  }
+  const m = metrikleriHesapla(vakalar, cozumler)
+  assert.equal(m.dogru5Yuzde, 33)
+  assert.equal(m.yanlisTetikYuzde, 50)
+  assert.equal(m.n, 4)
+})
+
+test('kapiKarariVer uc senaryoyu dogru hukum verir', () => {
+  const taban = { dogru5Yuzde: 80, yanlisTetikYuzde: 10 }
+  assert.equal(kapiKarariVer({ dogru5Yuzde: 68, yanlisTetikYuzde: 10 }, taban).seviye, 0)
+  assert.equal(kapiKarariVer({ dogru5Yuzde: 80, yanlisTetikYuzde: 40 }, taban).seviye, 0)
+  assert.equal(kapiKarariVer({ dogru5Yuzde: 75, yanlisTetikYuzde: 15 }, taban).seviye, 1)
+  assert.equal(kapiKarariVer({ dogru5Yuzde: 80, yanlisTetikYuzde: 20 }, taban).seviye, 0)
+})
+
+test('cases.json semasi ve dagilimi plana uygun', () => {
+  const vakalar = JSON.parse(readFileSync('core/bench/cases.json', 'utf8'))
+  const idler = new Set(vakalar.map((v) => v.id))
+  assert.equal(idler.size, vakalar.length, 'vaka idleri tekil olmali')
+  const indeks = indeksiKur('.')
+  for (const s of indeks.skilller) {
+    const dev = vakalar.filter((v) => v.kumesi === 'dev' && v.kind === 'positive' && v.expect.includes(s.id))
+    const held = vakalar.filter((v) => v.kumesi === 'heldout' && v.kind === 'positive' && v.expect.includes(s.id))
+    assert.ok(dev.length >= 3, `${s.id} dev positive ${dev.length} < 3`)
+    assert.ok(held.length >= 2, `${s.id} heldout positive ${held.length} < 2`)
+  }
+  const negatifler = vakalar.filter((v) => v.kind === 'negative')
+  assert.ok(negatifler.length >= 6)
+  assert.ok(negatifler.every((v) => v.expect.length === 0))
+  assert.ok(vakalar.filter((v) => v.kind === 'boundary').length >= 2)
+})
+
+test('boundary vakalari gercek indekste dogru skilli bulur', () => {
+  const vakalar = JSON.parse(readFileSync('core/bench/cases.json', 'utf8'))
+  const indeks = indeksiKur('.')
+  for (const v of vakalar.filter((x) => x.kind === 'boundary')) {
+    const r = yetenekCoz(indeks, v.text, { seviye: 2 })
+    const idler = r.oneri.map((o) => o.id)
+    assert.ok(v.expect.some((e) => idler.includes(e)), `${v.id}: ${idler.join(',')}`)
+  }
+})
+
+test('bench CLI rapor ve kapi satiri basar, cikis hukumle tutarli', () => {
+  const a = spawnSync(process.execPath, ['core/sp-core.mjs', 'bench', '--gate'], { encoding: 'utf8' })
+  assert.match(a.stdout, /heldout: n=\d+ dogru5=%\d+ yanlis=%\d+/)
+  const m = a.stdout.match(/KAPI seviye=([01])/)
+  assert.ok(m, a.stdout)
+  assert.equal(a.status, m[1] === '1' ? 0 : 1, a.stdout + a.stderr)
 })
 
 test('build CLI indeksi yazar', () => {
