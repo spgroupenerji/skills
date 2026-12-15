@@ -161,6 +161,13 @@ puan kırılımı. Ağırlık ve eşik değerleri bench ile ayarlanır; ilk değ
   (varsa) eklenir; mevcut başvurular denetlenir.
 - Değişen her skill'in sürüm damgası anayasa §11 ile yenilenir; README kataloğu eşitlenir.
   Eski gövde metni anlamca korunur — bu dilim bir içerik revizyonu değildir.
+- **Açıklama onay kapısı (kullanıcı kararı, toplu diff):** 9 yeni açıklama tek tabloda
+  (eski → yeni + tahmini token) sunulur; kullanıcının tek onayı olmadan hiçbir damga basılmaz.
+  Site/panel/SPA sınırları bu metinlerde yaşadığı için builder'ın kelime seçimi onaya tabidir.
+- **Release kapsamı (kullanıcı kararı, tag + push dahil):** değişen skill'ler tek yeni release
+  damgasını alır (mevcut gelenek: çıplak `vYYYYMMDDHHMM` tag'i, değişmeyen skill kendi damgasını
+  korur); tag oluşturulur ve `origin`'e push edilir; frontmatter = katalog = tag eşitliği
+  doğrulanmadan release kapanmaz (§11.3). Yayınlanmış damga sonradan değiştirilmez (§11.4).
 
 ### 5.5 Harness entegrasyonu (hepsi)
 
@@ -210,7 +217,10 @@ yeniden yazılır). Hook çıktısı yalnız id/yol/gerekçe taşır — skill g
 3. **Dilim 3 — açıklamalar/gövdeler:** §5.4 sıkılaştırma, damga + katalog eşitleme.
 4. **Dilim 4 — entegrasyon:** `hook` + `install`, OpenCode plugin, Claude/Codex zarfları
    (dokümantasyon doğrulamasıyla), README bölümleri.
-5. **Dilim 5 — kapanış:** tam kapı koşusu (doctor+test+bench), bağımsız gözden geçirme, fırsat kayıtları.
+5. **Dilim 5 — kapanış ve release:** tam kapı koşusu (doctor+test+bench), bağımsız gözden geçirme,
+   fırsat kayıtları; ardından release işlemleri: tek yeni damga, değişen skill'lerin frontmatter +
+   README kataloğu eşitlemesi, tag oluşturma ve push, uzak tarafta eşitlik doğrulaması. Remote/erişim
+   hatası release'i kapatmaz; durum ve komut kanıtıyla raporlanır.
 
 ## 8. Riskler
 
