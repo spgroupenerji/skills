@@ -182,8 +182,24 @@ export function skoruHesapla(skill, katlanmisMetin) {
   return { puan, gerekceler, bypass: false, elendi: false }
 }
 
+export const COMPOSE_DERINLIK = 2
+export const BLOK_TOKEN_UST = 400
+
+export function bloguUret(sonuc) {
+  if (!sonuc.oneri.length && !sonuc.bagimliliklar.length) return ''
+  const satirlar = ['<ilgili-yetenekler>']
+  for (const o of sonuc.oneri) {
+    satirlar.push(`- ${o.id} (yol: ${o.yol ?? `${o.id}/SKILL.md`}) — ${o.gerekceler.join(', ')}`)
+  }
+  for (const b of sonuc.bagimliliklar) {
+    satirlar.push(`- gerekir: ${b.id} (yol: ${b.yol ?? `${b.id}/SKILL.md`}) — ${b.kimden} icin`)
+  }
+  satirlar.push('</ilgili-yetenekler>')
+  return satirlar.join('\n')
+}
+
 export function yetenekCoz(indeks, metin, secenek = {}) {
-  const { enCok = 5, seviye = 1, goruldu = new Set() } = secenek
+  const { enCok = 5, seviye = 1, goruldu = new Set(), blokUst = BLOK_TOKEN_UST } = secenek
   if (seviye === 0) return { oneri: [], bagimliliklar: [], blok: '' }
   const katlanmis = turkceKatla(metin)
   const oneri = []
@@ -193,10 +209,38 @@ export function yetenekCoz(indeks, metin, secenek = {}) {
     if (skill.elIle && !skor.bypass) continue
     if (goruldu.has(skill.id) && !skor.bypass) continue
     if (skor.puan < PUAN_ESIK) continue
-    oneri.push({ id: skill.id, puan: skor.puan, gerekceler: skor.gerekceler, birincil: true })
+    oneri.push({ id: skill.id, puan: skor.puan, gerekceler: skor.gerekceler, birincil: true, yol: skill.yol })
   }
   oneri.sort((a, b) => b.puan - a.puan || a.id.localeCompare(b.id))
-  return { oneri: oneri.slice(0, enCok), bagimliliklar: [], blok: '' }
+  oneri.length = Math.min(oneri.length, enCok)
+
+  const sonuc = { oneri, bagimliliklar: [], blok: '' }
+  if (seviye >= 2 && oneri.length) {
+    const idHaritasi = new Map(indeks.skilller.map((s) => [s.id, s]))
+    const alinmis = new Set(oneri.map((o) => o.id))
+    const kuyruk = oneri.map((o) => ({ id: o.id, derinlik: 0 }))
+    while (kuyruk.length) {
+      const { id: kimden, derinlik } = kuyruk.shift()
+      if (derinlik >= COMPOSE_DERINLIK) continue
+      const skill = idHaritasi.get(kimden)
+      if (!skill) continue
+      for (const bag of skill.composes ?? []) {
+        if (bag.mode !== 'required') continue
+        if (alinmis.has(bag.skill)) continue
+        const hedef = idHaritasi.get(bag.skill)
+        if (!hedef || hedef.elIle) continue
+        alinmis.add(bag.skill)
+        sonuc.bagimliliklar.push({ id: bag.skill, kimden, yol: hedef.yol })
+        kuyruk.push({ id: bag.skill, derinlik: derinlik + 1 })
+      }
+    }
+  }
+  sonuc.blok = bloguUret(sonuc)
+  while (sonuc.bagimliliklar.length && tokenEst(sonuc.blok) > blokUst) {
+    sonuc.bagimliliklar.pop()
+    sonuc.blok = bloguUret(sonuc)
+  }
+  return sonuc
 }
 
 export function doctorCalistir(kok) {

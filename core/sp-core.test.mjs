@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
-import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir, yetenekCoz } from './sp-core.mjs'
+import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir, yetenekCoz, bloguUret } from './sp-core.mjs'
 
 function geciciKok(skilller) {
   const kok = mkdtempSync(join(tmpdir(), 'spcore-'))
@@ -198,6 +198,62 @@ test('doctor meta bilinmeyen hedefi ve donguyu yakalar', () => {
     'sp-b': { composes: [{ skill: 'sp-a', mode: 'required' }] },
   }), 'utf8')
   assert.ok(doctorCalistir(kok).hatalar.some((h) => h.kod === 'meta-dongu'))
+})
+
+test('seviye2 composes bagimliligini pointer olarak ekler, govde sizdirmaz', () => {
+  const indeks = indeksiKur('.')
+  const r = yetenekCoz(indeks, 'tanıtım sitesi kurumsal landing sayfası', { seviye: 2 })
+  assert.ok(r.oneri.some((o) => o.id === 'sp-mimari-web-site'))
+  assert.ok(r.bagimliliklar.some((b) => b.id === 'sp-dizayn-web-site' && b.kimden === 'sp-mimari-web-site'))
+  assert.match(r.blok, /gerekir: sp-dizayn-web-site/)
+  const govdeSatiri = readFileSync('sp-mimari-web-site/SKILL.md', 'utf8')
+    .split('---').slice(2).join('---')
+    .split('\n').map((s) => s.trim()).find((s) => s.length > 60)
+  assert.ok(govdeSatiri && !r.blok.includes(govdeSatiri))
+})
+
+test('seviye1 bagimlilik eklemez ama blok birincilleri tasir', () => {
+  const indeks = indeksiKur('.')
+  const r = yetenekCoz(indeks, 'tanıtım sitesi kurumsal landing sayfası', { seviye: 1 })
+  assert.deepEqual(r.bagimliliklar, [])
+  assert.match(r.blok, /sp-mimari-web-site \(yol: sp-mimari-web-site\/SKILL\.md\)/)
+  assert.doesNotMatch(r.blok, /gerekir:/)
+})
+
+test('composes dongusu sonsuza girmez ve tekillestirir', () => {
+  const kayit = (id, composes) => ({
+    id, ad: id, aciklama: '', surum: '', yol: `${id}/SKILL.md`,
+    tetikler: id === 'sp-a' ? ['alfa'] : [], olumsuzTetikler: [], composes, elIle: false,
+  })
+  const indeks = {
+    skilller: [
+      kayit('sp-a', [{ skill: 'sp-b', mode: 'required' }]),
+      kayit('sp-b', [{ skill: 'sp-a', mode: 'required' }]),
+    ],
+  }
+  const r = yetenekCoz(indeks, 'alfa', { seviye: 2 })
+  assert.equal(r.bagimliliklar.filter((b) => b.id === 'sp-b').length, 1)
+})
+
+test('goruldu kümesindeki skill tekrar onerilmez', () => {
+  const indeks = indeksiKur('.')
+  const metin = 'oturumlu panel modülü kur'
+  const ilk = yetenekCoz(indeks, metin)
+  const id = ilk.oneri[0].id
+  const ikinci = yetenekCoz(indeks, metin, { goruldu: new Set([id]) })
+  assert.ok(!ikinci.oneri.some((o) => o.id === id))
+})
+
+test('blok butcesi bagimliligi dusurur, birincili dusurmez', () => {
+  const indeks = indeksiKur('.')
+  const r = yetenekCoz(indeks, 'tanıtım sitesi kurumsal landing sayfası', { seviye: 2, blokUst: 10 })
+  assert.deepEqual(r.bagimliliklar, [])
+  assert.ok(r.oneri.length > 0)
+  assert.match(r.blok, /ilgili-yetenekler/)
+})
+
+test('bloguUret bos sonucda bos metin doner', () => {
+  assert.equal(bloguUret({ oneri: [], bagimliliklar: [] }), '')
 })
 
 test('build CLI indeksi yazar', () => {
