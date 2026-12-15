@@ -1,0 +1,586 @@
+{
+  "surum": 1,
+  "kaynakOzetleri": {
+    "sp-dizayn-masaustu": "0f4f7514a06b04b2672474435f3a3df20dda1b85022581671f88213141620f4f",
+    "sp-dizayn-web-site": "a10b1e6c27244eb8cefacf87d41337bd2bafe0643e0ea10daed46fbb7f8bb71f",
+    "sp-dizayn-web-uygulama": "0b9bc247546702027db7e4918dfe808a6b4297eabc65fb9d8b7f22b558bfe901",
+    "sp-gorsel-tedarik": "4c3e7f1951d18fa2ed07e962625a5d08ffd7033f5f753fdef2cf8b394de5214c",
+    "sp-mimari-masaustu": "cc69cf4ffeff473959c88c190d009c7a91941a904c2560a514c36b745f20775b",
+    "sp-mimari-web-site": "fc1cf767a3da153a09e4109d8566d3c1b9a74972dddae04701ea4c7130694f44",
+    "sp-mimari-web-spa": "7ccad8a42c3ba0b8f7c3f153a8bdc0da7635a759947edd626ca08636264535db",
+    "sp-mimari-web-uygulama": "41fdbddd8eb939bf3c8cda9588cb37e263182c0ff8953f586d014c2943a70d9e",
+    "sp-zen-dizayn": "6d1e60762cb0d149876d3bb4700054957051d03b6b335c9ab89a71c92fb77d60"
+  },
+  "skilller": [
+    {
+      "id": "sp-dizayn-masaustu",
+      "ad": "sp-dizayn-masaustu",
+      "aciklama": "GPUI masaüstü arayüzünün yapısal tasarımını tanımlar: tema token disiplini, ölçü/boşluk/tipografi, platform bileşen ve ikon kataloğu, pencere/yerleşim durumları, hareket, erişilebilirlik ve Türkçe imlâ. Şu durumlarda kullan: GPUI arayüzü kurarken, masaüstü pencere/panel yerleşimi tasarlarken, bileşen durumlarını belirlerken. Kullanma: yalnız estetik dil tarifi istendiğinde (sp-zen-dizayn), yalnız Rust mimarisi veya paketleme işi olduğunda; bu alanlar başka becerilerindir.",
+      "surum": "v202612030427",
+      "yol": "sp-dizayn-masaustu/SKILL.md",
+      "aciklamaKarakter": 476,
+      "govde": {
+        "satir": 92,
+        "karakter": 7053,
+        "tahminToken": 1764
+      },
+      "referanslar": [
+        {
+          "yol": "references/erisilebilirlik-hareket.md",
+          "bayt": 5376
+        },
+        {
+          "yol": "references/tema-token.md",
+          "bayt": 6639
+        },
+        {
+          "yol": "references/yerlesim-pencere.md",
+          "bayt": 5536
+        }
+      ],
+      "tetikler": [],
+      "olumsuzTetikler": [],
+      "composes": [],
+      "elIle": false
+    },
+    {
+      "id": "sp-dizayn-web-site",
+      "ad": "sp-dizayn-web-site",
+      "aciklama": "Şu durumlarda kullan: herkese açık tanıtım, kurumsal, landing veya portfolyo sitesi tasarlama/yeniden tasarlama; Awwwards tarzı sinematik scroll, scrollytelling, kare dizisi veya WebGL sahne; site metni, görsel/video/ses üretimi; Tailwind CSS şablon teslimi ve tasarım cilası. Kullanma: panel/SPA/Rust masaüstü, yalnız mimari veya veri işi, yalnız estetik dil tarifi (sp-zen-dizayn).",
+      "surum": "v202612052345",
+      "yol": "sp-dizayn-web-site/SKILL.md",
+      "aciklamaKarakter": 383,
+      "govde": {
+        "satir": 101,
+        "karakter": 10405,
+        "tahminToken": 2602
+      },
+      "referanslar": [
+        {
+          "yol": "references/arac-ortam.md",
+          "bayt": 9230
+        },
+        {
+          "yol": "references/kabul-kapilari.md",
+          "bayt": 6892
+        },
+        {
+          "yol": "references/medya-uretim.md",
+          "bayt": 11748
+        },
+        {
+          "yol": "references/metin-insan-dili.md",
+          "bayt": 8846
+        },
+        {
+          "yol": "references/orkestrasyon.md",
+          "bayt": 6718
+        },
+        {
+          "yol": "references/sanat-yonu.md",
+          "bayt": 11433
+        },
+        {
+          "yol": "references/sinematik-katman.md",
+          "bayt": 8318
+        }
+      ],
+      "tetikler": [],
+      "olumsuzTetikler": [],
+      "composes": [],
+      "elIle": false
+    },
+    {
+      "id": "sp-dizayn-web-uygulama",
+      "ad": "sp-dizayn-web-uygulama",
+      "aciklama": "Oturumlu panel ve uygulama arayüzlerinin YAPISAL tasarımı: kalıcı kabuk, yerleşim ve yoğunluk, Tailwind CSS ilkeleri, tipografi, durum renkleri, ikonlar, bileşen davranışları, yükleme/boş/hata durumları, WCAG 2.2 AA ve Standalone CLI teslimi. Şu durumlarda yükle: panel arayüzü, ekran tasarımı, SCADA/dashboard, tutarlı uygulama hissi, bileşen/durum tasarımı. Kullanma: tanıtım sitesi, salt estetik dil, backend/veritabanı mimarisi.",
+      "surum": "v202612052345",
+      "yol": "sp-dizayn-web-uygulama/SKILL.md",
+      "aciklamaKarakter": 432,
+      "govde": {
+        "satir": 119,
+        "karakter": 12344,
+        "tahminToken": 3086
+      },
+      "referanslar": [
+        {
+          "yol": "references/erisilebilirlik-hareket.md",
+          "bayt": 6168
+        },
+        {
+          "yol": "references/token-bilesenler.md",
+          "bayt": 12539
+        }
+      ],
+      "tetikler": [],
+      "olumsuzTetikler": [],
+      "composes": [],
+      "elIle": false
+    },
+    {
+      "id": "sp-gorsel-tedarik",
+      "ad": "sp-gorsel-tedarik",
+      "aciklama": "Şu durumlarda yükle: site/uygulama/video için ticari kullanımı güvenli görsel gerektiğinde; API anahtarı olan veya olmayan kaynaklardan arama, tarayıcıdan (Chrome DevTools) yüksek çözünürlüklü yakalama/indirme, piksel büyütme, lisans/atıf ve ticari onay kaydı, credits.json denetimi; 'görsel bul/indir', 'stok fotoğraf', 'telifsiz görsel', 'görseli büyüt' istendiğinde. AI görsel üretimi ve rastgele kazıma kapsam dışıdır.",
+      "surum": "v202612080720",
+      "yol": "sp-gorsel-tedarik/SKILL.md",
+      "aciklamaKarakter": 422,
+      "govde": {
+        "satir": 94,
+        "karakter": 9462,
+        "tahminToken": 2366
+      },
+      "referanslar": [
+        {
+          "yol": "references/ek-api-envanteri.md",
+          "bayt": 5482
+        },
+        {
+          "yol": "references/kaynak-api-sozlesmesi.md",
+          "bayt": 15367
+        },
+        {
+          "yol": "references/tarayici-yakalama.md",
+          "bayt": 6961
+        },
+        {
+          "yol": "references/ticari-guvenlik.md",
+          "bayt": 10263
+        },
+        {
+          "yol": "scripts/__pycache__/gorsel_tedarik.cpython-314.pyc",
+          "bayt": 625
+        },
+        {
+          "yol": "scripts/__pycache__/test_gorsel_tedarik.cpython-314.pyc",
+          "bayt": 109405
+        },
+        {
+          "yol": "scripts/gorsel_tedarik.py",
+          "bayt": 282
+        },
+        {
+          "yol": "scripts/tedarik/__init__.py",
+          "bayt": 41
+        },
+        {
+          "yol": "scripts/tedarik/__pycache__/__init__.cpython-314.pyc",
+          "bayt": 216
+        },
+        {
+          "yol": "scripts/tedarik/__pycache__/cli.cpython-314.pyc",
+          "bayt": 60617
+        },
+        {
+          "yol": "scripts/tedarik/__pycache__/guvenlik.cpython-314.pyc",
+          "bayt": 6982
+        },
+        {
+          "yol": "scripts/tedarik/__pycache__/hata.cpython-314.pyc",
+          "bayt": 1209
+        },
+        {
+          "yol": "scripts/tedarik/__pycache__/indirici.cpython-314.pyc",
+          "bayt": 22524
+        },
+        {
+          "yol": "scripts/tedarik/__pycache__/manifest.cpython-314.pyc",
+          "bayt": 16776
+        },
+        {
+          "yol": "scripts/tedarik/__pycache__/model.cpython-314.pyc",
+          "bayt": 3764
+        },
+        {
+          "yol": "scripts/tedarik/__pycache__/ortak.cpython-314.pyc",
+          "bayt": 24119
+        },
+        {
+          "yol": "scripts/tedarik/__pycache__/renk.cpython-314.pyc",
+          "bayt": 6840
+        },
+        {
+          "yol": "scripts/tedarik/__pycache__/sabitler.cpython-314.pyc",
+          "bayt": 2244
+        },
+        {
+          "yol": "scripts/tedarik/__pycache__/yonlendirme.cpython-314.pyc",
+          "bayt": 1859
+        },
+        {
+          "yol": "scripts/tedarik/cli.py",
+          "bayt": 37230
+        },
+        {
+          "yol": "scripts/tedarik/guvenlik.py",
+          "bayt": 4435
+        },
+        {
+          "yol": "scripts/tedarik/hata.py",
+          "bayt": 417
+        },
+        {
+          "yol": "scripts/tedarik/indirici.py",
+          "bayt": 13843
+        },
+        {
+          "yol": "scripts/tedarik/kaynaklar/__init__.py",
+          "bayt": 964
+        },
+        {
+          "yol": "scripts/tedarik/kaynaklar/__pycache__/__init__.cpython-314.pyc",
+          "bayt": 1412
+        },
+        {
+          "yol": "scripts/tedarik/kaynaklar/__pycache__/_yardimci.cpython-314.pyc",
+          "bayt": 9469
+        },
+        {
+          "yol": "scripts/tedarik/kaynaklar/__pycache__/artic.cpython-314.pyc",
+          "bayt": 6895
+        },
+        {
+          "yol": "scripts/tedarik/kaynaklar/__pycache__/cooperhewitt.cpython-314.pyc",
+          "bayt": 8899
+        },
+        {
+          "yol": "scripts/tedarik/kaynaklar/__pycache__/flickr.cpython-314.pyc",
+          "bayt": 8616
+        },
+        {
+          "yol": "scripts/tedarik/kaynaklar/__pycache__/met.cpython-314.pyc",
+          "bayt": 6120
+        },
+        {
+          "yol": "scripts/tedarik/kaynaklar/__pycache__/nasa.cpython-314.pyc",
+          "bayt": 9019
+        },
+        {
+          "yol": "scripts/tedarik/kaynaklar/__pycache__/openverse.cpython-314.pyc",
+          "bayt": 7573
+        },
+        {
+          "yol": "scripts/tedarik/kaynaklar/__pycache__/pexels.cpython-314.pyc",
+          "bayt": 5902
+        },
+        {
+          "yol": "scripts/tedarik/kaynaklar/__pycache__/pixabay.cpython-314.pyc",
+          "bayt": 6154
+        },
+        {
+          "yol": "scripts/tedarik/kaynaklar/__pycache__/polyhaven.cpython-314.pyc",
+          "bayt": 5466
+        },
+        {
+          "yol": "scripts/tedarik/kaynaklar/__pycache__/smithsonian.cpython-314.pyc",
+          "bayt": 8490
+        },
+        {
+          "yol": "scripts/tedarik/kaynaklar/__pycache__/unsplash.cpython-314.pyc",
+          "bayt": 10723
+        },
+        {
+          "yol": "scripts/tedarik/kaynaklar/__pycache__/wikimedia.cpython-314.pyc",
+          "bayt": 8038
+        },
+        {
+          "yol": "scripts/tedarik/kaynaklar/_yardimci.py",
+          "bayt": 4787
+        },
+        {
+          "yol": "scripts/tedarik/kaynaklar/artic.py",
+          "bayt": 4104
+        },
+        {
+          "yol": "scripts/tedarik/kaynaklar/cooperhewitt.py",
+          "bayt": 4985
+        },
+        {
+          "yol": "scripts/tedarik/kaynaklar/flickr.py",
+          "bayt": 5610
+        },
+        {
+          "yol": "scripts/tedarik/kaynaklar/met.py",
+          "bayt": 3713
+        },
+        {
+          "yol": "scripts/tedarik/kaynaklar/nasa.py",
+          "bayt": 5281
+        },
+        {
+          "yol": "scripts/tedarik/kaynaklar/openverse.py",
+          "bayt": 4248
+        },
+        {
+          "yol": "scripts/tedarik/kaynaklar/pexels.py",
+          "bayt": 3684
+        },
+        {
+          "yol": "scripts/tedarik/kaynaklar/pixabay.py",
+          "bayt": 3806
+        },
+        {
+          "yol": "scripts/tedarik/kaynaklar/polyhaven.py",
+          "bayt": 3274
+        },
+        {
+          "yol": "scripts/tedarik/kaynaklar/smithsonian.py",
+          "bayt": 4987
+        },
+        {
+          "yol": "scripts/tedarik/kaynaklar/unsplash.py",
+          "bayt": 6117
+        },
+        {
+          "yol": "scripts/tedarik/kaynaklar/wikimedia.py",
+          "bayt": 4867
+        },
+        {
+          "yol": "scripts/tedarik/manifest.py",
+          "bayt": 10086
+        },
+        {
+          "yol": "scripts/tedarik/model.py",
+          "bayt": 1785
+        },
+        {
+          "yol": "scripts/tedarik/ortak.py",
+          "bayt": 11174
+        },
+        {
+          "yol": "scripts/tedarik/renk.py",
+          "bayt": 3206
+        },
+        {
+          "yol": "scripts/tedarik/sabitler.py",
+          "bayt": 1873
+        },
+        {
+          "yol": "scripts/tedarik/yonlendirme.py",
+          "bayt": 1083
+        },
+        {
+          "yol": "scripts/test_gorsel_tedarik.py",
+          "bayt": 59778
+        }
+      ],
+      "tetikler": [],
+      "olumsuzTetikler": [],
+      "composes": [],
+      "elIle": false
+    },
+    {
+      "id": "sp-mimari-masaustu",
+      "ad": "sp-mimari-masaustu",
+      "aciklama": "Rust ve GPUI Kit masaüstü uygulamalarının katman, bağımlılık, eşzamanlılık, davranış, hata/gizlilik, SQLite, MCP sunucu desteği ve derleme/sürüm sözleşmesini uygular. Şu durumlarda kullan: yeni uygulama kurulumu, GPUI katman/eşzamanlılık kararı, SQLite göçü, MCP desteği ekleme, stdio sidecar/named pipe/loopback HTTP taşıma kararı, derleme betiği ve release exe üretimi. Kullanma: görsel tasarım, web/panel mimarisi, salt estetik dil.",
+      "surum": "v202612030427",
+      "yol": "sp-mimari-masaustu/SKILL.md",
+      "aciklamaKarakter": 435,
+      "govde": {
+        "satir": 124,
+        "karakter": 13289,
+        "tahminToken": 3323
+      },
+      "referanslar": [
+        {
+          "yol": "references/artefakt-ve-temizlik.md",
+          "bayt": 3997
+        },
+        {
+          "yol": "references/kabul-kapilari.md",
+          "bayt": 4192
+        },
+        {
+          "yol": "references/mcp-arac-guvenlik.md",
+          "bayt": 4902
+        },
+        {
+          "yol": "references/mcp-tasima-ipc.md",
+          "bayt": 5271
+        },
+        {
+          "yol": "references/performans.md",
+          "bayt": 2376
+        },
+        {
+          "yol": "references/platform-ci.md",
+          "bayt": 3265
+        },
+        {
+          "yol": "references/surum-damgasi.md",
+          "bayt": 3175
+        },
+        {
+          "yol": "references/surumler-ve-bagimlilik.md",
+          "bayt": 3719
+        },
+        {
+          "yol": "references/uretim-betigi.md",
+          "bayt": 4607
+        },
+        {
+          "yol": "references/veri-tabani-sqlite.md",
+          "bayt": 5590
+        }
+      ],
+      "tetikler": [],
+      "olumsuzTetikler": [],
+      "composes": [],
+      "elIle": false
+    },
+    {
+      "id": "sp-mimari-web-site",
+      "ad": "sp-mimari-web-site",
+      "aciklama": "Statik ve SEO odaklı tanıtım sitelerinin mimarisini tanımlar: barındırma, PHP parçalar, şablonlarda Tailwind CSS (Standalone CLI), varlık/JS bütçesi, SEO/indeksleme, lead formu güvenliği, opsiyonel MySQL ve release kapıları. Tanıtım/landing kurulumu, SEO/CWV düzeni, PHP form ucu ve yayına almada kullanılır. Oturumlu panel veya SCADA'da, yalnız tasarım talebinde, Rust masaüstünde kullanılmaz.",
+      "surum": "v202612052345",
+      "yol": "sp-mimari-web-site/SKILL.md",
+      "aciklamaKarakter": 394,
+      "govde": {
+        "satir": 81,
+        "karakter": 9743,
+        "tahminToken": 2436
+      },
+      "referanslar": [
+        {
+          "yol": "references/form-guvenlik.md",
+          "bayt": 5512
+        },
+        {
+          "yol": "references/kabul-kapilari.md",
+          "bayt": 5605
+        },
+        {
+          "yol": "references/seo.md",
+          "bayt": 4560
+        },
+        {
+          "yol": "references/varlik-ve-butce.md",
+          "bayt": 7458
+        },
+        {
+          "yol": "references/veri-tabani.md",
+          "bayt": 5139
+        }
+      ],
+      "tetikler": [],
+      "olumsuzTetikler": [],
+      "composes": [],
+      "elIle": false
+    },
+    {
+      "id": "sp-mimari-web-spa",
+      "ad": "sp-mimari-web-spa",
+      "aciklama": "Vite ile derlenen React SPA'nın (istemci yönlendirme) LiteSpeed üzerinde PHP REST API ve nohup Python arka plan veri servisiyle mimarisini kurar: kök yayını (çıktı depo kökünde; kök index.html ve public/ derleme çıktısı, kaynak spa/ altında, elle konan medya assets/ altında), GitHub kancasıyla git çekme dağıtımı, /api/* → api.php yönlendirmesi, PHP çalıştırma beyaz listesi, aynı origin oturum ve CSRF, sözleşme-önce API, veri servisinin dağıtımda yeniden başlatılması, süreklilik ve release kapıları. Şu durumlarda kullan: React SPA + PHP API kurulumu, SPA yönlendirme/derin bağlantı sorunu, API sözleşmesi, SPA yanında arka plan veri servisi. Kullanma: SSR panel, statik/SEO site, salt estetik dil; bu alanlarda yüklenmez.",
+      "surum": "v202612052345",
+      "yol": "sp-mimari-web-spa/SKILL.md",
+      "aciklamaKarakter": 726,
+      "govde": {
+        "satir": 150,
+        "karakter": 15264,
+        "tahminToken": 3816
+      },
+      "referanslar": [
+        {
+          "yol": "references/api-sozlesmesi.md",
+          "bayt": 3237
+        },
+        {
+          "yol": "references/guvenlik-oturum.md",
+          "bayt": 4688
+        },
+        {
+          "yol": "references/kabul-kapilari.md",
+          "bayt": 4328
+        },
+        {
+          "yol": "references/litespeed-yonlendirme.md",
+          "bayt": 3343
+        },
+        {
+          "yol": "references/python-daq.md",
+          "bayt": 3260
+        },
+        {
+          "yol": "references/sureklilik-dagitim.md",
+          "bayt": 3444
+        },
+        {
+          "yol": "references/vite-derleme.md",
+          "bayt": 4852
+        },
+        {
+          "yol": "references/webhook-dagitim.md",
+          "bayt": 6069
+        }
+      ],
+      "tetikler": [],
+      "olumsuzTetikler": [],
+      "composes": [],
+      "elIle": false
+    },
+    {
+      "id": "sp-mimari-web-uygulama",
+      "ad": "sp-mimari-web-uygulama",
+      "aciklama": "Oturumlu, rol tabanlı PHP panel uygulamalarının mimarisini kurar: istek yaşam döngüsü, katman sınırları, oturum/yetki/CSRF, SSR teslimi (Tailwind Standalone CLI, htmx), MySQL veri katmanı, servis ve dağıtım disiplini. Şu durumlarda kullan: yeni panel modülü, oturum ve yetki akışı, htmx kısmi etkileşim. Kullanma: statik tanıtım sitesi/SEO, yalnız estetik dil, yapısal UI tasarımı, Rust masaüstü, Vite+React SPA + PHP API (sp-mimari-web-spa).",
+      "surum": "v202612052345",
+      "yol": "sp-mimari-web-uygulama/SKILL.md",
+      "aciklamaKarakter": 442,
+      "govde": {
+        "satir": 130,
+        "karakter": 12865,
+        "tahminToken": 3217
+      },
+      "referanslar": [
+        {
+          "yol": "references/dagitim.md",
+          "bayt": 2042
+        },
+        {
+          "yol": "references/kabul-kapilari.md",
+          "bayt": 4468
+        },
+        {
+          "yol": "references/kimlik-guvenlik.md",
+          "bayt": 3934
+        },
+        {
+          "yol": "references/on-yuz-htmx.md",
+          "bayt": 4683
+        },
+        {
+          "yol": "references/php-panel.md",
+          "bayt": 4157
+        },
+        {
+          "yol": "references/servis-telemetri.md",
+          "bayt": 2753
+        },
+        {
+          "yol": "references/veri-tabani.md",
+          "bayt": 5645
+        }
+      ],
+      "tetikler": [],
+      "olumsuzTetikler": [],
+      "composes": [],
+      "elIle": false
+    },
+    {
+      "id": "sp-zen-dizayn",
+      "ad": "sp-zen-dizayn",
+      "aciklama": "Yalnız kullanıcı manuel tetiklediğinde yükle: Apple'ın klasik/ilk iPhone döneminin sakin, sade ve insani tasarım hissi istendiğinde; 'zen/minimal estetik', 'az çok', 'sade ama sıcak' tarifi veya mevcut arayüzün bu yöne çekilmesi istendiğinde. Kullanıcı istemeden, başka beceri veya varsayılan akışla asla yüklenmez. Kullanma: bileşen, ızgara, token, kod, erişilebilirlik veya performans uygulaması istendiğinde; bunlar platform becerilerinin alanıdır.",
+      "surum": "v202612030427",
+      "yol": "sp-zen-dizayn/SKILL.md",
+      "aciklamaKarakter": 451,
+      "govde": {
+        "satir": 73,
+        "karakter": 4595,
+        "tahminToken": 1149
+      },
+      "referanslar": [],
+      "tetikler": [],
+      "olumsuzTetikler": [],
+      "composes": [],
+      "elIle": false
+    }
+  ]
+}

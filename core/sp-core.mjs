@@ -3,8 +3,13 @@
 import { readFileSync, readdirSync, statSync, writeFileSync, existsSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 export const CEPHE_UST_SINIR = 64 * 1024
+export const ACIKLAMA_SERT_SINIR = 480
+export const ACIKLAMA_HEDEF_SINIR = 240
+export const GOVDE_SATIR_SINIR = 500
+export const GOVDE_TOKEN_UYARI = 5000
 
 function hata(kod, ileti) {
   const e = new Error(ileti)
@@ -69,7 +74,7 @@ function metaOku(kok) {
   try { return JSON.parse(readFileSync(yol, 'utf8')) } catch { return {} }
 }
 
-export function indeksiKur(kokDizin) {
+export function indeksiKur(kokDizin, secenek = {}) {
   const kok = kokDizin
   const meta = metaOku(kok)
   const kaynakOzetleri = {}
@@ -82,7 +87,17 @@ export function indeksiKur(kokDizin) {
     const skillYolu = join(kok, ad, 'SKILL.md')
     if (!existsSync(skillYolu)) continue
     const metin = readFileSync(skillYolu, 'utf8')
-    const cephe = onBilgiAyir(metin) ?? { name: ad, description: '', version: '' }
+    let cephe
+    try {
+      cephe = onBilgiAyir(metin)
+    } catch (e) {
+      if (secenek.hatalar) { secenek.hatalar.push({ id: ad, kod: 'cephe-hatasi', ileti: e.message }); continue }
+      throw e
+    }
+    if (!cephe) {
+      if (secenek.hatalar) { secenek.hatalar.push({ id: ad, kod: 'cephe-yok', ileti: 'frontmatter yok' }); continue }
+      cephe = { name: ad, description: '', version: '' }
+    }
     const govde = govdeAyir(metin)
     const govdeTemiz = govde.endsWith('\n') ? govde.slice(0, -1) : govde
     kaynakOzetleri[ad] = createHash('sha256').update(metin).digest('hex')
@@ -116,4 +131,103 @@ export function indeksiYaz(kokDizin, indeks = undefined) {
   const icerik = JSON.stringify(veri, null, 2) + '\n'
   writeFileSync(join(kokDizin, 'core', 'index.json'), icerik, 'utf8')
   return { yol: 'core/index.json', ozet: createHash('sha256').update(icerik).digest('hex') }
+}
+
+export function doctorCalistir(kok) {
+  const hatalar = []
+  const uyarilar = []
+  const toplama = { hatalar: [] }
+  const indeks = indeksiKur(kok, toplama)
+  for (const h of toplama.hatalar) hatalar.push({ kod: h.kod, skill: h.id, ileti: h.ileti })
+
+  const indeksYolu = join(kok, 'core', 'index.json')
+  if (!existsSync(indeksYolu)) {
+    hatalar.push({ kod: 'indeks-yok', ileti: 'core/index.json yok; build kos' })
+  } else {
+    try {
+      const kayit = JSON.parse(readFileSync(indeksYolu, 'utf8'))
+      if (JSON.stringify(kayit.kaynakOzetleri) !== JSON.stringify(indeks.kaynakOzetleri)) {
+        hatalar.push({ kod: 'indeks-bayat', ileti: 'skill degismis, build yenile' })
+      }
+    } catch {
+      hatalar.push({ kod: 'indeks-bayat', ileti: 'index.json okunamiyor' })
+    }
+  }
+
+  const katalog = new Map()
+  const readmeYolu = join(kok, 'README.md')
+  if (existsSync(readmeYolu)) {
+    const mtxt = readFileSync(readmeYolu, 'utf8')
+    for (const m of mtxt.matchAll(/\[`([^`]+)`\]\(([^)]+)\)\s*\|\s*(v\d{12})/g)) katalog.set(m[1], m[3])
+  } else {
+    hatalar.push({ kod: 'katalog-yok', ileti: 'README.md bulunamadi' })
+  }
+
+  let toplam = 0
+  const gorulen = new Set()
+  for (const s of indeks.skilller) {
+    gorulen.add(s.id)
+    toplam += tokenEst(s.aciklama)
+    if (s.aciklamaKarakter > ACIKLAMA_SERT_SINIR) {
+      hatalar.push({ kod: 'aciklama-uzun', skill: s.id, ileti: `${s.aciklamaKarakter} karakter > ${ACIKLAMA_SERT_SINIR}` })
+    } else if (s.aciklamaKarakter > ACIKLAMA_HEDEF_SINIR) {
+      uyarilar.push({ kod: 'aciklama-hedef', skill: s.id, ileti: `${s.aciklamaKarakter} karakter > ${ACIKLAMA_HEDEF_SINIR} hedefi` })
+    }
+    if (!/^v\d{12}$/.test(s.surum || '')) {
+      hatalar.push({ kod: 'damga-bicimi', skill: s.id, ileti: `surum bicimi bozuk: ${s.surum}` })
+    } else if (katalog.get(s.id) !== s.surum) {
+      hatalar.push({ kod: 'damga-uyumsuz', skill: s.id, ileti: `katalog: ${katalog.get(s.id) ?? 'yok'} != cephe: ${s.surum}` })
+    }
+    if (s.govde.satir > GOVDE_SATIR_SINIR) {
+      hatalar.push({ kod: 'govde-satir', skill: s.id, ileti: `${s.govde.satir} satir > ${GOVDE_SATIR_SINIR}` })
+    }
+    if (s.govde.tahminToken > GOVDE_TOKEN_UYARI) {
+      uyarilar.push({ kod: 'govde-token', skill: s.id, ileti: `${s.govde.tahminToken} tahmin token > ${GOVDE_TOKEN_UYARI}` })
+    }
+    const ham = readFileSync(join(kok, s.id, 'SKILL.md'), 'utf8')
+    if (ham.includes('\r\n')) uyarilar.push({ kod: 'crlf-uyari', skill: s.id, ileti: 'CRLF satir sonu var' })
+    for (const lm of govdeAyir(ham).matchAll(/\]\(([^)\s]+)\)/g)) {
+      const hedef = lm[1]
+      if (/^(https?:|mailto:|#)/.test(hedef)) continue
+      const temiz = hedef.split('#')[0]
+      if (!temiz.endsWith('.md')) continue
+      if (!existsSync(join(kok, s.id, temiz))) {
+        hatalar.push({ kod: 'referans-yok', skill: s.id, ileti: `baglanti yok: ${temiz}` })
+      }
+    }
+  }
+  for (const id of katalog.keys()) {
+    if (!gorulen.has(id) && !toplama.hatalar.some((h) => h.id === id)) {
+      hatalar.push({ kod: 'damga-uyumsuz', skill: id, ileti: 'katalogda var, skill dizini yok' })
+    }
+  }
+  return { hatalar, uyarilar, baslangicTokenToplam: toplam }
+}
+
+function bayrakOku(argv, ad, varsayilan) {
+  const i = argv.indexOf(ad)
+  return i >= 0 && argv[i + 1] ? argv[i + 1] : varsayilan
+}
+
+function anaCalistir(argv) {
+  const komut = argv[0]
+  const kok = bayrakOku(argv, '--root', '.')
+  if (komut === 'build') {
+    const r = indeksiYaz(kok)
+    console.log(`${r.yol} ozet=${r.ozet}`)
+    return 0
+  }
+  if (komut === 'doctor') {
+    const r = doctorCalistir(kok)
+    for (const h of r.hatalar) console.log(`HATA ${h.kod} ${h.skill ?? ''}: ${h.ileti}`)
+    for (const u of r.uyarilar) console.log(`UYARI ${u.kod} ${u.skill ?? ''}: ${u.ileti}`)
+    console.log(`OZET baslangic-token-toplam=${r.baslangicTokenToplam} hata=${r.hatalar.length} uyari=${r.uyarilar.length}`)
+    return r.hatalar.length ? 1 : 0
+  }
+  console.error('kullanim: build|doctor [--root <dir>]')
+  return 2
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  process.exitCode = anaCalistir(process.argv.slice(2))
 }

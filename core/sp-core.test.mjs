@@ -1,6 +1,27 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst } from './sp-core.mjs'
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir } from './sp-core.mjs'
+
+function geciciKok(skilller) {
+  const kok = mkdtempSync(join(tmpdir(), 'spcore-'))
+  mkdirSync(join(kok, 'core'), { recursive: true })
+  const satirlar = []
+  for (const s of skilller) {
+    mkdirSync(join(kok, s.id), { recursive: true })
+    writeFileSync(join(kok, s.id, 'SKILL.md'), s.icerik, 'utf8')
+    satirlar.push(`| [\`${s.id}\`](${s.id}/SKILL.md) | ${s.surum} | kapsam |`)
+  }
+  writeFileSync(join(kok, 'README.md'), '# Katalog\n\n' + satirlar.join('\n') + '\n', 'utf8')
+  return kok
+}
+
+function skillIcerik(id, aciklama, extraGovde = '') {
+  return `---\nname: ${id}\ndescription: "${aciklama}"\nversion: "v202612150000"\n---\n# ${id}\n${extraGovde}`
+}
 
 test('onBilgiAyir tirnakli ve katlanmis aciklamayi okur', () => {
   const r = onBilgiAyir('---\nname: x\ndescription: "uzun bir\n  aciklama"\nversion: "v202612150000"\n---\nGovde')
@@ -55,4 +76,74 @@ test('indeksiYaz dosyayi yazar ve ozet doner', () => {
   const r = indeksiYaz('.')
   assert.equal(r.yol, 'core/index.json')
   assert.match(r.ozet, /^[0-9a-f]{64}$/)
+})
+
+test('doctor 481 karakter aciklamayi hata sayar', () => {
+  const kok = geciciKok([{ id: 'sp-test', surum: 'v202612150000', icerik: skillIcerik('sp-test', 'a'.repeat(481)) }])
+  indeksiYaz(kok)
+  const r = doctorCalistir(kok)
+  assert.ok(r.hatalar.some((h) => h.kod === 'aciklama-uzun' && h.skill === 'sp-test'))
+})
+
+test('doctor anchor cepheyi cokmeden hata sayar', () => {
+  const kok = geciciKok([{ id: 'sp-test', surum: 'v202612150000', icerik: '---\nname: &a sp-test\ndescription: *a\nversion: "v202612150000"\n---\nG' }])
+  const r = doctorCalistir(kok)
+  assert.ok(r.hatalar.some((h) => h.kod === 'cephe-hatasi'))
+})
+
+test('doctor cephe yoklugunu hata sayar', () => {
+  const kok = geciciKok([{ id: 'sp-test', surum: 'v202612150000', icerik: '# Cephe yok\nGovde' }])
+  const r = doctorCalistir(kok)
+  assert.ok(r.hatalar.some((h) => h.kod === 'cephe-yok'))
+})
+
+test('doctor bayat indeksi yakalar', () => {
+  const kok = geciciKok([{ id: 'sp-test', surum: 'v202612150000', icerik: skillIcerik('sp-test', 'kisa aciklama') }])
+  indeksiYaz(kok)
+  writeFileSync(join(kok, 'sp-test', 'SKILL.md'), skillIcerik('sp-test', 'degisti ama build yok'), 'utf8')
+  const r = doctorCalistir(kok)
+  assert.ok(r.hatalar.some((h) => h.kod === 'indeks-bayat'))
+})
+
+test('doctor damga uyumsuzlugunu yakalar', () => {
+  const kok = geciciKok([{ id: 'sp-test', surum: 'v202601010101', icerik: skillIcerik('sp-test', 'kisa aciklama') }])
+  indeksiYaz(kok)
+  const r = doctorCalistir(kok)
+  assert.ok(r.hatalar.some((h) => h.kod === 'damga-uyumsuz'))
+})
+
+test('doctor olmayan referans baglantisini yakalar', () => {
+  const kok = geciciKok([{ id: 'sp-test', surum: 'v202612150000', icerik: skillIcerik('sp-test', 'kisa aciklama', '\n[Bak](references/yok.md)\n') }])
+  indeksiYaz(kok)
+  const r = doctorCalistir(kok)
+  assert.ok(r.hatalar.some((h) => h.kod === 'referans-yok'))
+})
+
+test('doctor gecerli fiksturde yesil baslangic toplamini raporlar', () => {
+  const aciklama = 'kisa ve gecerli bir aciklama'
+  const kok = geciciKok([{ id: 'sp-test', surum: 'v202612150000', icerik: skillIcerik('sp-test', aciklama) }])
+  indeksiYaz(kok)
+  const r = doctorCalistir(kok)
+  assert.deepEqual(r.hatalar, [])
+  assert.equal(r.baslangicTokenToplam, tokenEst(aciklama))
+})
+
+test('doctor CLI yesilde 0 kirmizida 1 ile cikar', () => {
+  const iyi = geciciKok([{ id: 'sp-test', surum: 'v202612150000', icerik: skillIcerik('sp-test', 'kisa aciklama') }])
+  indeksiYaz(iyi)
+  const a = spawnSync(process.execPath, ['core/sp-core.mjs', 'doctor', '--root', iyi], { encoding: 'utf8' })
+  assert.equal(a.status, 0, a.stdout + a.stderr)
+  const kotu = geciciKok([{ id: 'sp-test', surum: 'v202612150000', icerik: skillIcerik('sp-test', 'a'.repeat(481)) }])
+  indeksiYaz(kotu)
+  const b = spawnSync(process.execPath, ['core/sp-core.mjs', 'doctor', '--root', kotu], { encoding: 'utf8' })
+  assert.equal(b.status, 1)
+  assert.match(b.stdout, /aciklama-uzun/)
+})
+
+test('build CLI indeksi yazar', () => {
+  const kok = geciciKok([{ id: 'sp-test', surum: 'v202612150000', icerik: skillIcerik('sp-test', 'kisa aciklama') }])
+  const a = spawnSync(process.execPath, ['core/sp-core.mjs', 'build', '--root', kok], { encoding: 'utf8' })
+  assert.equal(a.status, 0, a.stdout + a.stderr)
+  const veri = JSON.parse(readFileSync(join(kok, 'core', 'index.json'), 'utf8'))
+  assert.equal(veri.skilller.length, 1)
 })
