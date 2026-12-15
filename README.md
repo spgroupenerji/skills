@@ -8,6 +8,7 @@ SP GROUP projelerinde kullanılan ajan yeteneklerinin (skill) tek deposu. Her ye
 - `description` tetikleyicileriyle otomatik yüklenen, platformdan bağımsız yetenek tanımları
 - Tek katalog tablosu ve yeni yetenek ekleme kuralları ile ölçeklenen depo düzeni
 - Sabit beceri/kaynak sayısı varsayımı yoktur; katalog ve kurulum depodaki dizinlerden çalışma anında keşfedilir
+- `core/` çekirdeği: üretilen dizin, çevrimdışı çözümleyici, `doctor` kapıları, bench ölçümü ve harness kurulumu (bkz. Core bölümü)
 - Tek kaynak depo; geliştirmede junction, junction desteklenmiyorsa kopyalama ile kurulum
 - Türkçe imla ve ASCII uyumlu Türkçe kod isimlendirmesi standardı
 - Git üzerinde LF satır sonu politikası (`.gitattributes`); Windows'ta CRLF karışması önlenir
@@ -32,36 +33,44 @@ Yeni yetenek eklendiğinde bu tabloya satır eklenir; sabit bir beceri sayısı 
 
 ## Kurulum
 
-Yetenekler derleme gerektirmez. Depo tek doğruluk kaynağıdır: geliştirme sırasında yetenek dizinleri DSH yetenek klasörüne junction ile bağlanır; junction desteklenmiyorsa kopyalama kullanılır. DSH, proje kökündeki `SKILL.md` dosyalarını yerinde keşfetmez; kurulum zorunludur ve keşif tek seviyelidir.
+Yetenekler derleme gerektirmez (Node ≥22 yeter). Depo tek doğruluk kaynağıdır. Kurulum `core` çekirdeğiyle tek komutta yapılır; varsayılan mod junction'dır, `--mode copy` kopyalar. Kurulum yabancı dizini ezmez, atlananları raporlar. DSH, proje kökündeki `SKILL.md` dosyalarını yerinde keşfetmez; kurulum zorunludur ve keşif tek seviyelidir.
 
 ```powershell
-# Depo kökünde: tüm sp-* yeteneklerini DSH'ye junction ile bağla
-Get-ChildItem -Directory |
-  Where-Object { Test-Path (Join-Path $_.FullName 'SKILL.md') } |
-  ForEach-Object {
-    $hedef = Join-Path "$HOME/.dsh/skills" $_.Name
-    if (Test-Path $hedef) { Remove-Item -LiteralPath $hedef -Recurse -Force }
-    New-Item -ItemType Junction -Path $hedef -Target $_.FullName | Out-Null
-  }
+# Depo kökünde:
+node core/sp-core.mjs install --harness dsh             # DeepSeek Harness (yalnız CLI yolu)
+node core/sp-core.mjs install --harness claude --hook   # Claude Code + UserPromptSubmit hook'u
+node core/sp-core.mjs install --harness opencode --hook # OpenCode + plugin
+node core/sp-core.mjs install --harness codex           # Codex (hook biçimi doğrulanmalı)
 ```
 
-Junction desteklenmiyorsa kopyalama:
-
-```powershell
-Get-ChildItem -Directory |
-  Where-Object { Test-Path (Join-Path $_.FullName 'SKILL.md') } |
-  ForEach-Object { Copy-Item -Recurse -Force $_.FullName "$HOME/.dsh/skills/" }
-```
+Elle junction yedek yoldur: yetenek dizinlerini hedef klasöre `New-Item -ItemType Junction` ile bağlamak yeterlidir.
 
 | Platform | Hedef dizin |
 | --- | --- |
 | DeepSeek Harness (DSH) | `%USERPROFILE%\.dsh\skills\<yetenek-adı>\` |
 | Claude Code | `~/.claude/skills/<yetenek-adı>/` |
-| Cursor / Windsurf / Codex CLI / MCP host | İlgili platformun yetenek veya kural dizini (sürüme göre doğrulanmalı) |
+| OpenCode | `~/.config/opencode/skills/<yetenek-adı>/` (+ `--hook` ile plugin: `~/.config/opencode/plugins/`) |
+| Codex | `~/.codex/skills/<yetenek-adı>/` (doğrulanmalı) |
+| Cursor / Windsurf / MCP host | İlgili platformun yetenek veya kural dizini (sürüme göre doğrulanmalı) |
 
 ## Kullanım
 
-Yetenekler `description` alanındaki tetikleyicilere göre otomatik yüklenir; manuel tetik şartı taşıyan beceriler yalnız kullanıcı çağırdığında yüklenir. Örnek:
+Yetenekler `description` alanındaki tetikleyicilere göre otomatik yüklenir; manuel tetik şartı taşıyan beceriler yalnız kullanıcı çağırdığında yüklenir. Hook'lu ortamda (OpenCode plugin, Claude Code hook) çekirdek her turda pointer-only öneri bloğu enjekte eder. Hook'suz ortamda ajan isterse CLI ile sorar:
+
+```powershell
+node core/sp-core.mjs resolve --text "<kullanıcı mesajı>"
+node core/sp-core.mjs resolve --text "<mesaj>" --explain sp-mimari-web-spa
+```
+
+DSH için ajan yönergesine (AGENTS.md) şu 3 satır eklenir:
+
+```markdown
+Skill seçimi gerekiyorsa önce çalıştır: node "<skills-dizini>/core/sp-core.mjs" resolve --text "<kullanıcı mesajı>"
+Çıktıdaki önerileri description eşleşmesiyle birlikte değerlendir; boş çıktı skill'siz devam demektir.
+Kullanıcı skill adını açıkça yazarsa öneri aralığına bakmadan o skill'i yükle.
+```
+
+Örnek birlikte yüklemeler:
 
 - `sp-mimari-web-uygulama` + `sp-dizayn-web-uygulama`: yeni panel modülü, oturum/yetki akışı veya panel ekranı tasarımında birlikte yüklenir; mimari ve yapısal tasarımı ayırır.
 - `sp-mimari-web-site` + `sp-dizayn-web-site`: tanıtım/landing sitesi işlerinde mimari ile tasarım/üretim hattını ayırır; panel kapsam dışıdır.
@@ -98,9 +107,34 @@ DSH yalnız `name` ve `description` alanlarını okur; `description` katalogda 5
 | --- | --- |
 | `<yetenek-adı>/SKILL.md` | Yetenek tanımı (frontmatter ve constitutional kurallar) |
 | `<yetenek-adı>/references/` | İsteğe bağlı ayrıntı dosyaları; gövde tetiklendiğinde okunur |
+| `core/` | sp-core çekirdeği: dizin üretimi, çözümleyici, doctor, bench, hook/install; `core/index.json` üretilmiş dizindir |
 | `README.md` | Katalog, kurulum ve yeni yetenek kuralları |
 | `.gitattributes` | LF satır sonu politikası |
 | `.gitignore` | Ortam, bağımlılık ve yerel ajan artefaktları |
+
+## Core (sp-core)
+
+`core/sp-core.mjs` tek dosyalık, sıfır bağımlılıklı çekirdektir (Node ≥22 ESM): `sp-*/SKILL.md` frontmatter'ları ve `core/meta.json` tetik metadata'sından `core/index.json` dizinini üretir, çevrimdışı çözer, doğrular ve ölçer.
+
+| Komut | İş |
+| --- | --- |
+| `build` | `core/index.json` dizinini üretir (deterministik) |
+| `resolve --text "..."` | Mesajdan en çok 5 skill önerir; `--json`, `--explain <id>`, `--max`, `--level` destekler |
+| `doctor` | Açıklama/damga/katalog/referans/tazelik kapıları; başlangıç token toplamını raporlar |
+| `bench [--gate]` | `core/bench/cases.json` üzerinde resolver–baz çizgisi ölçümü ve kapı hükmü |
+| `hook --harness <ad>` | stdin JSON → pointer blok; her hatada fail-open (boş çıktı, çıkış 0) |
+| `install --harness <ad>` | Skill'leri + core'u hedef harness'a kurar; `--hook` ile hook/plugin ekler |
+
+Seviyeler: `0` yalnız CLI/dizin (hook yok), `1` pointer-only öneri bloğu (varsayılan), `2` composes bağımlılık genişletmesiyle. Tetik/olumsuz tetik/composes tanımları frontmatter'da değil `core/meta.json`'dadır (DSH yalnız name+description okur).
+
+| Harness | Yol | Doğrulama durumu |
+| --- | --- | --- |
+| OpenCode | Plugin (V2 context hook) + doğal description listesi | Plugin API Context7 ile doğrulandı (2026-12-15); kurulu sürüm yoklaması fail-open |
+| Claude Code | `UserPromptSubmit` hook, JSON `additionalContext` zarfı | Biçim Context7 (Claude Code tipleri) ile doğrulandı (2026-12-15) |
+| Codex | CLI + hook komutu basılır | Hook biçimi ve `~/.codex/skills` yolu doğrulanmalı |
+| DSH ve diğerleri | CLI + ajan yönergesi snippet'i | DSH davranışı bu README'deki mevcut kurala göre; resmî dokümandan doğrulanmalı |
+
+Ölçüm özeti (tahmini token, karakter/4): başlangıç açıklama toplamı 1.043 → 477. Bench: dev %100 doğru/%16 yanlış, heldout %63/%14 (baz çizgisi %100/%73); hüküm seviye 1. Ayrıntı ve yöntem: [core/bench/README.md](core/bench/README.md). Tasarım: [docs/superpowers/specs/2026-12-15-sp-core-mini-core-design.md](docs/superpowers/specs/2026-12-15-sp-core-mini-core-design.md).
 
 ## Güvenlik
 
@@ -116,18 +150,13 @@ Depo kökünde aşağıdaki komutlar çalıştırılır:
 ```powershell
 git status --short
 git diff --check
+node core/sp-core.mjs build
+node core/sp-core.mjs doctor
+node --test core/sp-core.test.mjs
+node core/sp-core.mjs bench --gate
 ```
 
-Ayrıca her yetenek dizininde `SKILL.md` bulunmalı; dosya `---` ile başlayan geçerli frontmatter içermeli ve LF satır sonu kullanmalıdır. Sürüm damgası `vYYYYMMDDHHMM` biçiminde olmalı; frontmatter, katalog ve release tag'de aynı değeri taşımalıdır. Mevcut yetenek dosyalarını denetlemek için:
-
-```powershell
-Get-ChildItem -Directory | ForEach-Object {
-  $skill = Join-Path $_.FullName 'SKILL.md'
-  if ((Test-Path $skill) -and ((Get-Content $skill -TotalCount 1) -ne '---')) {
-    throw "Frontmatter eksik: $($_.Name)"
-  }
-}
-```
+`doctor` denetimlerin tamamını tek komutta yapar: her yetenek dizininde `SKILL.md` ve geçerli frontmatter varlığı, açıklama uzunluğu (sert sınır 480, hedef 240 karakter), sürüm damgası biçimi ve katalog eşitliği, üretilmiş dizin tazeliği, gövde satır sınırı ve referans bağlantılarının varlığı. Sürüm damgası `vYYYYMMDDHHMM` biçiminde olmalı; frontmatter, katalog ve release tag'de aynı değeri taşımalıdır.
 
 ## Sürümleme ve Bakım
 
