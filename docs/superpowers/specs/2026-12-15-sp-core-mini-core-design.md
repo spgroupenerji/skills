@@ -97,6 +97,19 @@ Alt komutlar:
 - `bench` — `core/bench/cases.json` üzerinde ölçüm: doğru skill@5 oranı, gereksiz tetikleme oranı,
   başlangıç token öncesi/sonrası. Ayrıca açıklamadan kelime eşleştiren basit bir doğal baz çizgisini
   aynı vakalarda koşup resolver ile karşılaştırır.
+  - **Vaka şeması:** `{id, text, expect[], kind}`; `expect` birincil skill id'leridir (boş olabilir =
+    hiçbiri beklenmez), `kind ∈ positive|negative|boundary`.
+  - **Köken ve döngü koruması (builder çağrısı):** gerçek ileti korpusu yok; vakalar builder tarafından
+    README'deki kullanım niyetinden yazılır ancak ikiye ayrılır — *dev* kümesi ayarda kullanılır,
+    *heldout* kümesi resolver ilk koşusundan önce dondurulur ve yalnız kapıda koşulur.
+  - **Baz çizgisi algoritması:** katlanmış token örtüşmesi; puan = 3×(ad/id örtüşmesi) + 1×(açıklama
+    örtüşmesi); en çok 5 öneri, puan > 0 kapısı. Resolver ile aynı vakalar.
+  - **Sayım:** hit = `expect`'teki skill birincil top-5 içindeyse; `composes` pointer'ları ne hit ne
+    yanlış tetik sayılır; `expect` dışı birincil öneri yanlış tetiktir. Boş `expect`'te her birincil
+    öneri yanlış tetiktir.
+  - **Kapı kuralı (bağlayıcı, builder çağrısı):** resolver doğru@5'te baz çizgisinin ≥10 puan altında
+    **veya** yanlış tetikte ≥10 puan üstündeyse seviye 0'a düşer. Her iki metrikte de fark <10 puan ise
+    resolver kalır; ancak yanlış tetik oranı >%35 ise yine seviye 0 (gürültü tavanı).
 - `hook` — paylaşılan adaptör çekirdeği: stdin'den esnek alan seçimiyle (prompt/text/message,
   session/session_id, cwd) iletiyi alır, `resolve` sonucunu pointer-only bloğa çevirir. Her türlü
   hatada boş çıktı + çıkış 0 (fail-open). Harness zarfı `--harness` ile değişir (§5.5).
@@ -178,17 +191,22 @@ yeniden yazılır). Hook çıktısı yalnız id/yol/gerekçe taşır — skill g
 2. Her gövde ≤500 satır; referans başvuruları tek seviye ve var olan dosyalara işaret eder.
 3. `build` deterministik: iki çalıştırmada `index.json` bayt bayta aynı.
 4. `doctor` depo üzerinde yeşil; bozuk fikstürde kırmızı (kendi testleriyle kanıtlanır).
-5. `bench`: `cases.json` en az skill başına 3 olumlu + olumsuz (sohbet/diğer alan/sınır) vakalar;
-   doğru@5 ve yanlış tetik oranları native baz çizgisiyle birlikte raporlanır; kapı kararı (§7) yazılır.
+5. `bench`: `cases.json` en az skill başına 3 olumlu + olumsuz (sohbet/diğer alan/sınır) vakalar,
+   dev ve donmuş heldout kümeleriyle; doğru@5 ve yanlış tetik oranları baz çizgisiyle birlikte
+   raporlanır; §5.1 kapı kuralı uygulanır ve karar (§7) yazılır.
 6. Hook fail-open: bozuk stdin, eksik dizin, kararlı hata → boş çıktı, çıkış 0.
 7. `resolve` açık isimlendirmede bypass, zayıf eşleşmede boş, olumsuz tetikte veto uygular (testli).
 
 ## 7. Uygulama dilimleri ve bench kapısı
 
 1. **Dilim 1 — iskelet:** `sp-core.mjs` (build+doctor) + testler; skill'lere dokunulmaz.
-2. **Dilim 2 — metadata + resolve + bench:** `meta.json`, puanlama, vakalar. **Kapı:** resolver
-   yanlış-tetik oranında baz çizgisinden açıkça kötü veya doğru@5'te gerideyse resolver varsayılanı
-   kapatılır (seviye 0), bu karar ve sayılar `core/bench/README.md`'ye yazılır; dilim 3 yine de yapılır.
+2. **Dilim 2 — metadata + resolve + bench:** `meta.json`, puanlama, vakalar (dev + donmuş heldout).
+   Bu dilimdeki kapı hükmü **geçicidir** (açıklamalar henüz eski uzun biçimindedir). Karar ve sayılar
+   `core/bench/README.md`'ye yazılır; dilim 3 yine de yapılır.
+   **Dilim 2→3 geçişi — bağlayıcı re-bench (builder çağrısı):** açıklamalar değiştiği için kapı §5.1
+   kuralıyla yeniden koşulur; bu hüküm bağlayıcıdır. Geç flip olursa tek bir dev-kümesi ayarı yapılır,
+   heldout'a dokunulmaz; yine tutmazsa entegrasyon (dilim 4) seviye 0 varsayılanıyla ship edilir —
+   resolver kodda kalır ama hook kurulmaz.
 3. **Dilim 3 — açıklamalar/gövdeler:** §5.4 sıkılaştırma, damga + katalog eşitleme.
 4. **Dilim 4 — entegrasyon:** `hook` + `install`, OpenCode plugin, Claude/Codex zarfları
    (dokümantasyon doğrulamasıyla), README bölümleri.
