@@ -1,9 +1,9 @@
 // sp-core cekirdegi: frontmatter parser, dizin uretimi. Gorevler ilerledikce
 // resolve/doctor/bench/hook/install alt komutlari bu dosyaya eklenir.
-import { readFileSync, readdirSync, statSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync, writeFileSync, existsSync, mkdirSync, cpSync, symlinkSync, lstatSync, readlinkSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { createHash } from 'node:crypto'
-import { join } from 'node:path'
+import { join, resolve, isAbsolute } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 export const CEPHE_UST_SINIR = 64 * 1024
@@ -355,6 +355,133 @@ export function gorulduYaz(oturumId, idler, evDizini = undefined) {
   } catch { /* fail-open: durum yazilamazsa sessizce tekillestirmesiz devam */ }
 }
 
+export const HARNESS_HEDEFLERI = {
+  // codex yolu dogrulanmali; digerleri README/hedef tablosundan
+  opencode: () => join(homedir(), '.config', 'opencode', 'skills'),
+  claude: () => join(homedir(), '.claude', 'skills'),
+  codex: () => join(homedir(), '.codex', 'skills'),
+  dsh: () => join(homedir(), '.dsh', 'skills'),
+}
+
+function varMi(yol) {
+  try { lstatSync(yol); return true } catch { return false }
+}
+
+function claudeHookKur({ ayarYolu, komut }) {
+  const yol = ayarYolu ?? join(homedir(), '.claude', 'settings.json')
+  let ayar = {}
+  if (existsSync(yol)) {
+    try { ayar = JSON.parse(readFileSync(yol, 'utf8')) } catch {
+      return `ayar dosyasi ayristirilamadi, dokunulmadi: ${yol}`
+    }
+  }
+  ayar.hooks ??= {}
+  const liste = ayar.hooks.UserPromptSubmit ?? []
+  if (liste.some((g) => {
+    const s = JSON.stringify(g)
+    return s.includes('sp-core.mjs') && s.includes('hook --harness claude')
+  })) return 'claude hook zaten kurulu'
+  if (existsSync(yol)) writeFileSync(`${yol}.sp-core.bak`, readFileSync(yol), 'utf8')
+  liste.push({ hooks: [{ type: 'command', command: komut }] })
+  ayar.hooks.UserPromptSubmit = liste
+  mkdirSync(join(yol, '..'), { recursive: true })
+  writeFileSync(yol, JSON.stringify(ayar, null, 2) + '\n', 'utf8')
+  return `claude hook eklendi: ${yol} (yedek: ${yol}.sp-core.bak)`
+}
+
+export function kurCalistir(secenek = {}) {
+  const harness = secenek.harness ?? 'opencode'
+  const kok = secenek.kok ?? '.'
+  const hedef = resolve(secenek.hedef ?? HARNESS_HEDEFLERI[harness]?.() ?? '')
+  const mod = secenek.mod ?? 'junction'
+  const seviye = secenek.seviye ?? 1
+  const sonuc = { hedef, harness, mod, kurulan: [], atlanan: [], hookNotu: 'hook istenmedi' }
+  if (!HARNESS_HEDEFLERI[harness]) {
+    sonuc.hata = `bilinmeyen harness: ${harness}`
+    return sonuc
+  }
+  const kaynakKok = resolve(kok)
+  mkdirSync(hedef, { recursive: true })
+  const indeks = indeksiKur(kok)
+  const birimler = indeks.skilller.map((s) => ({
+    id: s.id, kaynak: join(kaynakKok, s.id), dest: join(hedef, s.id), ozetId: s.id,
+  }))
+  birimler.push({ id: 'core', kaynak: join(kaynakKok, 'core'), dest: join(hedef, 'core'), ozetId: null })
+
+  for (const b of birimler) {
+    const isaretYolu = join(b.dest, '.sp-core-kurulum-isareti')
+    if (varMi(b.dest)) {
+      const st = lstatSync(b.dest)
+      if (st.isSymbolicLink()) {
+        let bagHedef = ''
+        try {
+          const okunan = readlinkSync(b.dest)
+          bagHedef = isAbsolute(okunan) ? okunan : resolve(hedef, okunan)
+        } catch { /* baglanti okunamazsa yabanci say */ }
+        sonuc.atlanan.push({
+          id: b.id,
+          neden: bagHedef === b.kaynak ? 'junction zaten kurulu' : 'yabanci junction ezilmedi',
+        })
+        continue
+      }
+      if (!existsSync(isaretYolu)) {
+        sonuc.atlanan.push({ id: b.id, neden: 'yabanci dizin ezilmedi' })
+        continue
+      }
+      if (mod === 'copy' && b.ozetId) {
+        try {
+          const destOz = createHash('sha256').update(readFileSync(join(b.dest, 'SKILL.md'))).digest('hex')
+          if (destOz === indeks.kaynakOzetleri[b.ozetId]) {
+            sonuc.atlanan.push({ id: b.id, neden: 'ayni' })
+            continue
+          }
+        } catch { /* degismisse refresh asagida */ }
+      }
+      if (mod === 'copy' && b.id === 'core') {
+        sonuc.atlanan.push({ id: b.id, neden: 'ayni (core)' })
+        continue
+      }
+    }
+    let kuruldu = false
+    if (mod === 'junction' && !varMi(b.dest)) {
+      try {
+        symlinkSync(b.kaynak, b.dest, process.platform === 'win32' ? 'junction' : 'dir')
+        kuruldu = true
+      } catch { /* kopyaya dus */ }
+    }
+    if (!kuruldu) {
+      cpSync(b.kaynak, b.dest, {
+        recursive: true,
+        filter: (k) => !k.replaceAll('\\', '/').endsWith('/sp-core.test.mjs'),
+      })
+      if (mod === 'copy') writeFileSync(isaretYolu, kaynakKok, 'utf8')
+    }
+    sonuc.kurulan.push(b.id)
+  }
+
+  if (secenek.hookMu) {
+    const coreDest = join(hedef, 'core')
+    if (seviye === 0) {
+      sonuc.hookNotu = 'seviye 0: hook kurulmadi'
+    } else if (harness === 'claude') {
+      const komut = `node "${join(coreDest, 'sp-core.mjs')}" hook --harness claude --level ${seviye} --root "${hedef}"`
+      sonuc.hookNotu = claudeHookKur({ ayarYolu: secenek.ayarYolu, komut })
+    } else if (harness === 'opencode') {
+      const pluginHedef = secenek.pluginHedef ?? join(homedir(), '.config', 'opencode', 'plugins')
+      mkdirSync(pluginHedef, { recursive: true })
+      cpSync(join(kaynakKok, 'core', 'sp-core.mjs'), join(pluginHedef, 'sp-core.mjs'))
+      cpSync(join(kaynakKok, 'core', 'index.json'), join(pluginHedef, 'index.json'))
+      cpSync(join(kaynakKok, 'core', 'opencode', 'sp-core.plugin.mjs'), join(pluginHedef, 'sp-core.plugin.mjs'))
+      sonuc.hookNotu = `plugin kuruldu: ${pluginHedef} (seviye ${seviye})`
+    } else if (harness === 'codex') {
+      sonuc.hookNotu = `codex hook bicimi dogrulanmali; komut: node "${join(coreDest, 'sp-core.mjs')}" hook --harness codex --level ${seviye} --root "${hedef}"`
+    } else if (harness === 'dsh') {
+      sonuc.hookNotu = 'DSH hook desteklemiyor; core CLI kullanilir (README snippet)'
+    }
+  }
+  return sonuc
+}
+
 export function doctorCalistir(kok) {
   const hatalar = []
   const uyarilar = []
@@ -565,6 +692,27 @@ function anaCalistir(argv) {
     console.log(`KAPI seviye=${hukum.seviye} neden=${hukum.neden}`)
     return argv.includes('--gate') && hukum.seviye === 0 ? 1 : 0
   }
+  if (komut === 'install') {
+    const harness = bayrakOku(argv, '--harness', null)
+    if (!harness || !HARNESS_HEDEFLERI[harness]) {
+      console.error('kullanim: install --harness opencode|claude|codex|dsh [--dest <dir>] [--mode junction|copy] [--hook] [--level 0|1|2]')
+      return 2
+    }
+    const seviyeHam = bayrakOku(argv, '--level', '1')
+    const sonuc = kurCalistir({
+      harness,
+      kok,
+      hedef: bayrakOku(argv, '--dest', undefined),
+      mod: bayrakOku(argv, '--mode', 'junction'),
+      hookMu: argv.includes('--hook'),
+      seviye: /^\d+$/.test(String(seviyeHam)) ? Number(seviyeHam) : 1,
+    })
+    console.log(`hedef=${sonuc.hedef} harness=${harness} mod=${sonuc.mod}`)
+    console.log(`kurulan=${sonuc.kurulan.length} atlanan=${sonuc.atlanan.length}`)
+    for (const a of sonuc.atlanan) console.log(`ATLANDI ${a.id}: ${a.neden}`)
+    console.log(`hook: ${sonuc.hookNotu}`)
+    return 0
+  }
   if (komut === 'doctor') {
     const r = doctorCalistir(kok)
     for (const h of r.hatalar) console.log(`HATA ${h.kod} ${h.skill ?? ''}: ${h.ileti}`)
@@ -572,7 +720,7 @@ function anaCalistir(argv) {
     console.log(`OZET baslangic-token-toplam=${r.baslangicTokenToplam} hata=${r.hatalar.length} uyari=${r.uyarilar.length}`)
     return r.hatalar.length ? 1 : 0
   }
-  console.error('kullanim: build|doctor|resolve|bench|hook [--root <dir>]')
+  console.error('kullanim: build|doctor|resolve|bench|hook|install [--root <dir>]')
   return 2
 }
 

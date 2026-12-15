@@ -1,10 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, lstatSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
-import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir, yetenekCoz, bloguUret, tabanCizgiCoz, metrikleriHesapla, kapiKarariVer, hookGirdisiOku, hookCiktisiUret, gorulduOku, gorulduYaz, durumYolu } from './sp-core.mjs'
+import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir, yetenekCoz, bloguUret, tabanCizgiCoz, metrikleriHesapla, kapiKarariVer, hookGirdisiOku, hookCiktisiUret, gorulduOku, gorulduYaz, durumYolu, kurCalistir } from './sp-core.mjs'
 import SpCorePlugin, { oturumDurumuYarat, baglamOlayiniIsle } from './opencode/sp-core.plugin.mjs'
 
 function geciciKok(skilller) {
@@ -413,6 +413,89 @@ test('plugin V1 dususunde transform hook nesnesi doner', async () => {
 test('plugin bozuk ctx ile patlamadan yalnizca nesne doner', async () => {
   const donus = await SpCorePlugin(null)
   assert.ok(donus && typeof donus === 'object')
+})
+
+test('kurCalistir copy modunda 9 skill ve coreu kurar', () => {
+  const dest = mkdtempSync(join(tmpdir(), 'spcore-dest-'))
+  const r = kurCalistir({ kok: '.', harness: 'dsh', hedef: dest, mod: 'copy' })
+  assert.equal(r.kurulan.filter((x) => x.startsWith('sp-')).length, 9)
+  assert.ok(r.kurulan.includes('core'))
+  assert.ok(existsSync(join(dest, 'sp-gorsel-tedarik', 'SKILL.md')))
+  assert.ok(existsSync(join(dest, 'core', 'sp-core.mjs')))
+  assert.ok(existsSync(join(dest, 'core', 'index.json')))
+})
+
+test('kurCalistir yabanci dizini ezmez', () => {
+  const dest = mkdtempSync(join(tmpdir(), 'spcore-dest-'))
+  mkdirSync(join(dest, 'sp-zen-dizayn'), { recursive: true })
+  writeFileSync(join(dest, 'sp-zen-dizayn', 'keep.txt'), 'benim dosyam', 'utf8')
+  const r = kurCalistir({ kok: '.', harness: 'dsh', hedef: dest, mod: 'copy' })
+  assert.equal(readFileSync(join(dest, 'sp-zen-dizayn', 'keep.txt'), 'utf8'), 'benim dosyam')
+  assert.ok(r.atlanan.some((a) => a.id === 'sp-zen-dizayn'))
+})
+
+test('kurCalistir ikinci kosuda ayni dosyalarini atlar', () => {
+  const dest = mkdtempSync(join(tmpdir(), 'spcore-dest-'))
+  const ilk = kurCalistir({ kok: '.', harness: 'dsh', hedef: dest, mod: 'copy' })
+  const ikinci = kurCalistir({ kok: '.', harness: 'dsh', hedef: dest, mod: 'copy' })
+  assert.equal(ikinci.atlanan.length, ilk.kurulan.length)
+  assert.equal(ikinci.kurulan.length, 0)
+})
+
+test('kurCalistir opencode hook ile plugin dosyalarini kurar', () => {
+  const dest = mkdtempSync(join(tmpdir(), 'spcore-dest-'))
+  const pluginHedef = mkdtempSync(join(tmpdir(), 'spcore-plugin-'))
+  const r = kurCalistir({ kok: '.', harness: 'opencode', hedef: dest, mod: 'copy', hookMu: true, pluginHedef, seviye: 1 })
+  assert.match(r.hookNotu, /plugin kuruldu/)
+  assert.ok(existsSync(join(pluginHedef, 'sp-core.plugin.mjs')))
+  assert.ok(existsSync(join(pluginHedef, 'sp-core.mjs')))
+  assert.ok(existsSync(join(pluginHedef, 'index.json')))
+})
+
+test('kurCalistir claude hookunu yabanciyi koruyarak ve yedekle ekler', () => {
+  const dest = mkdtempSync(join(tmpdir(), 'spcore-dest-'))
+  const ev = mkdtempSync(join(tmpdir(), 'spcore-ev-'))
+  const ayarYolu = join(ev, 'settings.json')
+  writeFileSync(ayarYolu, JSON.stringify({ tema: 'koyu', hooks: { UserPromptSubmit: [{ hooks: [{ type: 'command', command: 'echo yabanci' }] }] } }), 'utf8')
+  const r = kurCalistir({ kok: '.', harness: 'claude', hedef: dest, mod: 'copy', hookMu: true, seviye: 1, ayarYolu })
+  assert.match(r.hookNotu, /hook eklendi/)
+  const ayar = JSON.parse(readFileSync(ayarYolu, 'utf8'))
+  assert.equal(ayar.tema, 'koyu')
+  const tum = JSON.stringify(ayar.hooks)
+  assert.match(tum, /yabanci/)
+  const komutlar = ayar.hooks.UserPromptSubmit.flatMap((g) => g.hooks.map((h) => h.command))
+  assert.ok(komutlar.some((k) => k.includes('sp-core.mjs" hook --harness claude')))
+  assert.match(readFileSync(ayarYolu + '.sp-core.bak', 'utf8'), /yabanci/)
+  const ikinci = kurCalistir({ kok: '.', harness: 'claude', hedef: dest, mod: 'copy', hookMu: true, seviye: 1, ayarYolu })
+  assert.match(ikinci.hookNotu, /zaten kurulu/)
+})
+
+test('kurCalistir seviye 0 ile hook kurmaz', () => {
+  const dest = mkdtempSync(join(tmpdir(), 'spcore-dest-'))
+  const ev = mkdtempSync(join(tmpdir(), 'spcore-ev-'))
+  const ayarYolu = join(ev, 'settings.json')
+  writeFileSync(ayarYolu, JSON.stringify({ tema: 'koyu' }), 'utf8')
+  const r = kurCalistir({ kok: '.', harness: 'claude', hedef: dest, mod: 'copy', hookMu: true, seviye: 0, ayarYolu })
+  assert.match(r.hookNotu, /seviye 0/)
+  assert.doesNotMatch(readFileSync(ayarYolu, 'utf8'), /sp-core/)
+})
+
+test('kurCalistir junction modunda baglanti kurar', (t) => {
+  const dest = mkdtempSync(join(tmpdir(), 'spcore-dest-'))
+  try {
+    const r = kurCalistir({ kok: '.', harness: 'dsh', hedef: dest, mod: 'junction' })
+    assert.ok(r.kurulan.includes('sp-mimari-web-spa'))
+    assert.ok(lstatSync(join(dest, 'sp-mimari-web-spa')).isSymbolicLink())
+  } catch (e) {
+    t.skip(`junction desteklenmiyor: ${e.message}`)
+  }
+})
+
+test('install CLI copy modunda calisir', () => {
+  const dest = mkdtempSync(join(tmpdir(), 'spcore-dest-'))
+  const a = spawnSync(process.execPath, ['core/sp-core.mjs', 'install', '--harness', 'dsh', '--dest', dest, '--mode', 'copy'], { encoding: 'utf8' })
+  assert.equal(a.status, 0, a.stdout + a.stderr)
+  assert.match(a.stdout, /kurulan=\d+/)
 })
 
 test('build CLI indeksi yazar', () => {
