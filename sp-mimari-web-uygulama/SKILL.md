@@ -1,7 +1,7 @@
 ---
 name: sp-mimari-web-uygulama
-description: "Oturumlu, rol tabanlı PHP panel uygulamalarının mimarisini kurar: istek yaşam döngüsü, katman sınırları, oturum/yetki/CSRF, SSR teslimi (Tailwind Standalone CLI, htmx), MySQL veri katmanı, servis ve dağıtım disiplini. Şu durumlarda kullan: yeni panel modülü, oturum ve yetki akışı, htmx kısmi etkileşim. Kullanma: statik tanıtım sitesi/SEO, yalnız estetik dil, yapısal UI tasarımı, Rust masaüstü, Vite+React SPA + PHP API (sp-mimari-web-spa)."
-version: "v202612052345"
+description: "Oturumlu rol tabanlı PHP panel mimarisi: oturum/yetki/CSRF, katman sınırları, SSR + htmx, MySQL. Kullan: yeni panel modülünde, yetki akışında. Kullanma: statik tanıtım sitesinde, Vite SPA işinde."
+version: "v202612150423"
 ---
 
 # sp-mimari-web-uygulama

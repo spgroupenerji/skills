@@ -1,7 +1,7 @@
 ---
 name: sp-gorsel-tedarik
-description: "Şu durumlarda yükle: site/uygulama/video için ticari kullanımı güvenli görsel gerektiğinde; API anahtarı olan veya olmayan kaynaklardan arama, tarayıcıdan (Chrome DevTools) yüksek çözünürlüklü yakalama/indirme, piksel büyütme, lisans/atıf ve ticari onay kaydı, credits.json denetimi; 'görsel bul/indir', 'stok fotoğraf', 'telifsiz görsel', 'görseli büyüt' istendiğinde. AI görsel üretimi ve rastgele kazıma kapsam dışıdır."
-version: "v202612080720"
+description: "Ticari güvenli görsel tedariki: lisanslı kaynaklar, DevTools yakalama, piksel büyütme, credits.json denetimi. Kullan: görsel bul/indir, stok fotoğraf, görseli büyüt denildiğinde. Kullanma: AI üretimi, kazıma."
+version: "v202612150423"
 ---
 # sp-gorsel-tedarik
 

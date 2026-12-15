@@ -1,7 +1,7 @@
 ---
 name: sp-dizayn-masaustu
-description: "GPUI masaüstü arayüzünün yapısal tasarımını tanımlar: tema token disiplini, ölçü/boşluk/tipografi, platform bileşen ve ikon kataloğu, pencere/yerleşim durumları, hareket, erişilebilirlik ve Türkçe imlâ. Şu durumlarda kullan: GPUI arayüzü kurarken, masaüstü pencere/panel yerleşimi tasarlarken, bileşen durumlarını belirlerken. Kullanma: yalnız estetik dil tarifi istendiğinde (sp-zen-dizayn), yalnız Rust mimarisi veya paketleme işi olduğunda; bu alanlar başka becerilerindir."
-version: "v202612030427"
+description: "GPUI masaüstü arayüzünün yapısal tasarımı: tema tokenları, erişilebilirlik. Kullan: GPUI arayüzü kurarken, masaüstü pencere yerleşiminde, bileşen durumu belirlerken. Kullanma: yalnız estetik tarifinde, yalnız Rust mimarisinde."
+version: "v202612150423"
 ---
 
 # sp-dizayn-masaustu

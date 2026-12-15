@@ -68,7 +68,7 @@ test('indeksiKur 9 sp-* skillini deterministik uretir', () => {
   assert.equal(a.skilller.length, 9)
   assert.deepEqual(a, b)
   const spa = a.skilller.find((s) => s.id === 'sp-mimari-web-spa')
-  assert.ok(spa.aciklamaKarakter > 480, 'spa aciklamasi mevcut durumda 480 ustu (Gorev 9 duzeltecek)')
+  assert.ok(spa.aciklamaKarakter <= 240, 'spa aciklamasi Gorev 9 ile 240 hedefi altinda')
   assert.ok(spa.govde.satir > 0 && spa.govde.satir <= 500)
   assert.ok(Array.isArray(spa.tetikler))
   assert.equal(spa.composes[0].skill, 'sp-dizayn-web-uygulama')

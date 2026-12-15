@@ -1,7 +1,7 @@
 ---
 name: sp-mimari-web-site
-description: "Statik ve SEO odaklı tanıtım sitelerinin mimarisini tanımlar: barındırma, PHP parçalar, şablonlarda Tailwind CSS (Standalone CLI), varlık/JS bütçesi, SEO/indeksleme, lead formu güvenliği, opsiyonel MySQL ve release kapıları. Tanıtım/landing kurulumu, SEO/CWV düzeni, PHP form ucu ve yayına almada kullanılır. Oturumlu panel veya SCADA'da, yalnız tasarım talebinde, Rust masaüstünde kullanılmaz."
-version: "v202612052345"
+description: "Statik/SEO tanıtım sitesi mimarisi: barındırma, PHP parçaları, Tailwind Standalone CLI, lead formu güvenliği. Kullan: tanıtım/landing kurulumunda, yayına almada. Kullanma: oturumlu panelde, yalnız tasarımda."
+version: "v202612150423"
 ---
 
 # sp-mimari-web-site

@@ -1,7 +1,7 @@
 ---
 name: sp-mimari-masaustu
-description: "Rust ve GPUI Kit masaüstü uygulamalarının katman, bağımlılık, eşzamanlılık, davranış, hata/gizlilik, SQLite, MCP sunucu desteği ve derleme/sürüm sözleşmesini uygular. Şu durumlarda kullan: yeni uygulama kurulumu, GPUI katman/eşzamanlılık kararı, SQLite göçü, MCP desteği ekleme, stdio sidecar/named pipe/loopback HTTP taşıma kararı, derleme betiği ve release exe üretimi. Kullanma: görsel tasarım, web/panel mimarisi, salt estetik dil."
-version: "v202612030427"
+description: "Rust/GPUI masaüstü mimarisi: katmanlar, bağımlılık, sidecar taşıma, eşzamanlılık, SQLite, MCP sunucu, release exe. Kullan: yeni uygulama kurulumunda, katman kararında, SQLite göçünde. Kullanma: görsel tasarımda, web/panelde."
+version: "v202612150423"
 ---
 
 # sp-mimari-masaustu

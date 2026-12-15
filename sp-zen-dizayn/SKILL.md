@@ -1,7 +1,7 @@
 ---
 name: sp-zen-dizayn
-description: "Yalnız kullanıcı manuel tetiklediğinde yükle: Apple'ın klasik/ilk iPhone döneminin sakin, sade ve insani tasarım hissi istendiğinde; 'zen/minimal estetik', 'az çok', 'sade ama sıcak' tarifi veya mevcut arayüzün bu yöne çekilmesi istendiğinde. Kullanıcı istemeden, başka beceri veya varsayılan akışla asla yüklenmez. Kullanma: bileşen, ızgara, token, kod, erişilebilirlik veya performans uygulaması istendiğinde; bunlar platform becerilerinin alanıdır."
-version: "v202612030427"
+description: "Yalnız kullanıcı manuel tetiklerse yükle: Apple'ın klasik iPhone dönemi sakin renk, cömert boşluk, sade tasarım hissi. Kullan: zen/minimal estetik, sade ama sıcak, az çok denildiğinde. Kullanma: bileşen/kod uygulaması işinde."
+version: "v202612150423"
 ---
 
 # sp-zen-dizayn

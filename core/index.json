@@ -1,24 +1,24 @@
 {
   "surum": 1,
   "kaynakOzetleri": {
-    "sp-dizayn-masaustu": "0f4f7514a06b04b2672474435f3a3df20dda1b85022581671f88213141620f4f",
-    "sp-dizayn-web-site": "a10b1e6c27244eb8cefacf87d41337bd2bafe0643e0ea10daed46fbb7f8bb71f",
-    "sp-dizayn-web-uygulama": "0b9bc247546702027db7e4918dfe808a6b4297eabc65fb9d8b7f22b558bfe901",
-    "sp-gorsel-tedarik": "4c3e7f1951d18fa2ed07e962625a5d08ffd7033f5f753fdef2cf8b394de5214c",
-    "sp-mimari-masaustu": "cc69cf4ffeff473959c88c190d009c7a91941a904c2560a514c36b745f20775b",
-    "sp-mimari-web-site": "fc1cf767a3da153a09e4109d8566d3c1b9a74972dddae04701ea4c7130694f44",
-    "sp-mimari-web-spa": "7ccad8a42c3ba0b8f7c3f153a8bdc0da7635a759947edd626ca08636264535db",
-    "sp-mimari-web-uygulama": "41fdbddd8eb939bf3c8cda9588cb37e263182c0ff8953f586d014c2943a70d9e",
-    "sp-zen-dizayn": "6d1e60762cb0d149876d3bb4700054957051d03b6b335c9ab89a71c92fb77d60"
+    "sp-dizayn-masaustu": "ad4f32697eacd96118ed517bf5c9f82a3918dbd4755bafc968584733935f6ad1",
+    "sp-dizayn-web-site": "3b426193a3f704b493fc6b3557c891b3251fe8b61c45d0f73b66690becd0e012",
+    "sp-dizayn-web-uygulama": "8fde028cd463dc229d8c77b98e8664a33a669abad857d88d1913fe6313c94128",
+    "sp-gorsel-tedarik": "4fdc64bc2521f3c6b909da20adad35c0c07adc651ce1be693ed28f7d559a28c7",
+    "sp-mimari-masaustu": "6dd918a43c3c5861c94275763f3cf4ecf45ca4ceed104b7b3935ff18a3b72f35",
+    "sp-mimari-web-site": "e9d493df1fcbbac421854489ccf8772ba76af6f3b63a672ebb008e7d6d91dbbf",
+    "sp-mimari-web-spa": "1b517820b92d1baa4cfd93cca4154172ba9436ac0caccaefae2d49328fd8198e",
+    "sp-mimari-web-uygulama": "0e02291d209f9bda5a7a7e906003885afb2614184aaeea3d2c3c4cb3cb2878e0",
+    "sp-zen-dizayn": "8ebb36ddcf9ecc2ec9ed57d48652ceb62c13985faa7ac181308ed71406951e89"
   },
   "skilller": [
     {
       "id": "sp-dizayn-masaustu",
       "ad": "sp-dizayn-masaustu",
-      "aciklama": "GPUI masaüstü arayüzünün yapısal tasarımını tanımlar: tema token disiplini, ölçü/boşluk/tipografi, platform bileşen ve ikon kataloğu, pencere/yerleşim durumları, hareket, erişilebilirlik ve Türkçe imlâ. Şu durumlarda kullan: GPUI arayüzü kurarken, masaüstü pencere/panel yerleşimi tasarlarken, bileşen durumlarını belirlerken. Kullanma: yalnız estetik dil tarifi istendiğinde (sp-zen-dizayn), yalnız Rust mimarisi veya paketleme işi olduğunda; bu alanlar başka becerilerindir.",
-      "surum": "v202612030427",
+      "aciklama": "GPUI masaüstü arayüzünün yapısal tasarımı: tema tokenları, erişilebilirlik. Kullan: GPUI arayüzü kurarken, masaüstü pencere yerleşiminde, bileşen durumu belirlerken. Kullanma: yalnız estetik tarifinde, yalnız Rust mimarisinde.",
+      "surum": "v202612150423",
       "yol": "sp-dizayn-masaustu/SKILL.md",
-      "aciklamaKarakter": 476,
+      "aciklamaKarakter": 226,
       "govde": {
         "satir": 92,
         "karakter": 7053,
@@ -56,10 +56,10 @@
     {
       "id": "sp-dizayn-web-site",
       "ad": "sp-dizayn-web-site",
-      "aciklama": "Şu durumlarda kullan: herkese açık tanıtım, kurumsal, landing veya portfolyo sitesi tasarlama/yeniden tasarlama; Awwwards tarzı sinematik scroll, scrollytelling, kare dizisi veya WebGL sahne; site metni, görsel/video/ses üretimi; Tailwind CSS şablon teslimi ve tasarım cilası. Kullanma: panel/SPA/Rust masaüstü, yalnız mimari veya veri işi, yalnız estetik dil tarifi (sp-zen-dizayn).",
-      "surum": "v202612052345",
+      "aciklama": "Herkese açık site tasarımı: sinematik scroll/WebGL, metin/görsel üretimi, Tailwind teslimi. Kullan: tanıtım, kurumsal, landing, portfolyo sitesi tasarlarken. Kullanma: panel/SPA/masaüstünde, yalnız mimaride.",
+      "surum": "v202612150423",
       "yol": "sp-dizayn-web-site/SKILL.md",
-      "aciklamaKarakter": 383,
+      "aciklamaKarakter": 207,
       "govde": {
         "satir": 101,
         "karakter": 10405,
@@ -115,10 +115,10 @@
     {
       "id": "sp-dizayn-web-uygulama",
       "ad": "sp-dizayn-web-uygulama",
-      "aciklama": "Oturumlu panel ve uygulama arayüzlerinin YAPISAL tasarımı: kalıcı kabuk, yerleşim ve yoğunluk, Tailwind CSS ilkeleri, tipografi, durum renkleri, ikonlar, bileşen davranışları, yükleme/boş/hata durumları, WCAG 2.2 AA ve Standalone CLI teslimi. Şu durumlarda yükle: panel arayüzü, ekran tasarımı, SCADA/dashboard, tutarlı uygulama hissi, bileşen/durum tasarımı. Kullanma: tanıtım sitesi, salt estetik dil, backend/veritabanı mimarisi.",
-      "surum": "v202612052345",
+      "aciklama": "Oturumlu panel arayüzünün yapısal tasarımı: kabuk, yoğunluk, tipografi, durum renkleri, WCAG 2.2 AA. Kullan: panel ekranı, SCADA/dashboard tasarlarken. Kullanma: tanıtım sitesinde, salt estetik dilde.",
+      "surum": "v202612150423",
       "yol": "sp-dizayn-web-uygulama/SKILL.md",
-      "aciklamaKarakter": 432,
+      "aciklamaKarakter": 200,
       "govde": {
         "satir": 119,
         "karakter": 12344,
@@ -154,10 +154,10 @@
     {
       "id": "sp-gorsel-tedarik",
       "ad": "sp-gorsel-tedarik",
-      "aciklama": "Şu durumlarda yükle: site/uygulama/video için ticari kullanımı güvenli görsel gerektiğinde; API anahtarı olan veya olmayan kaynaklardan arama, tarayıcıdan (Chrome DevTools) yüksek çözünürlüklü yakalama/indirme, piksel büyütme, lisans/atıf ve ticari onay kaydı, credits.json denetimi; 'görsel bul/indir', 'stok fotoğraf', 'telifsiz görsel', 'görseli büyüt' istendiğinde. AI görsel üretimi ve rastgele kazıma kapsam dışıdır.",
-      "surum": "v202612080720",
+      "aciklama": "Ticari güvenli görsel tedariki: lisanslı kaynaklar, DevTools yakalama, piksel büyütme, credits.json denetimi. Kullan: görsel bul/indir, stok fotoğraf, görseli büyüt denildiğinde. Kullanma: AI üretimi, kazıma.",
+      "surum": "v202612150423",
       "yol": "sp-gorsel-tedarik/SKILL.md",
-      "aciklamaKarakter": 422,
+      "aciklamaKarakter": 208,
       "govde": {
         "satir": 94,
         "karakter": 9462,
@@ -417,10 +417,10 @@
     {
       "id": "sp-mimari-masaustu",
       "ad": "sp-mimari-masaustu",
-      "aciklama": "Rust ve GPUI Kit masaüstü uygulamalarının katman, bağımlılık, eşzamanlılık, davranış, hata/gizlilik, SQLite, MCP sunucu desteği ve derleme/sürüm sözleşmesini uygular. Şu durumlarda kullan: yeni uygulama kurulumu, GPUI katman/eşzamanlılık kararı, SQLite göçü, MCP desteği ekleme, stdio sidecar/named pipe/loopback HTTP taşıma kararı, derleme betiği ve release exe üretimi. Kullanma: görsel tasarım, web/panel mimarisi, salt estetik dil.",
-      "surum": "v202612030427",
+      "aciklama": "Rust/GPUI masaüstü mimarisi: katmanlar, bağımlılık, sidecar taşıma, eşzamanlılık, SQLite, MCP sunucu, release exe. Kullan: yeni uygulama kurulumunda, katman kararında, SQLite göçünde. Kullanma: görsel tasarımda, web/panelde.",
+      "surum": "v202612150423",
       "yol": "sp-mimari-masaustu/SKILL.md",
-      "aciklamaKarakter": 435,
+      "aciklamaKarakter": 224,
       "govde": {
         "satir": 124,
         "karakter": 13289,
@@ -494,10 +494,10 @@
     {
       "id": "sp-mimari-web-site",
       "ad": "sp-mimari-web-site",
-      "aciklama": "Statik ve SEO odaklı tanıtım sitelerinin mimarisini tanımlar: barındırma, PHP parçalar, şablonlarda Tailwind CSS (Standalone CLI), varlık/JS bütçesi, SEO/indeksleme, lead formu güvenliği, opsiyonel MySQL ve release kapıları. Tanıtım/landing kurulumu, SEO/CWV düzeni, PHP form ucu ve yayına almada kullanılır. Oturumlu panel veya SCADA'da, yalnız tasarım talebinde, Rust masaüstünde kullanılmaz.",
-      "surum": "v202612052345",
+      "aciklama": "Statik/SEO tanıtım sitesi mimarisi: barındırma, PHP parçaları, Tailwind Standalone CLI, lead formu güvenliği. Kullan: tanıtım/landing kurulumunda, yayına almada. Kullanma: oturumlu panelde, yalnız tasarımda.",
+      "surum": "v202612150423",
       "yol": "sp-mimari-web-site/SKILL.md",
-      "aciklamaKarakter": 394,
+      "aciklamaKarakter": 207,
       "govde": {
         "satir": 81,
         "karakter": 9743,
@@ -552,10 +552,10 @@
     {
       "id": "sp-mimari-web-spa",
       "ad": "sp-mimari-web-spa",
-      "aciklama": "Vite ile derlenen React SPA'nın (istemci yönlendirme) LiteSpeed üzerinde PHP REST API ve nohup Python arka plan veri servisiyle mimarisini kurar: kök yayını (çıktı depo kökünde; kök index.html ve public/ derleme çıktısı, kaynak spa/ altında, elle konan medya assets/ altında), GitHub kancasıyla git çekme dağıtımı, /api/* → api.php yönlendirmesi, PHP çalıştırma beyaz listesi, aynı origin oturum ve CSRF, sözleşme-önce API, veri servisinin dağıtımda yeniden başlatılması, süreklilik ve release kapıları. Şu durumlarda kullan: React SPA + PHP API kurulumu, SPA yönlendirme/derin bağlantı sorunu, API sözleşmesi, SPA yanında arka plan veri servisi. Kullanma: SSR panel, statik/SEO site, salt estetik dil; bu alanlarda yüklenmez.",
-      "surum": "v202612052345",
+      "aciklama": "Vite + React SPA, LiteSpeed PHP REST API mimarisi: kök yayını, /api yönlendirmesi, Python veri servisi, CSRF, sözleşme-önce API. Kullan: React SPA + PHP API kurulumunda. Kullanma: SSR panelde, statik sitede.",
+      "surum": "v202612150423",
       "yol": "sp-mimari-web-spa/SKILL.md",
-      "aciklamaKarakter": 726,
+      "aciklamaKarakter": 207,
       "govde": {
         "satir": 150,
         "karakter": 15264,
@@ -621,10 +621,10 @@
     {
       "id": "sp-mimari-web-uygulama",
       "ad": "sp-mimari-web-uygulama",
-      "aciklama": "Oturumlu, rol tabanlı PHP panel uygulamalarının mimarisini kurar: istek yaşam döngüsü, katman sınırları, oturum/yetki/CSRF, SSR teslimi (Tailwind Standalone CLI, htmx), MySQL veri katmanı, servis ve dağıtım disiplini. Şu durumlarda kullan: yeni panel modülü, oturum ve yetki akışı, htmx kısmi etkileşim. Kullanma: statik tanıtım sitesi/SEO, yalnız estetik dil, yapısal UI tasarımı, Rust masaüstü, Vite+React SPA + PHP API (sp-mimari-web-spa).",
-      "surum": "v202612052345",
+      "aciklama": "Oturumlu rol tabanlı PHP panel mimarisi: oturum/yetki/CSRF, katman sınırları, SSR + htmx, MySQL. Kullan: yeni panel modülünde, yetki akışında. Kullanma: statik tanıtım sitesinde, Vite SPA işinde.",
+      "surum": "v202612150423",
       "yol": "sp-mimari-web-uygulama/SKILL.md",
-      "aciklamaKarakter": 442,
+      "aciklamaKarakter": 195,
       "govde": {
         "satir": 130,
         "karakter": 12865,
@@ -686,10 +686,10 @@
     {
       "id": "sp-zen-dizayn",
       "ad": "sp-zen-dizayn",
-      "aciklama": "Yalnız kullanıcı manuel tetiklediğinde yükle: Apple'ın klasik/ilk iPhone döneminin sakin, sade ve insani tasarım hissi istendiğinde; 'zen/minimal estetik', 'az çok', 'sade ama sıcak' tarifi veya mevcut arayüzün bu yöne çekilmesi istendiğinde. Kullanıcı istemeden, başka beceri veya varsayılan akışla asla yüklenmez. Kullanma: bileşen, ızgara, token, kod, erişilebilirlik veya performans uygulaması istendiğinde; bunlar platform becerilerinin alanıdır.",
-      "surum": "v202612030427",
+      "aciklama": "Yalnız kullanıcı manuel tetiklerse yükle: Apple'ın klasik iPhone dönemi sakin renk, cömert boşluk, sade tasarım hissi. Kullan: zen/minimal estetik, sade ama sıcak, az çok denildiğinde. Kullanma: bileşen/kod uygulaması işinde.",
+      "surum": "v202612150423",
       "yol": "sp-zen-dizayn/SKILL.md",
-      "aciklamaKarakter": 451,
+      "aciklamaKarakter": 225,
       "govde": {
         "satir": 73,
         "karakter": 4595,

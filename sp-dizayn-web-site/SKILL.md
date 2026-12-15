@@ -1,7 +1,7 @@
 ---
 name: sp-dizayn-web-site
-description: "Şu durumlarda kullan: herkese açık tanıtım, kurumsal, landing veya portfolyo sitesi tasarlama/yeniden tasarlama; Awwwards tarzı sinematik scroll, scrollytelling, kare dizisi veya WebGL sahne; site metni, görsel/video/ses üretimi; Tailwind CSS şablon teslimi ve tasarım cilası. Kullanma: panel/SPA/Rust masaüstü, yalnız mimari veya veri işi, yalnız estetik dil tarifi (sp-zen-dizayn)."
-version: "v202612052345"
+description: "Herkese açık site tasarımı: sinematik scroll/WebGL, metin/görsel üretimi, Tailwind teslimi. Kullan: tanıtım, kurumsal, landing, portfolyo sitesi tasarlarken. Kullanma: panel/SPA/masaüstünde, yalnız mimaride."
+version: "v202612150423"
 ---
 
 # sp-dizayn-web-site

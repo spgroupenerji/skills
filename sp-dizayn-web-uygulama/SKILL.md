@@ -1,7 +1,7 @@
 ---
 name: sp-dizayn-web-uygulama
-description: "Oturumlu panel ve uygulama arayüzlerinin YAPISAL tasarımı: kalıcı kabuk, yerleşim ve yoğunluk, Tailwind CSS ilkeleri, tipografi, durum renkleri, ikonlar, bileşen davranışları, yükleme/boş/hata durumları, WCAG 2.2 AA ve Standalone CLI teslimi. Şu durumlarda yükle: panel arayüzü, ekran tasarımı, SCADA/dashboard, tutarlı uygulama hissi, bileşen/durum tasarımı. Kullanma: tanıtım sitesi, salt estetik dil, backend/veritabanı mimarisi."
-version: "v202612052345"
+description: "Oturumlu panel arayüzünün yapısal tasarımı: kabuk, yoğunluk, tipografi, durum renkleri, WCAG 2.2 AA. Kullan: panel ekranı, SCADA/dashboard tasarlarken. Kullanma: tanıtım sitesinde, salt estetik dilde."
+version: "v202612150423"
 ---
 
 # sp-dizayn-web-uygulama
