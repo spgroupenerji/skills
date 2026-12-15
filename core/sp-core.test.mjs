@@ -499,6 +499,69 @@ test('install CLI copy modunda calisir', () => {
   assert.match(a.stdout, /kurulan=\d+/)
 })
 
+test('doctor meta degisince bayat indeksi yakalar', () => {
+  const kok = geciciKok([{ id: 'sp-test', surum: 'v202612150000', icerik: skillIcerik('sp-test', 'kisa aciklama') }])
+  writeFileSync(join(kok, 'core', 'meta.json'), JSON.stringify({ 'sp-test': { tetikler: ['alfa'] } }), 'utf8')
+  indeksiYaz(kok)
+  writeFileSync(join(kok, 'core', 'meta.json'), JSON.stringify({ 'sp-test': { tetikler: ['beta'] } }), 'utf8')
+  assert.ok(doctorCalistir(kok).hatalar.some((h) => h.kod === 'indeks-bayat'))
+})
+
+test('doctor referans dosyasi eklenince bayat indeksi yakalar', () => {
+  const kok = geciciKok([{ id: 'sp-test', surum: 'v202612150000', icerik: skillIcerik('sp-test', 'kisa aciklama') }])
+  mkdirSync(join(kok, 'sp-test', 'references'), { recursive: true })
+  writeFileSync(join(kok, 'sp-test', 'references', 'a.md'), 'a', 'utf8')
+  indeksiYaz(kok)
+  writeFileSync(join(kok, 'sp-test', 'references', 'b.md'), 'b', 'utf8')
+  assert.ok(doctorCalistir(kok).hatalar.some((h) => h.kod === 'indeks-bayat'))
+})
+
+test('doctor bozuk meta JSONu hata sayar ve build firlatir', () => {
+  const kok = geciciKok([{ id: 'sp-test', surum: 'v202612150000', icerik: skillIcerik('sp-test', 'kisa aciklama') }])
+  writeFileSync(join(kok, 'core', 'meta.json'), '{bozuk', 'utf8')
+  assert.ok(doctorCalistir(kok).hatalar.some((h) => h.kod === 'meta-hatasi'))
+  assert.throws(() => indeksiKur(kok), (e) => e.code === 'META_BOZUK')
+})
+
+test('doctor bilinmeyen meta anahtarini hata sayar', () => {
+  const kok = geciciKok([{ id: 'sp-test', surum: 'v202612150000', icerik: skillIcerik('sp-test', 'kisa aciklama') }])
+  writeFileSync(join(kok, 'core', 'meta.json'), JSON.stringify({ 'yazim-hatali-id': { tetikler: ['x'] } }), 'utf8')
+  assert.ok(doctorCalistir(kok).hatalar.some((h) => h.kod === 'meta-bilinmeyen-id'))
+})
+
+test('doctor bos adi, bos aciklamayi ve dizinle uyumsuz adi hata sayar', () => {
+  const kimliksiz = geciciKok([{ id: 'sp-test', surum: 'v202612150000', icerik: '---\nname: ""\ndescription: "x"\nversion: "v202612150000"\n---\nG' }])
+  assert.ok(doctorCalistir(kimliksiz).hatalar.some((h) => h.kod === 'kimlik-yok'))
+  const aciklamasiz = geciciKok([{ id: 'sp-test', surum: 'v202612150000', icerik: '---\nname: sp-test\ndescription: ""\nversion: "v202612150000"\n---\nG' }])
+  assert.ok(doctorCalistir(aciklamasiz).hatalar.some((h) => h.kod === 'aciklama-yok'))
+  const uyumsuz = geciciKok([{ id: 'sp-test', surum: 'v202612150000', icerik: '---\nname: baska-ad\ndescription: "x"\nversion: "v202612150000"\n---\nG' }])
+  assert.ok(doctorCalistir(uyumsuz).hatalar.some((h) => h.kod === 'kimlik-uyumsuz'))
+})
+
+test('bypass bos ad ile her mesaji yakalamaz', () => {
+  const indeks = {
+    skilller: [{
+      id: 'sp-bos', ad: '', aciklama: '', surum: '', yol: 'sp-bos/SKILL.md',
+      tetikler: [], olumsuzTetikler: [], composes: [], elIle: false,
+    }],
+  }
+  assert.deepEqual(yetenekCoz(indeks, 'teşekkürler').oneri, [])
+})
+
+test('doctor duz yazilmis olmayan referansi yakalar', () => {
+  const kok = geciciKok([{ id: 'sp-test', surum: 'v202612150000', icerik: skillIcerik('sp-test', 'kisa aciklama', '\nAyrinti icin bkz references/eksik-dosya.md burada.\n') }])
+  indeksiYaz(kok)
+  assert.ok(doctorCalistir(kok).hatalar.some((h) => h.kod === 'referans-yok'))
+})
+
+test('doctor derin referans yolunu hata sayar', () => {
+  const kok = geciciKok([{ id: 'sp-test', surum: 'v202612150000', icerik: skillIcerik('sp-test', 'kisa aciklama', '\n[Bak](references/alt/derin.md)\n') }])
+  mkdirSync(join(kok, 'sp-test', 'references', 'alt'), { recursive: true })
+  writeFileSync(join(kok, 'sp-test', 'references', 'alt', 'derin.md'), 'x', 'utf8')
+  indeksiYaz(kok)
+  assert.ok(doctorCalistir(kok).hatalar.some((h) => h.kod === 'referans-derinlik'))
+})
+
 test('build CLI indeksi yazar', () => {
   const kok = geciciKok([{ id: 'sp-test', surum: 'v202612150000', icerik: skillIcerik('sp-test', 'kisa aciklama') }])
   const a = spawnSync(process.execPath, ['core/sp-core.mjs', 'build', '--root', kok], { encoding: 'utf8' })

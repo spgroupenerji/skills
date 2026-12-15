@@ -69,15 +69,33 @@ function dosyalariListele(dir, kok) {
   return sonuc
 }
 
-function metaOku(kok) {
+function metaOku(kok, hatalarToplama = undefined) {
   const yol = join(kok, 'core', 'meta.json')
   if (!existsSync(yol)) return {}
-  try { return JSON.parse(readFileSync(yol, 'utf8')) } catch { return {} }
+  let veri
+  try {
+    veri = JSON.parse(readFileSync(yol, 'utf8'))
+  } catch (e) {
+    if (hatalarToplama) {
+      hatalarToplama.push({ id: null, kod: 'meta-hatasi', ileti: `meta.json ayristirilamadi: ${e.message}` })
+      return {}
+    }
+    throw hata('META_BOZUK', `meta.json ayristirilamadi: ${e.message}`)
+  }
+  if (!veri || typeof veri !== 'object' || Array.isArray(veri)) {
+    if (hatalarToplama) {
+      hatalarToplama.push({ id: null, kod: 'meta-hatasi', ileti: 'meta.json bir nesne olmali' })
+      return {}
+    }
+    throw hata('META_BOZUK', 'meta.json bir nesne olmali')
+  }
+  return veri
 }
 
 export function indeksiKur(kokDizin, secenek = {}) {
   const kok = kokDizin
-  const meta = metaOku(kok)
+  const meta = metaOku(kok, secenek.hatalar)
+  const gorulenIdler = new Set()
   const kaynakOzetleri = {}
   const skilller = []
   const dizinler = readdirSync(kok, { withFileTypes: true })
@@ -87,6 +105,7 @@ export function indeksiKur(kokDizin, secenek = {}) {
   for (const ad of dizinler) {
     const skillYolu = join(kok, ad, 'SKILL.md')
     if (!existsSync(skillYolu)) continue
+    gorulenIdler.add(ad)
     const metin = readFileSync(skillYolu, 'utf8')
     let cephe
     try {
@@ -124,7 +143,29 @@ export function indeksiKur(kokDizin, secenek = {}) {
       elIle: m.elIle ?? false,
     })
   }
+  if (secenek.hatalar) {
+    for (const [anahtar, giris] of Object.entries(meta)) {
+      if (!gorulenIdler.has(anahtar)) {
+        secenek.hatalar.push({ id: anahtar, kod: 'meta-bilinmeyen-id', ileti: `meta anahtari skill dizini degil: ${anahtar}` })
+      }
+      const diziMi = (v) => !v || (Array.isArray(v) && v.every((x) => typeof x === 'string'))
+      const bicimBozuk = !giris || typeof giris !== 'object' || Array.isArray(giris)
+        || !diziMi(giris.tetikler) || !diziMi(giris.olumsuzTetikler)
+        || (giris.composes && !(Array.isArray(giris.composes) && giris.composes.every((c) => c && typeof c.skill === 'string')))
+      if (bicimBozuk) {
+        secenek.hatalar.push({ id: anahtar, kod: 'meta-hatasi', ileti: 'meta girisi bicimi bozuk' })
+      }
+    }
+  }
   return { surum: 1, kaynakOzetleri, skilller }
+}
+
+function kanonikSirala(deger) {
+  if (Array.isArray(deger)) return `[${deger.map((d) => kanonikSirala(d)).join(',')}]`
+  if (deger && typeof deger === 'object') {
+    return `{${Object.keys(deger).sort().map((k) => `${JSON.stringify(k)}:${kanonikSirala(deger[k])}`).join(',')}}`
+  }
+  return JSON.stringify(deger)
 }
 
 export function indeksiYaz(kokDizin, indeks = undefined) {
@@ -151,7 +192,9 @@ function tokenla(katlanmisMetin) {
 }
 
 export function skoruHesapla(skill, katlanmisMetin) {
-  const bypass = katlanmisMetin.includes(turkceKatla(skill.id)) || katlanmisMetin.includes(turkceKatla(skill.ad))
+  const idKatli = skill.id ? turkceKatla(skill.id) : ''
+  const adKatli = skill.ad ? turkceKatla(skill.ad) : ''
+  const bypass = (idKatli && katlanmisMetin.includes(idKatli)) || (adKatli && katlanmisMetin.includes(adKatli))
   if (bypass) return { puan: PUAN_BYPASS, gerekceler: ['acik-isimlendirme'], bypass: true, elendi: false }
   for (const olumsuz of skill.olumsuzTetikler) {
     if (katlanmisMetin.includes(turkceKatla(olumsuz))) {
@@ -497,8 +540,8 @@ export function doctorCalistir(kok) {
   } else {
     try {
       const kayit = JSON.parse(readFileSync(indeksYolu, 'utf8'))
-      if (JSON.stringify(kayit.kaynakOzetleri) !== JSON.stringify(indeks.kaynakOzetleri)) {
-        hatalar.push({ kod: 'indeks-bayat', ileti: 'skill degismis, build yenile' })
+      if (kanonikSirala(kayit) !== kanonikSirala(indeks)) {
+        hatalar.push({ kod: 'indeks-bayat', ileti: 'index.json uretilenden farkli; build kos' })
       }
     } catch {
       hatalar.push({ kod: 'indeks-bayat', ileti: 'index.json okunamiyor' })
@@ -519,6 +562,14 @@ export function doctorCalistir(kok) {
   for (const s of indeks.skilller) {
     gorulen.add(s.id)
     toplam += tokenEst(s.aciklama)
+    if (!s.ad || !s.ad.trim()) {
+      hatalar.push({ kod: 'kimlik-yok', skill: s.id, ileti: 'bos name' })
+    } else if (s.ad !== s.id) {
+      hatalar.push({ kod: 'kimlik-uyumsuz', skill: s.id, ileti: `name '${s.ad}' != dizin '${s.id}'` })
+    }
+    if (!s.aciklama || !s.aciklama.trim()) {
+      hatalar.push({ kod: 'aciklama-yok', skill: s.id, ileti: 'bos description' })
+    }
     if (s.aciklamaKarakter > ACIKLAMA_SERT_SINIR) {
       hatalar.push({ kod: 'aciklama-uzun', skill: s.id, ileti: `${s.aciklamaKarakter} karakter > ${ACIKLAMA_SERT_SINIR}` })
     } else if (s.aciklamaKarakter > ACIKLAMA_HEDEF_SINIR) {
@@ -537,13 +588,28 @@ export function doctorCalistir(kok) {
     }
     const ham = readFileSync(join(kok, s.id, 'SKILL.md'), 'utf8')
     if (ham.includes('\r\n')) uyarilar.push({ kod: 'crlf-uyari', skill: s.id, ileti: 'CRLF satir sonu var' })
-    for (const lm of govdeAyir(ham).matchAll(/\]\(([^)\s]+)\)/g)) {
+    const govde = govdeAyir(ham)
+    const raporlananRef = new Set()
+    for (const lm of govde.matchAll(/\]\(([^)\s]+)\)/g)) {
       const hedef = lm[1]
       if (/^(https?:|mailto:|#)/.test(hedef)) continue
       const temiz = hedef.split('#')[0]
       if (!temiz.endsWith('.md')) continue
+      if (raporlananRef.has(temiz)) continue
       if (!existsSync(join(kok, s.id, temiz))) {
         hatalar.push({ kod: 'referans-yok', skill: s.id, ileti: `baglanti yok: ${temiz}` })
+        raporlananRef.add(temiz)
+      }
+    }
+    for (const rm of govde.matchAll(/references\/[\p{L}\p{N}_.\/-]+\.md/gu)) {
+      const mention = rm[0]
+      if (raporlananRef.has(mention)) continue
+      if (!/^references\/[^/]+\.md$/.test(mention)) {
+        hatalar.push({ kod: 'referans-derinlik', skill: s.id, ileti: `tek seviye disi referans: ${mention}` })
+        raporlananRef.add(mention)
+      } else if (!existsSync(join(kok, s.id, mention))) {
+        hatalar.push({ kod: 'referans-yok', skill: s.id, ileti: `baglanti yok: ${mention}` })
+        raporlananRef.add(mention)
       }
     }
   }
