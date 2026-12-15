@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir, yetenekCoz, bloguUret, tabanCizgiCoz, metrikleriHesapla, kapiKarariVer, hookGirdisiOku, hookCiktisiUret, gorulduOku, gorulduYaz, durumYolu } from './sp-core.mjs'
+import SpCorePlugin, { oturumDurumuYarat, baglamOlayiniIsle } from './opencode/sp-core.plugin.mjs'
 
 function geciciKok(skilller) {
   const kok = mkdtempSync(join(tmpdir(), 'spcore-'))
@@ -368,6 +369,50 @@ test('hook CLI claude zarfi ve oturum tekrar engeli calisir', () => {
   const b = spawnSync(process.execPath, ['core/sp-core.mjs', 'hook', '--harness', 'claude', '--root', '.'], { encoding: 'utf8', input: girdi, env })
   assert.equal(b.status, 0, b.stderr)
   assert.doesNotMatch(b.stdout, /sp-mimari-web-uygulama \(yol:/)
+})
+
+test('baglamOlayiniIsle son kullanici metninden blok uretir ve tekrar engeller', () => {
+  const indeks = indeksiKur('.')
+  const durum = oturumDurumuYarat()
+  const coz = (metin, goruldu) => yetenekCoz(indeks, metin, { seviye: 1, goruldu })
+  const olay = { messages: [{ role: 'assistant', content: 'onceki' }, { role: 'user', content: 'oturumlu panel modülü kur' }], sessionID: 's1' }
+  const blok = baglamOlayiniIsle(olay, durum, coz)
+  assert.match(blok, /sp-mimari-web-uygulama \(yol:/)
+  const ikinci = baglamOlayiniIsle(olay, durum, coz)
+  assert.ok(!ikinci || !ikinci.includes('sp-mimari-web-uygulama (yol:'))
+})
+
+test('baglamOlayiniIsle kullanici metni yoksa null doner', () => {
+  const durum = oturumDurumuYarat()
+  assert.equal(baglamOlayiniIsle({ messages: [{ role: 'assistant', content: 'x' }] }, durum, () => null), null)
+  assert.equal(baglamOlayiniIsle({}, durum, () => null), null)
+})
+
+test('plugin V2 context hook kaydeder ve sisteme blok ekler', async () => {
+  let ad = null
+  let cb = null
+  const ctx = { session: { hook: async (a, f) => { ad = a; cb = f } } }
+  await SpCorePlugin(ctx)
+  assert.equal(ad, 'context')
+  const olay = { system: [], messages: [{ role: 'user', content: 'oturumlu panel modülü kur' }], sessionID: 'px1' }
+  cb(olay)
+  assert.equal(olay.system.length, 1)
+  assert.match(olay.system[0].text, /sp-mimari-web-uygulama/)
+})
+
+test('plugin V1 dususunde transform hook nesnesi doner', async () => {
+  const donus = await SpCorePlugin({})
+  const fn = donus['experimental.chat.system.transform']
+  assert.equal(typeof fn, 'function')
+  const cikti = { system: [] }
+  await fn({ messages: [{ role: 'user', content: 'oturumlu panel modülü kur' }], sessionID: 'px2' }, cikti)
+  assert.equal(cikti.system.length, 1)
+  assert.match(String(cikti.system[0].text ?? cikti.system[0]), /sp-mimari-web-uygulama/)
+})
+
+test('plugin bozuk ctx ile patlamadan yalnizca nesne doner', async () => {
+  const donus = await SpCorePlugin(null)
+  assert.ok(donus && typeof donus === 'object')
 })
 
 test('build CLI indeksi yazar', () => {
