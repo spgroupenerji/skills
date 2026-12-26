@@ -33,7 +33,7 @@ Yeni yetenek eklendiğinde bu tabloya satır eklenir; sabit bir beceri sayısı 
 
 ## Kurulum
 
-Yetenekler derleme gerektirmez (Node ≥22 yeter). Tüketici makinede GitHub oturumu gerekmez; depo herkese açıktır ve kurulum `sync` komutuyla yapılır. İçerik dizini olarak `%USERPROFILE%\sp-skills` tercih edilir: `C:\` altındaki bir dizin yönetici hakları isterken kullanıcı profil dizini istermez. Kurulum varsayılan modda junction kurar, `--mode copy` kopyalar; yabancı dizini ezmez, atlananları raporlar. DSH, proje kökündeki `SKILL.md` dosyalarını yerinde keşfetmez; kurulum zorunludur ve keşif tek seviyelidir.
+Yetenekler derleme gerektirmez (Node ≥22 yeter). Tüketici makinede GitHub oturumu gerekmez; depo herkese açıktır ve kurulum `sync` komutuyla yapılır. İçerik dizini olarak `%USERPROFILE%\sp-skills` tercih edilir: `C:\` altındaki bir dizin yönetici hakları isterken kullanıcı profil dizini istermez. Kurulum varsayılan modda junction kurar, `--mode copy` kopyalar; yabancı dizini ezmez, atlananları raporlar. `--mode copy` ile kurulan kopyalar kurulumun malı sayılır: `install` ve `sync`, kopyada kaynakta artık olmayan ya da sonradan elle eklenen dosyaları siler; kopyaya kendi dosyanızı eklemeyin. DSH, proje kökündeki `SKILL.md` dosyalarını yerinde keşfetmez; kurulum zorunludur ve keşif tek seviyelidir.
 
 **Git varsa:**
 
@@ -54,7 +54,7 @@ npm link
 sp-skills sync
 ```
 
-Arşiv yolu, yayımlanmış en yeni etiketin `tar.gz` arşivini indirir ve her dosyayı etiketin git blob özetiyle GitHub API üzerinden doğrular; kimlik bilgisi istemez, ancak `github.com` ve `api.github.com` ağ erişimi gerekir. İlk komut içeriği `%USERPROFILE%\sp-skills` altına kurar; `npm link` sonrası güncellemeler herhangi bir dizinden `sp-skills sync` ile yapılır.
+Arşiv yolu, yayımlanmış en yeni etiketin `tar.gz` arşivini indirir ve her dosyayı etiketin git blob özetiyle GitHub API üzerinden doğrular; kimlik bilgisi istemez, ancak `github.com`, `api.github.com` ve `codeload.github.com` ağ erişimi gerekir (indirme 302 ile `codeload.github.com` adresine yönlenir). İlk komut içeriği `%USERPROFILE%\sp-skills` altına kurar; `npm link` sonrası güncellemeler herhangi bir dizinden `sp-skills sync` ile yapılır.
 
 Geliştirme makinesinde (depo klonunda) kurulum doğrudan çekirdekle yapılır:
 
@@ -100,7 +100,7 @@ Komutun bayrakları:
 kullanim: sync [--root <dir>] [--kaynak git|arsiv] [--surum vYYYYMMDDHHMM] [--ez] [--harness opencode|claude|codex|dsh] [--hook] [--level 0|1|2] [--mode junction|copy] [--dest <dir>]
 ```
 
-`--root` içerik dizinini, `--kaynak` taşıyıcıyı (git klonu ya da arşiv), `--surum` hedef damgayı, `--ez` yerel durum ezmeyi, `--harness`/`--hook`/`--level`/`--mode`/`--dest` kurulum seçeneklerini belirler.
+`--root` içerik dizinini, `--kaynak` taşıyıcıyı (git klonu ya da arşiv), `--surum` hedef damgayı, `--harness`/`--hook`/`--level`/`--mode`/`--dest` kurulum seçeneklerini belirler; `--ez` yerel durumu ezmeyi onaylar.
 
 ## Ne zaman `--ez` gerekir (güvenlik)
 
@@ -113,6 +113,8 @@ kullanim: sync [--root <dir>] [--kaynak git|arsiv] [--surum vYYYYMMDDHHMM] [--ez
 
 Geliştirme (ev) makinesinde geliştirme klonunda `sp-skills sync` çalıştırmayın: klon, `sync` hedefi değil kaynağıdır; henüz commit'lenmemiş iş `YEREL-DEGISIKLIK` korumasına takılır.
 
+Sorumluluk sınırları: bkz. [Sorumluluk reddi](#sorumluluk-reddi).
+
 ## Geri alma
 
 İş yerinde önceki damgaya dönmek için sürümü kilitleyin:
@@ -121,6 +123,8 @@ Geliştirme (ev) makinesinde geliştirme klonunda `sp-skills sync` çalıştırm
 sp-skills sync --surum <önceki-damga>
 ```
 
+`--surum` yalnız o koşu için geçerlidir: profile kilit olarak yazılmaz (yalnız son senkronun damgası kaydedilir), argümansız verilen bir sonraki `sp-skills sync` yine uzaktaki en yeni damgaya döner. Eski damgada kalmak için her güncellemede `--surum <önceki-damga>` verilmelidir.
+
 ## Sorun giderme
 
 | Belirti | Neden ve çözüm |
@@ -128,7 +132,8 @@ sp-skills sync --surum <önceki-damga>
 | `sp-skills` bulunamıyor ya da `doctor` `OZET` satırı basmıyor | npm'in küresel `bin` dizini PATH'te değildir: depo dizininde `npm link` çalıştırın ve `%APPDATA%\npm` yolunun PATH'te olduğunu denetleyin |
 | PowerShell betik ilkesi `.ps1` shim'ini engelliyor | `sp-skills.cmd` ile çağırın ya da cmd kullanın |
 | Kurumsal proxy arşiv yolunu kesiyor | Git yolu git'in kendi proxy yapılandırmasını kullanır; arşiv yolu `NODE_USE_ENV_PROXY=1` ortam değişkenine saygı duyar (Node.js v22.21+ / v24 — doğrulanmalı) |
-| `HATA API-LIMIT` | GitHub API oran sınırı (kimliksiz saatte 60 istek/IP): sonra yeniden deneyin ya da etiket listeleme isteğini atlamak için `--surum <damga>` ile kilitleyin |
+| `HATA API-LIMIT` | GitHub API oran sınırı (kimliksiz saatte 60 istek/IP): sonra yeniden deneyin; arşiv yolu her koşuda damga çözümü ve ağaç doğrulaması için 2 API isteği yapar, `--surum <damga>` yalnız etiket listeleme isteğini referans isteğiyle değiştirir (imzalı etikette ayrıca etiket nesnesi için bir istek), istek sayısını düşürmez; git klonuyla `--kaynak git` kullanınca GitHub API hiç çağrılmaz |
+| `HATA SENKRON-SURUYOR` | Başka bir `sync` sürüyor ya da kilit bayat: kilit dosyası `~/.sp-core/sync.lock`'tur; kilitteki süreç artık yoksa bir sonraki koşu dosyayı kendisi silip sürer, süreç hâlâ çalışıyorsa bitmesini bekleyin (kilit içeriği okunamıyorsa ya da geçerli bir süreç numarası değilse dosyayı elle silin) |
 | `HATA ICERIK-DEGISTIRILEMEDI` | İçerik dizinindeki bir dosya başka bir programda açık: dosyayı kullanan programı kapatın ve `sync`'i yeniden çalıştırın |
 
 ## Kullanım
@@ -202,7 +207,7 @@ DSH yalnız `name` ve `description` alanlarını okur; `description` katalogda 5
 | `bench [--gate]` | `core/bench/cases.json` üzerinde resolver–baz çizgisi ölçümü ve kapı hükmü |
 | `hook --harness <ad>` | stdin JSON → pointer blok; her hatada fail-open (boş çıktı, çıkış 0) |
 | `install --harness <ad>` | Skill'leri + core'u hedef harness'a kurar; `--hook` ile hook/plugin ekler |
-| `sync` | Tüketici makineyi en yeni `vYYYYMMDDHHMM` yayın damgasına sert senkronlar: kilit → içerik getir (git/arşiv) → `install` yeniden yürütme → bayat bağlantı temizliği → `doctor` doğrulama; `--surum` damga kilitler, `--ez` yerel durumu ezmeyi onaylar |
+| `sync` | Tüketici makineyi en yeni `vYYYYMMDDHHMM` yayın damgasına sert senkronlar: kilit → içerik getir (git/arşiv) → `install` yeniden yürütme → bayat bağlantı temizliği → `doctor` doğrulama; `--surum` o koşunun damgasını sabitler, `--ez` yerel durumu ezmeyi onaylar |
 
 Seviyeler: `0` yalnız CLI/dizin (hook yok), `1` pointer-only öneri bloğu (varsayılan), `2` composes bağımlılık genişletmesiyle. Tetik/olumsuz tetik/composes tanımları frontmatter'da değil `core/meta.json`'dadır (DSH yalnız name+description okur).
 
@@ -213,7 +218,7 @@ Seviyeler: `0` yalnız CLI/dizin (hook yok), `1` pointer-only öneri bloğu (var
 | Codex | CLI + hook komutu basılır | Hook biçimi ve `~/.codex/skills` yolu doğrulanmalı |
 | DSH ve diğerleri | CLI + ajan yönergesi snippet'i | DSH davranışı bu README'deki mevcut kurala göre; resmî dokümandan doğrulanmalı |
 
-Ölçüm özeti (tahmini token, karakter/4): başlangıç açıklama toplamı 1.043 → 477. Bench: dev %100 doğru/%16 yanlış, heldout %63/%14 (baz çizgisi %100/%73); hüküm seviye 1. Ayrıntı ve yöntem: [core/bench/README.md](core/bench/README.md). Tasarım belgesi depoya girmez; yerelde `md/superpowers/specs/` altında tutulur.
+Ölçüm özeti (tahmini token, karakter/4): başlangıç açıklama toplamı 1.043 → 477. Bench: dev %100 doğru/%39 yanlış, heldout %68/%27 (baz çizgisi %100/%73); hüküm seviye 1. Ayrıntı ve yöntem: [core/bench/README.md](core/bench/README.md). Tasarım belgesi depoya girmez; yerelde `md/superpowers/specs/` altında tutulur.
 
 ## Güvenlik
 
@@ -262,6 +267,21 @@ node core/sp-core.mjs bench --gate
 
 - Yeteneklerin kullandığı üçüncü taraf bileşenler (örneğin Tailwind CSS, Iconify ve Lucide) kendi lisanslarına tabidir; ayrıntılar ilgili paket lisans dosyalarında yer alır.
 - Depo içeriği SP GROUP ENERJİ SAN. VE TİC. LTD. ŞTİ. bünyesinde geliştirilmiştir.
+
+## Sorumluluk reddi
+
+- **Garanti yoktur.** Depo içeriği, `sp-skills` aracı, kancalar ve belgeler "olduğu gibi" ve "mevcut hâliyle" sunulur; açık veya örtülü (satılabilirlik, belirli bir amaca uygunluk, üçüncü taraf haklarını ihlal etmeme, doğruluk ve kesintisizlik dahil) hiçbir garanti verilmez.
+- **Tazmin yükümlülüğü yoktur.** SP GROUP ENERJİ SAN. VE TİC. LTD. ŞTİ. ve katkıda bulunanlar; bu deponun kullanılmasından, kullanılamamasından veya kötüye kullanılmasından doğan doğrudan, dolaylı, arızi, özel, sonuçsal ve cezai zararlardan (veri kaybı, iş kesintisi, kazanç kaybı dahil) sorumlu tutulamaz; zarar olasılığı önceden bildirilmiş olsa da. Bu sınırlama, sorumluluğun önceden kaldırılamayacağı zorunlu hukuk hâllerinde uygulanmaz.
+- **`sync` geri alınamaz.** `sp-skills sync` içerik dizinini yayımlanmış damgaya sert eşitler: git yolunda izlenen dosyalardaki değişiklikleri, itilmemiş commit'leri ve izlenmeyen (yok sayılmayan) dosyaları atar, arşiv yolunda hedef dizinin tüm içeriğini yenisiyle değiştirir; `--mode copy` ile kurulan işaretli kopyalarda da kaynakta olmayan dosyalar silinir. Silinen yerel içerik depo tarafından geri getirilmez; `Geri alma` bölümü yalnızca önceki damgaya dönmeyi anlatır. Senkron öncesi yerel değişikliklerinizi yedekleyin; `--ez` bu kaybı kabul ettiğinizi bildirir.
+- **Kancalar sizin izinlerinizle çalışır.** `--hook` ile kurulan kancalar her kullanıcı isteminde çekirdek betiğini (`node core/sp-core.mjs hook`) çalıştırır ya da OpenCode eklentisi olarak yüklenir ve istem metnini bu yerel betiğe iletir. Kurmadan önce `core/sp-core.mjs` ve `core/opencode/sp-core.plugin.mjs` dosyalarını okuyun.
+- **Ajan çıktısının sorumluluğu size aittir.** Beceriler, yapay zekâ kodlama ajanlarına verilen talimatlardır; ajanın ürettiği kod, komut ve metin hatalı, eksik, güvensiz veya hak ihlal edici olabilir. Çıktıyı çalıştırmadan, yayımlamadan ve işinizde kullanmadan önce insan denetiminden ve testlerden geçirin; beceriler mesleki inceleme, güvenlik taraması ve hukuki görüşün yerini tutmaz, içerikleri güncel olmayabilir.
+- **Bütünlük doğrulaması kaynağa güvenir.** Arşiv yolundaki blob özeti doğrulaması aktarım sırasındaki bozulmayı yakalar; dosya özetleri de aynı GitHub kaynağından alındığı için hesabın ele geçirilmesine karşı koruma sağlamaz.
+- **Bakım ve süreklilik taahhüdü yoktur.** Depo ve etiketler önceden bildirim olmadan değiştirilebilir; aracın sürekliliği, güncellenmesi ve destek verilmesi taahhüt edilmez.
+- **İş yeri kuralları size aittir.** Kurulum (küresel `npm link` bağlantısı, kancalar) ve dış ağ çağrıları (GitHub, npm) iş yerinizin BT, güvenlik ve lisans politikalarına tabidir; izin almadan kurmayın.
+- **Dış bağlantılar.** Belgelerdeki dış bağlantılar kolaylık içindir; bağlanılan içerik ve hizmetler SP GROUP denetiminde değildir.
+- **Üçüncü taraf adları.** Claude Code, Anthropic, Cursor, Windsurf, Codex, OpenAI, OpenCode, DeepSeek, DSH, GitHub, npm ve Node.js adları ilgili sahiplerinin ticari markalarıdır; bu depo bu kuruluşlara bağlı değildir, onlar tarafından onaylanmamış veya desteklenmemiştir.
+
+Bu bölüm genel bir bilgilendirmedir, hukuki görüş değildir; kurumsal kullanımda ilgili hukuk ve BT birimlerinizle değerlendirin.
 
 ---
 
