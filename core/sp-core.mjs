@@ -1,10 +1,10 @@
 // sp-core cekirdegi: frontmatter parser, dizin uretimi. Gorevler ilerledikce
 // resolve/doctor/bench/hook/install alt komutlari bu dosyaya eklenir.
-import { readFileSync, readdirSync, statSync, writeFileSync, existsSync, mkdirSync, cpSync, symlinkSync, lstatSync, readlinkSync, renameSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync, writeFileSync, existsSync, mkdirSync, cpSync, symlinkSync, lstatSync, readlinkSync, renameSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { createHash } from 'node:crypto'
 import { join, resolve, isAbsolute, extname } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { pathToFileURL, fileURLToPath } from 'node:url'
 
 export const CEPHE_UST_SINIR = 64 * 1024
 export const ACIKLAMA_SERT_SINIR = 480
@@ -723,9 +723,24 @@ function bayrakOku(argv, ad, varsayilan) {
   return i >= 0 && argv[i + 1] ? argv[i + 1] : varsayilan
 }
 
+export function modulKoku(modulUrl = import.meta.url) {
+  // modul URLsinin bir ust dizini (core/ ustu) depo kokudur; normalize edilir
+  return resolve(fileURLToPath(new URL('..', modulUrl)))
+}
+
+export function anaGirisMi(argv1 = process.argv[1], modulUrl = import.meta.url) {
+  // junction uzerinden calistirmada argv[1] gercek yola cozulerek karsilastirilir
+  if (!argv1) return false
+  try {
+    return modulUrl === pathToFileURL(realpathSync(argv1)).href
+  } catch {
+    return false
+  }
+}
+
 function anaCalistir(argv) {
   const komut = argv[0]
-  const kok = bayrakOku(argv, '--root', '.')
+  const kok = bayrakOku(argv, '--root', modulKoku())
   if (komut === 'build') {
     try {
       const r = indeksiYaz(kok)
@@ -869,6 +884,6 @@ function anaCalistir(argv) {
   return 2
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (anaGirisMi()) {
   process.exitCode = anaCalistir(process.argv.slice(2))
 }

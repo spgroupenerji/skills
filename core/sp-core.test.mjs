@@ -1,12 +1,15 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, lstatSync, readdirSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, lstatSync, readdirSync, symlinkSync, unlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir, yetenekCoz, bloguUret, tabanCizgiCoz, metrikleriHesapla, kapiKarariVer, hookGirdisiOku, hookCiktisiUret, gorulduOku, gorulduYaz, durumYolu, kurCalistir } from './sp-core.mjs'
+import { pathToFileURL, fileURLToPath } from 'node:url'
+import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir, yetenekCoz, bloguUret, tabanCizgiCoz, metrikleriHesapla, kapiKarariVer, hookGirdisiOku, hookCiktisiUret, gorulduOku, gorulduYaz, durumYolu, kurCalistir, anaGirisMi } from './sp-core.mjs'
 import SpCorePlugin, { oturumDurumuYarat, baglamOlayiniIsle } from './opencode/sp-core.plugin.mjs'
+
+const depokoku = fileURLToPath(new URL('..', import.meta.url))
 
 function geciciKok(skilller) {
   const kok = mkdtempSync(join(tmpdir(), 'spcore-'))
@@ -701,4 +704,28 @@ test('build CLI indeksi yazar', () => {
   assert.equal(a.status, 0, a.stdout + a.stderr)
   const veri = JSON.parse(readFileSync(join(kok, 'core', 'index.json'), 'utf8'))
   assert.equal(veri.skilller.length, 1)
+})
+
+test('CLI junction uzerinden calisir: doctor OZET basar', () => {
+  const kok = mkdtempSync(join(tmpdir(), 'sp-junc-'))
+  symlinkSync(depokoku, join(kok, 'bag'), process.platform === 'win32' ? 'junction' : 'dir')
+  try {
+    const r = spawnSync(process.execPath, [join(kok, 'bag', 'core', 'sp-core.mjs'), 'doctor'], { encoding: 'utf8', cwd: tmpdir() })
+    assert.equal(r.status, 0)
+    assert.match(r.stdout, /^OZET baslangic-token-toplam=\d+ hata=\d+ uyari=\d+$/m)
+  } finally { unlinkSync(join(kok, 'bag')) }
+})
+
+test('anaGirisMi kucuk surucu harfli junction yolunda true doner', { skip: process.platform !== 'win32' }, () => {
+  const kok = mkdtempSync(join(tmpdir(), 'sp-junc-'))
+  symlinkSync(depokoku, join(kok, 'bag'), 'junction')
+  try {
+    assert.equal(anaGirisMi(join(kok, 'bag', 'core', 'sp-core.mjs').replace(/^C:/, 'c:'), pathToFileURL(join(depokoku, 'core', 'sp-core.mjs')).href), true)
+  } finally { unlinkSync(join(kok, 'bag')) }
+})
+
+test('kok varsayilani modul koku: baska dizinden resolve oneri verir', () => {
+  const r = spawnSync(process.execPath, [join(depokoku, 'core', 'sp-core.mjs'), 'resolve', '--text', 'tanitim sitesi tasarla'], { encoding: 'utf8', cwd: tmpdir() })
+  assert.equal(r.status, 0)
+  assert.match(r.stdout, /sp-dizayn-web-site/)
 })
