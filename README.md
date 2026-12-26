@@ -134,7 +134,7 @@ Seviyeler: `0` yalnız CLI/dizin (hook yok), `1` pointer-only öneri bloğu (var
 | Codex | CLI + hook komutu basılır | Hook biçimi ve `~/.codex/skills` yolu doğrulanmalı |
 | DSH ve diğerleri | CLI + ajan yönergesi snippet'i | DSH davranışı bu README'deki mevcut kurala göre; resmî dokümandan doğrulanmalı |
 
-Ölçüm özeti (tahmini token, karakter/4): başlangıç açıklama toplamı 1.043 → 477. Bench: dev %100 doğru/%16 yanlış, heldout %63/%14 (baz çizgisi %100/%73); hüküm seviye 1. Ayrıntı ve yöntem: [core/bench/README.md](core/bench/README.md). Tasarım: [docs/superpowers/specs/2026-12-15-sp-core-mini-core-design.md](docs/superpowers/specs/2026-12-15-sp-core-mini-core-design.md).
+Ölçüm özeti (tahmini token, karakter/4): başlangıç açıklama toplamı 1.043 → 477. Bench: dev %100 doğru/%16 yanlış, heldout %63/%14 (baz çizgisi %100/%73); hüküm seviye 1. Ayrıntı ve yöntem: [core/bench/README.md](core/bench/README.md). Tasarım belgesi depoya girmez; yerelde `md/superpowers/specs/` altında tutulur.
 
 ## Güvenlik
 

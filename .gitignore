@@ -85,6 +85,9 @@ tmp/
 md/
 scratch/
 tests/
+
+# Ajan tasarim/plan belgeleri yerel kalir (md/superpowers altinda tutulur)
+docs/superpowers/
 # web/ dizini: Vite + React SPA kaynagi ve derleme betikleri surume girer.
 # Yalniz bagimliliklar takip disidir; derleme ciktisi assets/build altindadir.
 web/node_modules/
