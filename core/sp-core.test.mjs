@@ -6,7 +6,9 @@ import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { pathToFileURL, fileURLToPath } from 'node:url'
-import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir, yetenekCoz, bloguUret, tabanCizgiCoz, metrikleriHesapla, kapiKarariVer, hookGirdisiOku, hookCiktisiUret, gorulduOku, gorulduYaz, durumYolu, kurCalistir, anaGirisMi, surumDenSemver, profilYolu, profilOku, profilYaz, kirikBaglantilariTemizle, gitCalistir, originDogrula, enYeniDamga, gitIcerigiGetir } from './sp-core.mjs'
+import { createServer } from 'node:http'
+import { gzipSync } from 'node:zlib'
+import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir, yetenekCoz, bloguUret, tabanCizgiCoz, metrikleriHesapla, kapiKarariVer, hookGirdisiOku, hookCiktisiUret, gorulduOku, gorulduYaz, durumYolu, kurCalistir, anaGirisMi, surumDenSemver, profilYolu, profilOku, profilYaz, kirikBaglantilariTemizle, gitCalistir, originDogrula, enYeniDamga, gitIcerigiGetir, blobSha1, agactanHarita, tarCoz, agacOzetiHesapla, dizindenHarita, indir, arsivIcerigiGetir } from './sp-core.mjs'
 import SpCorePlugin, { oturumDurumuYarat, baglamOlayiniIsle } from './opencode/sp-core.plugin.mjs'
 
 const depokoku = fileURLToPath(new URL('..', import.meta.url))
@@ -906,4 +908,155 @@ test('--surum ile eski damga kilitlenir, bilinmeyen damga DAMGA-YOK', (t) => {
 test('enYeniDamga bicim bozuk etiketleri yok sayar', () => {
   assert.equal(enYeniDamga(['v1.0', 'v202601020000', 'v202601010000', 'siparis']), 'v202601020000')
   assert.equal(enYeniDamga([]), null)
+})
+
+// arsiv tasıyıcısı testleri icin elle ustar arsivi uretici
+function ustarUret(girdiler) {
+  const bloklar = []
+  for (const g of girdiler) {
+    const tip = g.tip ?? '0'
+    const icerik = g.icerik ?? Buffer.alloc(0)
+    const baslik = Buffer.alloc(512)
+    baslik.write(g.yol.slice(0, 99), 0, 'utf8')
+    baslik.write(tip === '5' ? '0000755\0' : '0000644\0', 100, 'utf8')
+    baslik.write('0000000\0', 108, 'utf8')
+    baslik.write('0000000\0', 116, 'utf8')
+    baslik.write(`${icerik.length.toString(8).padStart(11, '0')}\0`, 124, 'utf8')
+    baslik.write('00000000000\0', 136, 'utf8')
+    baslik.write('        ', 148, 'utf8')
+    baslik.write(tip, 156, 'utf8')
+    baslik.write((g.bag ?? '').slice(0, 99), 157, 'utf8')
+    baslik.write('ustar\0', 257, 'utf8')
+    baslik.write('00', 263, 'utf8')
+    const toplam = [...baslik].reduce((a, b) => a + b, 0)
+    baslik.write(`${toplam.toString(8).padStart(6, '0')}\0 `, 148, 'utf8')
+    bloklar.push(baslik)
+    if (icerik.length) {
+      const veri = Buffer.alloc(Math.ceil(icerik.length / 512) * 512)
+      icerik.copy(veri)
+      bloklar.push(veri)
+    }
+  }
+  bloklar.push(Buffer.alloc(1024))
+  return Buffer.concat(bloklar)
+}
+
+// GitHub API ve arsiv uc noktalarini taklit eden yerel http sunucusu
+async function taklitSunucuKur({ girdiler = [], damga, commit, bozukYol, imzali } = {}) {
+  const tmp = mkdtempSync(join(tmpdir(), 'sp-sunucu-'))
+  const istekler = []
+  const agacGirdileri = girdiler
+    .filter((g) => !g.tip || g.tip === '0')
+    .map((g) => ({ path: g.yol, mode: '100644', type: 'blob', sha: blobSha1(g.icerik ?? Buffer.alloc(0)) }))
+  const sunucu = createServer((istek, yanit) => {
+    const yol = new URL(istek.url, 'http://localhost').pathname
+    istekler.push(yol)
+    const json = (veri) => {
+      yanit.writeHead(200, { 'content-type': 'application/json' })
+      yanit.end(JSON.stringify(veri))
+    }
+    if (yol === '/tags') return json([{ name: damga, commit: { sha: commit } }])
+    if (yol === `/git/trees/${commit}`) return json({ sha: commit, truncated: false, tree: agacGirdileri })
+    if (imzali && yol === `/git/ref/tags/${damga}`) return json({ object: { sha: 'f'.repeat(40), type: 'tag' } })
+    if (imzali && yol === `/git/tags/${'f'.repeat(40)}`) return json({ object: { sha: commit, type: 'commit' } })
+    if (yol === `/git/ref/tags/${damga}`) return json({ object: { sha: commit, type: 'commit' } })
+    if (yol.endsWith(`/${damga}.tar.gz`)) {
+      yanit.writeHead(302, { location: `/arsiv/${damga}.tgz` })
+      return yanit.end()
+    }
+    if (yol === `/arsiv/${damga}.tgz`) {
+      const tar = ustarUret(girdiler.map((g) => ({
+        ...g,
+        yol: `skills-${damga.slice(1)}/${g.yol}`,
+        // bozukYol girdisi agactaki ozetle uyusmayan icerikle servis edilir
+        icerik: g.yol === bozukYol ? Buffer.from('bozuk icerik') : g.icerik,
+      })))
+      // ust sinir testinin tetiklenmesi icin sikistirma yapmadan saklanir
+      const tgz = gzipSync(tar, { level: 0 })
+      yanit.writeHead(200, { 'content-length': tgz.length })
+      return yanit.end(tgz)
+    }
+    yanit.writeHead(404)
+    yanit.end()
+  })
+  await new Promise((c) => sunucu.listen(0, '127.0.0.1', c))
+  const port = sunucu.address().port
+  return {
+    taban: { api: `http://127.0.0.1:${port}`, arsiv: `http://127.0.0.1:${port}/archive/refs/tags` },
+    istekler,
+    tmp,
+    kapat: () => new Promise((c) => sunucu.close(c)),
+  }
+}
+
+test('tarCoz kok onekini dusurur, pax global basligini atlar', () => {
+  const b = ustarUret([{ yol: 'pax_global_header', tip: 'g', icerik: Buffer.from('52 comment=abc\n') }, { yol: 'skills-202601020000/', tip: '5' }, { yol: 'skills-202601020000/README.md', icerik: Buffer.from('x') }])
+  assert.deepEqual([...tarCoz(b).keys()], ['README.md'])
+})
+
+test('tarCoz .. yolunu ve simgebagi reddeder', () => {
+  assert.throws(() => tarCoz(ustarUret([{ yol: 'r/../a', icerik: Buffer.from('x') }])), { code: 'ARSIV-BOZUK' })
+  assert.throws(() => tarCoz(ustarUret([{ yol: 'r/a', tip: '2', bag: '/etc/passwd' }])), { code: 'ARSIV-BOZUK' })
+})
+
+test('blobSha1 git blob ozeti verir, agacOzeti siraya duyarli', () => {
+  assert.equal(blobSha1(Buffer.from('')), 'e69de29bb2d1d6434b8b29ae775ad8c2e48c5391')
+  assert.equal(agacOzetiHesapla(new Map([['b', '2'], ['a', '1']])), agacOzetiHesapla(new Map([['a', '1'], ['b', '2']])))
+})
+
+test('agactanHarita kesilmis agaci ve yabanci kipi reddeder', () => {
+  assert.throws(() => agactanHarita({ truncated: true, tree: [] }), { code: 'ARSIV-UYUMSUZ' })
+  assert.throws(() => agactanHarita({ tree: [{ path: 'a', mode: '120000', type: 'blob', sha: 'x' }] }), { code: 'ARSIV-UYUMSUZ' })
+})
+
+test('arsivIcerigiGetir icerigi bayt bayt esitler ve ozeti profilde tutar', async () => {
+  const sunucu = await taklitSunucuKur({ damga: 'v202601020000', commit: 'c'.repeat(40), girdiler: [{ yol: 'README.md', icerik: Buffer.from('# x\n') }, { yol: 'sp-a/SKILL.md', icerik: Buffer.from('---\n') }] })
+  try {
+    const kok = join(sunucu.tmp, 'sp-skills')
+    const r = await arsivIcerigiGetir({ kok, taban: sunucu.taban, evDizini: sunucu.tmp })
+    assert.equal(r.damga, 'v202601020000')
+    assert.equal(readFileSync(join(kok, 'README.md'), 'utf8'), '# x\n')
+    assert.equal(profilOku(sunucu.tmp).agacOzeti, agacOzetiHesapla(dizindenHarita(kok)))
+    assert.ok(sunucu.istekler.includes('/tags'))
+  } finally { await sunucu.kapat() }
+})
+
+test('arsiv bozuk blobda ARSIV-UYUMSUZ verir ve icerigi dokunmaz', async () => {
+  const sunucu = await taklitSunucuKur({ damga: 'v202601020000', commit: 'c'.repeat(40), girdiler: [{ yol: 'README.md', icerik: Buffer.from('# x\n') }], bozukYol: 'README.md' })
+  try {
+    const kok = join(sunucu.tmp, 'sp-skills'); mkdirSync(kok); writeFileSync(join(kok, 'eski.txt'), 'eski')
+    await assert.rejects(arsivIcerigiGetir({ kok, taban: sunucu.taban, evDizini: sunucu.tmp }), { code: 'ARSIV-UYUMSUZ' })
+    assert.equal(readFileSync(join(kok, 'eski.txt'), 'utf8'), 'eski')
+  } finally { await sunucu.kapat() }
+})
+
+test('--surum verilen etiket istegi atlanir; yerel sapma --ez ister', async () => {
+  const sunucu = await taklitSunucuKur({ damga: 'v202601020000', commit: 'c'.repeat(40), girdiler: [{ yol: 'README.md', icerik: Buffer.from('# x\n') }] })
+  try {
+    const kok = join(sunucu.tmp, 'sp-skills')
+    await arsivIcerigiGetir({ kok, damga: 'v202601020000', taban: sunucu.taban, evDizini: sunucu.tmp })
+    assert.equal(sunucu.istekler.includes('/tags'), false)
+    writeFileSync(join(kok, 'README.md'), 'degisti')
+    await assert.rejects(arsivIcerigiGetir({ kok, taban: sunucu.taban, evDizini: sunucu.tmp }), { code: 'YEREL-DEGISIKLIK' })
+    await arsivIcerigiGetir({ kok, ez: true, taban: sunucu.taban, evDizini: sunucu.tmp })
+    assert.equal(readFileSync(join(kok, 'README.md'), 'utf8'), '# x\n')
+  } finally { await sunucu.kapat() }
+})
+
+test('arsivIcerigiGetir imzali etiketi tag nesnesinden commit e cozer', async () => {
+  const sunucu = await taklitSunucuKur({ damga: 'v202601020000', commit: 'c'.repeat(40), girdiler: [{ yol: 'README.md', icerik: Buffer.from('# x\n') }], imzali: true })
+  try {
+    const kok = join(sunucu.tmp, 'sp-skills')
+    const r = await arsivIcerigiGetir({ kok, damga: 'v202601020000', taban: sunucu.taban, evDizini: sunucu.tmp })
+    assert.equal(r.commit, 'c'.repeat(40))
+    assert.ok(sunucu.istekler.includes(`/git/tags/${'f'.repeat(40)}`))
+    assert.equal(readFileSync(join(kok, 'README.md'), 'utf8'), '# x\n')
+  } finally { await sunucu.kapat() }
+})
+
+test('indir boyut ust sinirinda INDIRME-HATASI verir', async () => {
+  const sunucu = await taklitSunucuKur({ damga: 'v202601020000', commit: 'c'.repeat(40), girdiler: [{ yol: 'README.md', icerik: Buffer.alloc(4096) }] })
+  try {
+    await assert.rejects(indir(`${sunucu.taban.arsiv}/v202601020000.tar.gz`, { enCokBayt: 512 }), { code: 'INDIRME-HATASI' })
+  } finally { await sunucu.kapat() }
 })

@@ -4,7 +4,8 @@
 import { readFileSync, readdirSync, statSync, writeFileSync, existsSync, mkdirSync, cpSync, symlinkSync, lstatSync, readlinkSync, renameSync, realpathSync, rmSync, unlinkSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { createHash } from 'node:crypto'
-import { join, resolve, isAbsolute, extname, sep } from 'node:path'
+import { gunzipSync } from 'node:zlib'
+import { join, resolve, isAbsolute, extname, sep, dirname } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 
@@ -790,6 +791,246 @@ export function gitIcerigiGetir({ kok, damga = null, ez = false, ortam = process
     yayimlanmamis = Number(gitCalistir(kok, ['rev-list', '--count', `${commit}..origin/${dal}`], { ortam }).trim())
   } catch { /* origin/<dal> yoksa sayac null kalir */ }
   return { damga, onceki, commit, temizlenen, yayimlanmamis }
+}
+
+export const ARSIV_TABANI = {
+  api: 'https://api.github.com/repos/spgroupenerji/skills',
+  arsiv: 'https://github.com/spgroupenerji/skills/archive/refs/tags',
+}
+export const INDIRME_ZAMAN_ASIMI_MS = 60000
+export const INDIRME_EN_COK_BAYT = 64 * 1024 * 1024
+export const ISTEK_UST_BILGILERI = { 'User-Agent': 'sp-skills', Accept: 'application/vnd.github+json' }
+
+// git blob ozeti: "blob <bayt>\0" onekli icerigin sha1 i
+export function blobSha1(icerik) {
+  return createHash('sha1').update(`blob ${icerik.length}\0`).update(icerik).digest('hex')
+}
+
+// GitHub agac yanitini yol -> blob sha1 haritasina cevirir; kesilmis agac ve yabanci kip reddedilir
+export function agactanHarita(agac) {
+  if (!agac || typeof agac !== 'object' || agac.truncated || !Array.isArray(agac.tree)) {
+    throw hata('ARSIV-UYUMSUZ', 'ağaç yanıtı kesilmiş ya da bozuk')
+  }
+  const harita = new Map()
+  for (const g of agac.tree) {
+    if (g?.type !== 'blob' || (g.mode !== '100644' && g.mode !== '100755')) {
+      throw hata('ARSIV-UYUMSUZ', `desteklenmeyen ağaç girişi: ${g?.path} (${g?.type}/${g?.mode})`)
+    }
+    harita.set(g.path, g.sha)
+  }
+  return harita
+}
+
+// ustar tamponunu kok oneksiz yol -> icerik haritasina cozer; guvensiz yol ve baglanti reddedilir
+export function tarCoz(tampon) {
+  const sonuc = new Map()
+  let kokOneki = null
+  let uzunAd = null
+  let paxAdi = null
+  let konum = 0
+  while (konum + 512 <= tampon.length) {
+    const baslik = tampon.subarray(konum, konum + 512)
+    if (baslik.every((b) => b === 0)) break
+    const boy = parseInt(baslik.subarray(124, 136).toString('utf8').replace(/\0/g, ' ').trim(), 8) || 0
+    const tip = String.fromCharCode(baslik[156])
+    const veri = tampon.subarray(konum + 512, konum + 512 + boy)
+    konum += 512 + Math.ceil(boy / 512) * 512
+    if (tip === 'g') continue // pax global basligi atlanir
+    if (tip === 'x') {
+      paxAdi = veri.toString('utf8').match(/(?:^|\n)\d+ path=([^\n]+)/)?.[1] ?? null
+      continue
+    }
+    if (tip === 'L') {
+      uzunAd = veri.toString('utf8').replace(/\0+$/, '')
+      continue
+    }
+    if (tip === '1' || tip === '2') throw hata('ARSIV-BOZUK', `bağlantı girişi reddedildi: tip ${tip}`)
+    if (tip !== '0' && tip !== '\0' && tip !== '5') throw hata('ARSIV-BOZUK', `bilinmeyen tar girişi: tip ${tip}`)
+    let ad = paxAdi ?? uzunAd
+    paxAdi = null
+    uzunAd = null
+    if (!ad) {
+      const adAlani = baslik.subarray(0, 100).toString('utf8').replace(/\0.*$/, '')
+      // ustar onek alanı 100 karakteri asan adlari birlestirir
+      const onekAlani = baslik.subarray(257, 262).toString('utf8') === 'ustar'
+        ? baslik.subarray(345, 500).toString('utf8').replace(/\0.*$/, '')
+        : ''
+      ad = onekAlani ? `${onekAlani}/${adAlani}` : adAlani
+    }
+    if (kokOneki === null) {
+      const i = ad.indexOf('/')
+      kokOneki = i >= 0 ? ad.slice(0, i + 1) : ''
+    }
+    if (!ad.startsWith(kokOneki)) throw hata('ARSIV-BOZUK', `kök öneki dışında tar girişi: ${ad}`)
+    const goreceli = ad.slice(kokOneki.length)
+    if (goreceli.startsWith('/') || goreceli.split('/').includes('..')) {
+      throw hata('ARSIV-BOZUK', `güvensiz tar yolu reddedildi: ${ad}`)
+    }
+    if (goreceli && tip !== '5') sonuc.set(goreceli, Buffer.from(veri))
+  }
+  return sonuc
+}
+
+// sirali "yol\nsha1\n" birlesiminin sha256 si; harita sirasindan bagimsiz
+export function agacOzetiHesapla(harita) {
+  const satirlar = [...harita.entries()]
+    .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+    .map(([yol, sha]) => `${yol}\n${sha}\n`)
+  return createHash('sha256').update(satirlar.join('')).digest('hex')
+}
+
+// dogrulama icin tum dosyalarin (nokta dosyalari dahil) yol -> blob ozeti haritasi
+export function dizindenHarita(kok) {
+  const k = resolve(kok)
+  const harita = new Map()
+  const gez = (dizin) => {
+    for (const g of readdirSync(dizin, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const tam = join(dizin, g.name)
+      if (g.isDirectory()) gez(tam)
+      else if (g.isFile()) harita.set(tam.slice(k.length + 1).replaceAll(sep, '/'), blobSha1(readFileSync(tam)))
+    }
+  }
+  gez(k)
+  return harita
+}
+
+// yanit akisini enCokBayt ust siniriyla okur; content-length ve akis asimi INDIRME-HATASI dir
+async function akitVeSinirla(yanit, enCokBayt, adres) {
+  const bildirilen = Number(yanit.headers.get('content-length') ?? 0)
+  if (bildirilen > enCokBayt) throw hata('INDIRME-HATASI', `indirme ${bildirilen} baytla üst sınırı aştı: ${adres}`)
+  const parcalar = []
+  let toplam = 0
+  try {
+    for await (const parca of yanit.body) {
+      toplam += parca.length
+      if (toplam > enCokBayt) throw hata('INDIRME-HATASI', `indirme ${toplam} baytla üst sınırı aştı: ${adres}`)
+      parcalar.push(Buffer.from(parca))
+    }
+  } catch (e) {
+    if (e?.code === 'INDIRME-HATASI') throw e
+    throw hata('INDIRME-HATASI', `indirme akışı kesildi: ${adres} (${e.message})`)
+  }
+  return Buffer.concat(parcalar)
+}
+
+// arsivi zaman asimi, yonlendirme ve boyut sinirlariyla indirir
+export async function indir(url, secenek = {}) {
+  const { zamanAsimiMs = INDIRME_ZAMAN_ASIMI_MS, enCokBayt = INDIRME_EN_COK_BAYT, yonlendirme = 5 } = secenek
+  let adres = String(url)
+  for (let kalan = yonlendirme; ; kalan--) {
+    let yanit
+    try {
+      yanit = await fetch(adres, { redirect: 'manual', headers: ISTEK_UST_BILGILERI, signal: AbortSignal.timeout(zamanAsimiMs) })
+    } catch (e) {
+      throw hata('INDIRME-HATASI', `indirme başarısız: ${adres} (${e.cause?.message ?? e.message})`)
+    }
+    if (yanit.status >= 300 && yanit.status < 400) {
+      const yer = yanit.headers.get('location')
+      if (!yer || kalan <= 0) throw hata('INDIRME-HATASI', `indirme yönlendirme sınırını aştı: ${adres}`)
+      adres = new URL(yer, adres).href
+      continue
+    }
+    if (!yanit.ok) throw hata('INDIRME-HATASI', `sunucu ${yanit.status} döndü: ${adres}`)
+    return akitVeSinirla(yanit, enCokBayt, adres)
+  }
+}
+
+// GitHub API yanitini JSON dondurur; limit ve genel hata ayri kodla raporlanir
+export async function apiGetir(yol, taban) {
+  let yanit
+  try {
+    yanit = await fetch(`${taban.api}${yol}`, { headers: ISTEK_UST_BILGILERI })
+  } catch (e) {
+    throw hata('API-HATASI', `GitHub API ulaşılamadı: ${yol} (${e.cause?.message ?? e.message})`)
+  }
+  if (yanit.status === 403 || yanit.status === 429) {
+    throw hata('API-LIMIT', `GitHub API limiti aşıldı (${yanit.status}): ${yol}`)
+  }
+  if (!yanit.ok) throw hata('API-HATASI', `GitHub API ${yanit.status} döndü: ${yol}`)
+  try {
+    return await yanit.json()
+  } catch {
+    throw hata('API-HATASI', `GitHub API yanıtı ayrıştırılamadı: ${yol}`)
+  }
+}
+
+// gitsiz tasiyici: damgayi API den cozer, arsivi blob ozetleriyle dogrular, kok u yer degistirir
+export async function arsivIcerigiGetir({ kok, damga = null, ez = false, taban = ARSIV_TABANI, evDizini = homedir() } = {}) {
+  if (existsSync(join(kok, '.git'))) {
+    throw hata('KAYNAK-UYUMSUZ', 'hedef git klonu; arşiv kaynağı için ayrı dizin kullanın')
+  }
+  const profil = profilOku(evDizini)
+  const onceki = profil.kok === resolve(kok) ? profil.damga : null
+  let commit = null
+  if (!damga) {
+    const etiketler = await apiGetir('/tags?per_page=100', taban)
+    damga = enYeniDamga((Array.isArray(etiketler) ? etiketler : []).map((t) => t?.name))
+    if (!damga) throw hata('DAMGA-YOK', 'uzak depoda geçerli vYYYYMMDDHHMM damgası yok')
+    commit = etiketler.find((t) => t?.name === damga)?.commit?.sha ?? null
+    if (!commit) throw hata('ARSIV-UYUMSUZ', `etiket yanıtında commit yok: ${damga}`)
+  } else {
+    const ref = await apiGetir(`/git/ref/tags/${damga}`, taban)
+    let sha = ref?.object?.sha
+    let nesneTipi = ref?.object?.type
+    // imzali etiket once tag nesnesine, oradan commit e cozulur
+    if (nesneTipi === 'tag') {
+      const etiketNesnesi = await apiGetir(`/git/tags/${sha}`, taban)
+      sha = etiketNesnesi?.object?.sha
+      nesneTipi = etiketNesnesi?.object?.type
+    }
+    if (nesneTipi !== 'commit' || typeof sha !== 'string' || !sha) {
+      throw hata('ARSIV-UYUMSUZ', `damga commit'e çözülemedi: ${damga}`)
+    }
+    commit = sha
+  }
+  const beklenen = agactanHarita(await apiGetir(`/git/trees/${commit}?recursive=1`, taban))
+  const mevcutOzet = existsSync(kok) ? agacOzetiHesapla(dizindenHarita(kok)) : null
+  if (!ez && onceki && profil.agacOzeti && mevcutOzet !== null && mevcutOzet !== profil.agacOzeti) {
+    throw hata('YEREL-DEGISIKLIK', `yerel değişiklik var; --ez gerekir: ${kok}`)
+  }
+  const tgz = await indir(`${taban.arsiv}/${damga}.tar.gz`)
+  let ham
+  try {
+    ham = gunzipSync(tgz)
+  } catch {
+    throw hata('ARSIV-BOZUK', 'arşiv gzip açılamadı')
+  }
+  const cozulmus = tarCoz(ham)
+  if (cozulmus.size !== beklenen.size) {
+    throw hata('ARSIV-UYUMSUZ', `arşiv yolları ağaçla uyuşmuyor: arşiv=${cozulmus.size} ağaç=${beklenen.size}`)
+  }
+  for (const [yol, sha] of beklenen) {
+    const icerik = cozulmus.get(yol)
+    if (!icerik || blobSha1(icerik) !== sha) {
+      throw hata('ARSIV-UYUMSUZ', `blob özeti uyuşmuyor: ${yol}`)
+    }
+  }
+  const asama = `${kok}-yeni-${process.pid}`
+  const temizlenen = []
+  try {
+    mkdirSync(asama, { recursive: true })
+    for (const [yol, icerik] of cozulmus) {
+      const hedefYol = join(asama, yol)
+      mkdirSync(dirname(hedefYol), { recursive: true })
+      writeFileSync(hedefYol, icerik)
+    }
+    if (agacOzetiHesapla(dizindenHarita(asama)) !== agacOzetiHesapla(beklenen)) {
+      throw hata('ARSIV-UYUMSUZ', `aşama dizini doğrulanamadı: ${asama}`)
+    }
+    mkdirSync(kok, { recursive: true })
+    temizlenen.push(...readdirSync(kok))
+    for (const giris of temizlenen) rmSync(join(kok, giris), { recursive: true, force: true })
+    for (const giris of readdirSync(asama)) renameSync(join(asama, giris), join(kok, giris))
+  } finally {
+    rmSync(asama, { recursive: true, force: true })
+  }
+  profil.kok = resolve(kok)
+  profil.kaynak = 'arsiv'
+  profil.damga = damga
+  profil.commit = commit
+  profil.agacOzeti = agacOzetiHesapla(beklenen)
+  profilYaz(profil, evDizini)
+  return { damga, onceki, commit, agacOzeti: profil.agacOzeti, temizlenen }
 }
 
 export function doctorCalistir(kok) {
