@@ -1023,7 +1023,7 @@ export async function apiGetir(yol, taban, { zamanAsimiMs = API_ZAMAN_ASIMI_MS }
 
 // dogrulanmis asamayi kok e yerlestirir: kok un eski girdileri yedege, asama girdileri kok e tasinir;
 // bir tasima kilitlenirse geri sarilir, geri sarma da kilitlenirse yedek ve asama yerinde birakilir
-function icerigiYerDegistir(kok, asama) {
+function icerigiYerDegistir(kok, asama, { temizleOzel = null, uyariCikti = null } = {}) {
   mkdirSync(kok, { recursive: true })
   const eski = `${kok}-eski-${process.pid}`
   mkdirSync(eski, { recursive: true })
@@ -1037,8 +1037,22 @@ function icerigiYerDegistir(kok, asama) {
     }
     return engel
   }
+  // varsayilan temizleyici rmSync hatalarini yol basina yakalar, silinemeyenleri dondurur
+  const varsayilanTemizle = (dizinler) => {
+    const silinemeyen = []
+    for (const d of dizinler) {
+      try { rmSync(d, { recursive: true, force: true }) } catch { silinemeyen.push(d) }
+    }
+    return silinemeyen
+  }
+  // temizlik en iyi cabadir: silinemeyen gecici dizin uyarilanir, islemin sonucunu degistirmez;
+  // temizleOzel silinemeyen yollari dondurur, firlatirsa tum dizinler silinememis sayilir
   const temizle = () => {
-    for (const d of [eski, asama]) rmSync(d, { recursive: true, force: true })
+    const dizinler = [eski, asama]
+    let silinemeyen
+    try { silinemeyen = temizleOzel ? temizleOzel(dizinler) : varsayilanTemizle(dizinler) } catch { silinemeyen = dizinler }
+    for (const y of silinemeyen) uyariCikti?.(`UYARI: geçici dizin silinemedi, elle silinebilir: ${y}`)
+    return silinemeyen
   }
   const eskiGirdiler = readdirSync(kok).sort()
   const yedeklenen = []
@@ -1063,12 +1077,12 @@ function icerigiYerDegistir(kok, asama) {
     temizle()
     throw engelHatasi(engel)
   }
-  temizle()
-  return eskiGirdiler
+  const uyariYollari = temizle()
+  return { temizlenen: eskiGirdiler, uyariYollari }
 }
 
 // gitsiz tasiyici: damgayi API den cozer, arsivi blob ozetleriyle dogrular, kok u yer degistirir
-export async function arsivIcerigiGetir({ kok, damga = null, ez = false, taban = ARSIV_TABANI, evDizini = homedir() } = {}) {
+export async function arsivIcerigiGetir({ kok, damga = null, ez = false, taban = ARSIV_TABANI, evDizini = homedir(), temizleOzel = null, uyariCikti = (satir) => console.log(satir) } = {}) {
   if (existsSync(join(kok, '.git'))) {
     throw hata('KAYNAK-UYUMSUZ', 'hedef git klonu; arşiv kaynağı için ayrı dizin kullanın')
   }
@@ -1135,14 +1149,14 @@ export async function arsivIcerigiGetir({ kok, damga = null, ez = false, taban =
     rmSync(asama, { recursive: true, force: true })
     throw e
   }
-  const temizlenen = icerigiYerDegistir(kok, asama)
+  const yerDegisimi = icerigiYerDegistir(kok, asama, { temizleOzel, uyariCikti })
   profil.kok = resolve(kok)
   profil.kaynak = 'arsiv'
   profil.damga = damga
   profil.commit = commit
   profil.agacOzeti = agacOzetiHesapla(beklenen)
   profilYaz(profil, evDizini)
-  return { damga, onceki, commit, agacOzeti: profil.agacOzeti, temizlenen }
+  return { damga, onceki, commit, agacOzeti: profil.agacOzeti, temizlenen: yerDegisimi.temizlenen, uyariYollari: yerDegisimi.uyariYollari }
 }
 
 // sync kilidi: evDizini/.sp-core/sync.lock; ya held ile doner ya SENKRON-SURUYOR firlatir, asla acik kalmaz
@@ -1232,7 +1246,7 @@ export async function syncCalistir(secenek = {}) {
     const hedefDamga = secenek.surum ?? null
     const icerik = kaynak === 'git'
       ? gitIcerigiGetir({ kok, damga: hedefDamga, ez, ortam, evDizini: ev })
-      : await arsivIcerigiGetir({ kok, damga: hedefDamga, ez, taban: secenek.taban ?? ARSIV_TABANI, evDizini: ev })
+      : await arsivIcerigiGetir({ kok, damga: hedefDamga, ez, taban: secenek.taban ?? ARSIV_TABANI, evDizini: ev, uyariCikti: cikti })
     cikti(`SENKRON kaynak=${kaynak} damga=${icerik.damga} onceki=${icerik.onceki ?? 'yok'} commit=${String(icerik.commit).slice(0, KISA_COMMIT_UZUNLUK)} dal=${icerik.dal ?? 'yok'}`)
     const profil = profilOku(ev)
     const profiller = profil.profiler.filter((p) => p?.harness)

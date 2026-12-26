@@ -1221,6 +1221,26 @@ test('arsivIcerigiGetir kilitli dosyada ICERIK-DEGISTIRILEMEDI verir, eski iceri
   } finally { await sunucu.kapat() }
 })
 
+test('arsivIcerigiGetir yer degisimi sonrasi temizleme hatasi uyari verir, profil yine yazilir', async () => {
+  const sunucu = await taklitSunucuKur({ damga: 'v202601020000', commit: 'c'.repeat(40), girdiler: [{ yol: 'README.md', icerik: Buffer.from('# x\n') }] })
+  try {
+    const kok = join(sunucu.tmp, 'sp-skills')
+    const uyarilar = []
+    const r = await arsivIcerigiGetir({
+      kok, taban: sunucu.taban, evDizini: sunucu.tmp,
+      uyariCikti: (satir) => uyarilar.push(satir),
+      temizleOzel: () => { throw new Error('temizleyici kilitlendi') },
+    })
+    assert.equal(r.damga, 'v202601020000')
+    assert.equal(readFileSync(join(kok, 'README.md'), 'utf8'), '# x\n')
+    assert.deepEqual(r.uyariYollari.map((y) => y.replace(/^.*-(eski|yeni)-\d+$/, '$1')), ['eski', 'yeni'])
+    assert.equal(uyarilar.length, 2)
+    assert.match(uyarilar[0], /^UYARI: geçici dizin silinemedi, elle silinebilir: .+-eski-\d+$/)
+    assert.match(uyarilar[1], /^UYARI: geçici dizin silinemedi, elle silinebilir: .+-yeni-\d+$/)
+    assert.equal(profilOku(sunucu.tmp).agacOzeti, agacOzetiHesapla(dizindenHarita(kok)))
+  } finally { await sunucu.kapat() }
+})
+
 test('indir boyut ust sinirinda INDIRME-HATASI verir', async () => {
   const sunucu = await taklitSunucuKur({ damga: 'v202601020000', commit: 'c'.repeat(40), girdiler: [{ yol: 'README.md', icerik: Buffer.alloc(4096) }] })
   try {
