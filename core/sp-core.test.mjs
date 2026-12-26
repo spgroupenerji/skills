@@ -1153,6 +1153,37 @@ test('indir boyut ust sinirinda INDIRME-HATASI verir', async () => {
   } finally { await sunucu.kapat() }
 })
 
+test('indir yonlendirme sinirini asinca INDIRME-HATASI verir', async () => {
+  const sunucu = await taklitSunucuKur({ damga: 'v202601020000', commit: 'c'.repeat(40), hepYonlendir: true })
+  try {
+    await assert.rejects(indir(`${sunucu.taban.api}/dongu`, { yonlendirme: 1 }), { code: 'INDIRME-HATASI' })
+  } finally { await sunucu.kapat() }
+})
+
+test('arsivIcerigiGetir git klonunda KAYNAK-UYUMSUZ verir', async () => {
+  const sunucu = await taklitSunucuKur({ damga: 'v202601020000', commit: 'c'.repeat(40) })
+  try {
+    const kok = join(sunucu.tmp, 'klon'); mkdirSync(join(kok, '.git'), { recursive: true })
+    await assert.rejects(arsivIcerigiGetir({ kok, taban: sunucu.taban, evDizini: sunucu.tmp }), { code: 'KAYNAK-UYUMSUZ' })
+  } finally { await sunucu.kapat() }
+})
+
+test('arsivIcerigiGetir bos etiket listesinde DAMGA-YOK verir', async () => {
+  const sunucu = await taklitSunucuKur({ damga: 'v202601020000', commit: 'c'.repeat(40), bosEtiketler: true })
+  try {
+    const kok = join(sunucu.tmp, 'sp-skills')
+    await assert.rejects(arsivIcerigiGetir({ kok, taban: sunucu.taban, evDizini: sunucu.tmp }), { code: 'DAMGA-YOK' })
+  } finally { await sunucu.kapat() }
+})
+
+test('arsivIcerigiGetir 403 yanitinda API-LIMIT verir', async () => {
+  const sunucu = await taklitSunucuKur({ damga: 'v202601020000', commit: 'c'.repeat(40), limit: true })
+  try {
+    const kok = join(sunucu.tmp, 'sp-skills')
+    await assert.rejects(arsivIcerigiGetir({ kok, taban: sunucu.taban, evDizini: sunucu.tmp }), { code: 'API-LIMIT' })
+  } finally { await sunucu.kapat() }
+})
+
 test('kilitAl ayni surecte ikinci kez SENKRON-SURUYOR verir, bayat kilidi kaldirir', () => {
   const ev = mkdtempSync(join(tmpdir(), 'sp-ev-'))
   const birak = kilitAl(ev)
@@ -1195,8 +1226,29 @@ test('sync CLI git yolu: SENKRON satiri, profil, kirik baglanti temizligi', asyn
 test('sync profili yazamazsa PROFIL-YAZILAMADI ile durur', async () => {
   const t = taklitUzakKur(); const klon = tuketiciKlonla(t)
   const ev = mkdtempSync(join(tmpdir(), 'sp-ev-')); mkdirSync(join(ev, '.sp-core'), { recursive: true }); mkdirSync(profilYolu(ev))
-  const r = await syncCalistir({ root: klon, harness: 'claude', dest: join(ev, 'hedef'), evDizini: ev, ortam: t.ortam, cikti: () => {} })
+  const satirlar = []
+  const r = await syncCalistir({ root: klon, harness: 'claude', dest: join(ev, 'hedef'), evDizini: ev, ortam: t.ortam, cikti: (s) => satirlar.push(s) })
   assert.equal(r, 1)
+  assert.ok(satirlar.some((s) => s.includes('PROFIL-YAZILAMADI')), satirlar.join('\n'))
+})
+
+test('sync install ve doctor alt sureci 1 ile cikarsa HATA ile 1 doner', (t) => {
+  if (!gitVarMi()) return t.skip('git yok')
+  const t0 = taklitUzakKur(); const klon = tuketiciKlonla(t0)
+  const ev = mkdtempSync(join(tmpdir(), 'sp-ev-')); const hedef = join(ev, 'hedef')
+  const ortam = { ...process.env, ...t0.ortam, USERPROFILE: ev, HOME: ev }
+  const g = (args) => { const r = spawnSync('git', args, { cwd: klon, env: t0.ortam, encoding: 'utf8', windowsHide: true }); assert.equal(r.status, 0, r.stderr) }
+  // sahte alt surec klonun core/sp-core.mjs ina yazilir; skip-worktree reset --hard in geri yazmasini engeller
+  g(['update-index', '--skip-worktree', 'core/sp-core.mjs'])
+  const sur = () => spawnSync(process.execPath, [join(depokoku, 'core', 'sp-core.mjs'), 'sync', '--root', klon, '--harness', 'claude', '--dest', hedef, '--mode', 'copy'], { encoding: 'utf8', env: ortam, cwd: tmpdir() })
+  writeFileSync(join(klon, 'core', 'sp-core.mjs'), "process.exit(process.argv[2] === 'install' ? 1 : 0)\n", 'utf8')
+  const a = sur()
+  assert.equal(a.status, 1, a.stdout + a.stderr)
+  assert.match(a.stderr, /HATA KURULUM/)
+  writeFileSync(join(klon, 'core', 'sp-core.mjs'), "process.exit(process.argv[2] === 'doctor' ? 1 : 0)\n", 'utf8')
+  const b = sur()
+  assert.equal(b.status, 1, b.stdout + b.stderr)
+  assert.match(b.stderr, /HATA DOGRULAMA/)
 })
 
 test('sync profilsiz ve --harness sizde uyari verir, kurulumu atlar', async () => {

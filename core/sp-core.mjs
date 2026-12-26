@@ -67,19 +67,29 @@ export const INDEKS_DISI_KLASORLER = new Set(['__pycache__', 'node_modules', '.g
 export const INDEKS_DISI_EKLER = new Set(['.pyc', '.pyo'])
 export const INDEKS_DISI_ADLAR = new Set(['.DS_Store', 'Thumbs.db'])
 
-function dosyalariListele(dir, kok) {
-  const sonuc = []
-  for (const ad of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
-    if (ad.name.startsWith('.') || INDEKS_DISI_ADLAR.has(ad.name)) continue
-    const tamYol = join(dir, ad.name)
-    if (ad.isDirectory()) {
-      if (INDEKS_DISI_KLASORLER.has(ad.name)) continue
-      sonuc.push(...dosyalariListele(tamYol, kok))
-    } else if (ad.isFile()) {
-      if (INDEKS_DISI_EKLER.has(extname(ad.name))) continue
-      sonuc.push({ yol: tamYol.slice(kok.length + 1).replaceAll('\\', '/'), bayt: statSync(tamYol).size })
+// tek dizin gezici: dosya basina (tam yol, kok e gore yol) verir; atla dogru dondururse girdi atlanir
+function dizinGez(kok, ziyaret, atla = () => false) {
+  const k = resolve(kok)
+  const gez = (dizin) => {
+    for (const g of readdirSync(dizin, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const tam = join(dizin, g.name)
+      if (g.isDirectory()) {
+        if (!atla(g.name, true)) gez(tam)
+      } else if (g.isFile() && !atla(g.name, false)) {
+        ziyaret(tam, tam.slice(k.length + 1).replaceAll(sep, '/'))
+      }
     }
   }
+  gez(k)
+}
+
+function dosyalariListele(dir) {
+  const sonuc = []
+  dizinGez(dir, (tam, yol) => sonuc.push({ yol, bayt: statSync(tam).size }), (ad, dizinMi) => (
+    ad.startsWith('.') || INDEKS_DISI_ADLAR.has(ad)
+    || (dizinMi && INDEKS_DISI_KLASORLER.has(ad))
+    || (!dizinMi && INDEKS_DISI_EKLER.has(extname(ad)))
+  ))
   return sonuc
 }
 
@@ -136,7 +146,7 @@ export function indeksiKur(kokDizin, secenek = {}) {
     const govdeTemiz = govde.endsWith('\n') ? govde.slice(0, -1) : govde
     kaynakOzetleri[ad] = createHash('sha256').update(metin).digest('hex')
     const dogum = join(kok, ad)
-    const referanslar = dosyalariListele(dogum, dogum).filter((f) => f.yol !== 'SKILL.md')
+    const referanslar = dosyalariListele(dogum).filter((f) => f.yol !== 'SKILL.md')
     const m = meta[ad] ?? {}
     skilller.push({
       id: ad,
@@ -927,16 +937,8 @@ export function agacOzetiHesapla(harita) {
 
 // dogrulama icin tum dosyalarin (nokta dosyalari dahil) yol -> blob ozeti haritasi
 export function dizindenHarita(kok) {
-  const k = resolve(kok)
   const harita = new Map()
-  const gez = (dizin) => {
-    for (const g of readdirSync(dizin, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
-      const tam = join(dizin, g.name)
-      if (g.isDirectory()) gez(tam)
-      else if (g.isFile()) harita.set(tam.slice(k.length + 1).replaceAll(sep, '/'), blobSha1(readFileSync(tam)))
-    }
-  }
-  gez(k)
+  dizinGez(kok, (tam, yol) => harita.set(yol, blobSha1(readFileSync(tam))))
   return harita
 }
 
