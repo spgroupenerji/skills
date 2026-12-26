@@ -70,17 +70,19 @@ export const INDEKS_DISI_ADLAR = new Set(['.DS_Store', 'Thumbs.db'])
 // tek dizin gezici: dosya basina (tam yol, kok e gore yol) verir; atla dogru dondururse girdi atlanir
 function dizinGez(kok, ziyaret, atla = () => false) {
   const k = resolve(kok)
-  const gez = (dizin) => {
-    for (const g of readdirSync(dizin, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
-      const tam = join(dizin, g.name)
-      if (g.isDirectory()) {
-        if (!atla(g.name, true)) gez(tam)
-      } else if (g.isFile() && !atla(g.name, false)) {
-        ziyaret(tam, tam.slice(k.length + 1).replaceAll(sep, '/'))
-      }
+  gezici(k, k, ziyaret, atla)
+}
+
+// oz yinelemeli gezici: kok e goreli yol uretir; indeks ve dogrulama bu tek geziciyi kullanir
+function gezici(k, dizin, ziyaret, atla) {
+  for (const g of readdirSync(dizin, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    const tam = join(dizin, g.name)
+    if (g.isDirectory()) {
+      if (!atla(g.name, true)) gezici(k, tam, ziyaret, atla)
+    } else if (g.isFile() && !atla(g.name, false)) {
+      ziyaret(tam, tam.slice(k.length + 1).replaceAll(sep, '/'))
     }
   }
-  gez(k)
 }
 
 function dosyalariListele(dir) {
@@ -1128,6 +1130,31 @@ export function kilitAl(evDizini = homedir()) {
   }
 }
 
+const SYNC_KULLANIM = 'kullanim: sync [--root <dir>] [--kaynak git|arsiv] [--surum vYYYYMMDDHHMM] [--ez] [--harness opencode|claude|codex|dsh] [--hook] [--level 0|1|2] [--mode junction|copy] [--dest <dir>]'
+
+// sync seceneklerini okur ve dogrular; girdi denetimi kilit alinmadan ve hicbir seye dokunulmadan yapilir, gecersiz girdide null doner
+function syncSecenekleriniOku(argv) {
+  const kaynakHam = bayrakOku(argv, '--kaynak', undefined)
+  if (kaynakHam !== undefined && kaynakHam !== 'git' && kaynakHam !== 'arsiv') return null
+  const surumHam = bayrakOku(argv, '--surum', undefined)
+  if (surumHam !== undefined && !DAMGA_BICIMI.test(surumHam)) return null
+  const seviyeHam = bayrakOku(argv, '--level', null)
+  if (seviyeHam !== null && (!/^\d+$/.test(seviyeHam) || Number(seviyeHam) > 2)) return null
+  const harnessHam = bayrakOku(argv, '--harness', undefined)
+  if (harnessHam !== undefined && !HARNESS_HEDEFLERI[harnessHam]) return null
+  return {
+    root: bayrakOku(argv, '--root', undefined),
+    kaynak: kaynakHam,
+    surum: surumHam,
+    ez: argv.includes('--ez'),
+    harness: harnessHam,
+    hook: argv.includes('--hook'),
+    seviye: seviyeHam !== null ? Number(seviyeHam) : undefined,
+    mod: bayrakOku(argv, '--mode', undefined),
+    dest: bayrakOku(argv, '--dest', undefined),
+  }
+}
+
 // sync orkestratoru: kilit -> icerik -> install yeniden yurutme -> temizlik -> doctor -> profil
 export async function syncCalistir(secenek = {}) {
   const ev = secenek.evDizini ?? homedir()
@@ -1498,29 +1525,10 @@ async function anaCalistir(argv) {
     return 0
   }
   if (komut === 'sync') {
-    // girdi denetimi kilit alınmadan ve hiçbir şeye dokunulmadan yapılır
-    const kullanim = 'kullanim: sync [--root <dir>] [--kaynak git|arsiv] [--surum vYYYYMMDDHHMM] [--ez] [--harness opencode|claude|codex|dsh] [--hook] [--level 0|1|2] [--mode junction|copy] [--dest <dir>]'
-    const kaynakHam = bayrakOku(argv, '--kaynak', undefined)
-    if (kaynakHam !== undefined && kaynakHam !== 'git' && kaynakHam !== 'arsiv') { console.error(kullanim); return 2 }
-    const surumHam = bayrakOku(argv, '--surum', undefined)
-    if (surumHam !== undefined && !DAMGA_BICIMI.test(surumHam)) { console.error(kullanim); return 2 }
-    const seviyeHam = bayrakOku(argv, '--level', null)
-    if (seviyeHam !== null && (!/^\d+$/.test(seviyeHam) || Number(seviyeHam) > 2)) { console.error(kullanim); return 2 }
-    const harnessHam = bayrakOku(argv, '--harness', undefined)
-    if (harnessHam !== undefined && !HARNESS_HEDEFLERI[harnessHam]) { console.error(kullanim); return 2 }
+    const secenek = syncSecenekleriniOku(argv)
+    if (!secenek) { console.error(SYNC_KULLANIM); return 2 }
     try {
-      return await syncCalistir({
-        root: bayrakOku(argv, '--root', undefined),
-        kaynak: kaynakHam,
-        surum: surumHam,
-        ez: argv.includes('--ez'),
-        harness: harnessHam,
-        hook: argv.includes('--hook'),
-        seviye: seviyeHam !== null ? Number(seviyeHam) : undefined,
-        mod: bayrakOku(argv, '--mode', undefined),
-        dest: bayrakOku(argv, '--dest', undefined),
-        ortam: process.env,
-      })
+      return await syncCalistir({ ...secenek, ortam: process.env })
     } catch (e) {
       console.error(`HATA ${e.code ?? 'hata'}: ${e.message}`)
       return 1

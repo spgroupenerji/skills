@@ -13,6 +13,18 @@ import SpCorePlugin, { oturumDurumuYarat, baglamOlayiniIsle } from './opencode/s
 
 const depokoku = fileURLToPath(new URL('..', import.meta.url))
 
+// git komutunu verilen dizin ve ortamla calistirir; sifir disi cikista testi kirdirir ve sonucu dondurur
+function gitKomutu(cwd, ortam, ...args) {
+  const r = spawnSync('git', args, { cwd, env: ortam, encoding: 'utf8', windowsHide: true })
+  assert.equal(r.status, 0, `git ${args.join(' ')} basarisiz: ${r.stderr}`)
+  return r
+}
+
+// sync alt surecini tek bicimde calistirir: betik koku, icerik koku, ortam ve ek argumanlar
+function syncSureci(betikKoku, kok, ortam, ...ek) {
+  return spawnSync(process.execPath, [join(betikKoku, 'core', 'sp-core.mjs'), 'sync', '--root', kok, ...ek], { encoding: 'utf8', env: ortam, cwd: tmpdir() })
+}
+
 function geciciKok(skilller) {
   const kok = mkdtempSync(join(tmpdir(), 'spcore-'))
   mkdirSync(join(kok, 'core'), { recursive: true })
@@ -862,11 +874,7 @@ function taklitUzakKur({ etiketsizCommit = false } = {}) {
     GIT_CONFIG_KEY_0: `url.${kaynak.replaceAll('\\', '/')}\\.insteadOf`,
     GIT_CONFIG_VALUE_0: 'https://github.com/spgroupenerji/skills.git',
   }
-  const gitKok = (args) => {
-    const r = spawnSync('git', args, { cwd: kaynak, env: ortam, encoding: 'utf8', windowsHide: true })
-    assert.equal(r.status, 0, `git ${args.join(' ')} basarisiz: ${r.stderr}`)
-    return r
-  }
+  const gitKok = (args) => gitKomutu(kaynak, ortam, ...args)
   const tazele = () => {
     const r = spawnSync(process.execPath, [join(kaynak, 'core', 'sp-core.mjs'), 'build', '--root', kaynak], { encoding: 'utf8' })
     assert.equal(r.status, 0, r.stdout + r.stderr)
@@ -928,7 +936,7 @@ test('itilmemis committe YEREL-DEGISIKLIK, --ez ile etiket commitine doner', (t)
   if (!gitVarMi()) return t.skip('git yok')
   const uzak = taklitUzakKur(); const klon = tuketiciKlonla(uzak)
   const ev = mkdtempSync(join(tmpdir(), 'sp-ev-'))
-  const g = (args) => { const r = spawnSync('git', args, { cwd: klon, env: uzak.ortam, encoding: 'utf8', windowsHide: true }); assert.equal(r.status, 0, r.stderr) }
+  const g = (args) => gitKomutu(klon, uzak.ortam, ...args)
   writeFileSync(join(klon, 'yerel.txt'), 'x', 'utf8')
   g(['add', '-A']); g(['commit', '-m', 'yerel is'])
   const yerelBas = gitCalistir(klon, ['rev-parse', 'HEAD'], { ortam: uzak.ortam }).trim()
@@ -1205,7 +1213,7 @@ test('sync CLI git yolu: SENKRON satiri, profil, kirik baglanti temizligi', asyn
   const klon = tuketiciKlonla(t)
   const ev = mkdtempSync(join(tmpdir(), 'sp-ev-')); const hedef = join(ev, 'hedef')
   const ortam = { ...process.env, ...t.ortam, USERPROFILE: ev, HOME: ev }
-  const sur = (...ek) => spawnSync(process.execPath, [join(klon, 'core', 'sp-core.mjs'), 'sync', '--root', klon, ...ek], { encoding: 'utf8', env: ortam, cwd: tmpdir() })
+  const sur = (...ek) => syncSureci(klon, klon, ortam, ...ek)
   const a = sur('--harness', 'claude', '--dest', hedef)
   assert.equal(a.status, 0, a.stdout + a.stderr)
   assert.match(a.stdout, /^SENKRON kaynak=git damga=v202601020000 onceki=yok commit=[0-9a-f]{7,40}$/m)
@@ -1237,7 +1245,7 @@ test('sync install ve doctor alt sureci 1 ile cikarsa HATA ile 1 doner', (t) => 
   const t0 = taklitUzakKur(); const klon = tuketiciKlonla(t0)
   const ev = mkdtempSync(join(tmpdir(), 'sp-ev-')); const hedef = join(ev, 'hedef')
   const ortam = { ...process.env, ...t0.ortam, USERPROFILE: ev, HOME: ev }
-  const g = (args) => { const r = spawnSync('git', args, { cwd: klon, env: t0.ortam, encoding: 'utf8', windowsHide: true }); assert.equal(r.status, 0, r.stderr) }
+  const g = (args) => gitKomutu(klon, t0.ortam, ...args)
   // sahte alt surec klonun core/sp-core.mjs ina yazilir; skip-worktree reset --hard in geri yazmasini engeller
   g(['update-index', '--skip-worktree', 'core/sp-core.mjs'])
   const sur = () => spawnSync(process.execPath, [join(depokoku, 'core', 'sp-core.mjs'), 'sync', '--root', klon, '--harness', 'claude', '--dest', hedef, '--mode', 'copy'], { encoding: 'utf8', env: ortam, cwd: tmpdir() })
@@ -1264,7 +1272,7 @@ test('sync CLI girdi dogrulamasi 2 ile cikar ve ev dizinine dokunmaz', () => {
   const ev = mkdtempSync(join(tmpdir(), 'sp-ev-'))
   const bosKok = mkdtempSync(join(tmpdir(), 'sp-bos-'))
   const ortam = { ...process.env, USERPROFILE: ev, HOME: ev }
-  const kos = (...ek) => spawnSync(process.execPath, [join(depokoku, 'core', 'sp-core.mjs'), 'sync', '--root', bosKok, ...ek], { encoding: 'utf8', env: ortam, cwd: tmpdir() })
+  const kos = (...ek) => syncSureci(depokoku, bosKok, ortam, ...ek)
   const hatali = kos('--kaynak', 'elYazisi')
   assert.equal(hatali.status, 2, hatali.stdout + hatali.stderr)
   assert.match(hatali.stderr, /kullanim/)
