@@ -8,7 +8,7 @@ SP GROUP projelerinde kullanılan ajan yeteneklerinin (skill) tek deposu. Her ye
 - `description` tetikleyicileriyle otomatik yüklenen, platformdan bağımsız yetenek tanımları
 - Tek katalog tablosu ve yeni yetenek ekleme kuralları ile ölçeklenen depo düzeni
 - Sabit beceri/kaynak sayısı varsayımı yoktur; katalog ve kurulum depodaki dizinlerden çalışma anında keşfedilir
-- `core/` çekirdeği: üretilen dizin, çevrimdışı çözümleyici, `doctor` kapıları, bench ölçümü ve harness kurulumu (bkz. Core bölümü)
+- `core/` çekirdeği: üretilen dizin, çevrimdışı çözümleyici, `doctor` kapıları, bench ölçümü, harness kurulumu ve damga kilitli senkron (bkz. Core bölümü)
 - Tek kaynak depo; geliştirmede junction, junction desteklenmiyorsa kopyalama ile kurulum
 - Türkçe imla ve ASCII uyumlu Türkçe kod isimlendirmesi standardı
 - Git üzerinde LF satır sonu politikası (`.gitattributes`); Windows'ta CRLF karışması önlenir
@@ -33,7 +33,30 @@ Yeni yetenek eklendiğinde bu tabloya satır eklenir; sabit bir beceri sayısı 
 
 ## Kurulum
 
-Yetenekler derleme gerektirmez (Node ≥22 yeter). Depo tek doğruluk kaynağıdır. Kurulum `core` çekirdeğiyle tek komutta yapılır; varsayılan mod junction'dır, `--mode copy` kopyalar. Kurulum yabancı dizini ezmez, atlananları raporlar. DSH, proje kökündeki `SKILL.md` dosyalarını yerinde keşfetmez; kurulum zorunludur ve keşif tek seviyelidir.
+Yetenekler derleme gerektirmez (Node ≥22 yeter). Tüketici makinede GitHub oturumu gerekmez; depo herkese açıktır ve kurulum `sync` komutuyla yapılır. İçerik dizini olarak `%USERPROFILE%\sp-skills` tercih edilir: `C:\` altındaki bir dizin yönetici hakları isterken kullanıcı profil dizini istermez. Kurulum varsayılan modda junction kurar, `--mode copy` kopyalar; yabancı dizini ezmez, atlananları raporlar. DSH, proje kökündeki `SKILL.md` dosyalarını yerinde keşfetmez; kurulum zorunludur ve keşif tek seviyelidir.
+
+**Git varsa:**
+
+```powershell
+git clone https://github.com/spgroupenerji/skills.git %USERPROFILE%\sp-skills
+cd %USERPROFILE%\sp-skills
+npm link
+sp-skills doctor                        # OZET ... satırı basmalı
+sp-skills sync --harness claude --hook  # istenen harness; adlar aşağıdaki tabloda
+```
+
+**Git yoksa (yalnız Node.js):**
+
+```powershell
+npx --yes https://github.com/spgroupenerji/skills/archive/refs/heads/main.tar.gz sync --kaynak arsiv --harness claude --hook
+cd %USERPROFILE%\sp-skills
+npm link
+sp-skills sync
+```
+
+Arşiv yolu, yayımlanmış en yeni etiketin `tar.gz` arşivini indirir ve her dosyayı etiketin git blob özetiyle GitHub API üzerinden doğrular; kimlik bilgisi istemez, ancak `github.com` ve `api.github.com` ağ erişimi gerekir. İlk komut içeriği `%USERPROFILE%\sp-skills` altına kurar; `npm link` sonrası güncellemeler herhangi bir dizinden `sp-skills sync` ile yapılır.
+
+Geliştirme makinesinde (depo klonunda) kurulum doğrudan çekirdekle yapılır:
 
 ```powershell
 # Depo kökünde:
@@ -52,6 +75,60 @@ Elle junction yedek yoldur: yetenek dizinlerini hedef klasöre `New-Item -ItemTy
 | OpenCode | `~/.config/opencode/skills/<yetenek-adı>/` (+ `--hook` ile plugin: `~/.config/opencode/plugins/`) |
 | Codex | `~/.codex/skills/<yetenek-adı>/` (doğrulanmalı) |
 | Cursor / Windsurf / MCP host | İlgili platformun yetenek veya kural dizini (sürüme göre doğrulanmalı) |
+
+## Günlük kullanım (iş yeri)
+
+Herhangi bir dizinden tek komut:
+
+```powershell
+sp-skills sync
+```
+
+Komut sırayla şunu yapar: uzak depodaki en yeni `vYYYYMMDDHHMM` damgasını getirir → içerik dizinini bu damgaya eşitler → kayıtlı harness profil(ler)i için `install` adımını yeniden çalıştırır → silinen yeteneklerin bayat bağlantı ve işaretli kopyalarını kaldırır → `doctor` ile doğrular. Özet satırları:
+
+```text
+SENKRON kaynak=git damga=v202612261530 onceki=v202612150423 commit=abc1234
+kaldirilan=1 temizlenen=0
+dogrulama=tamam
+```
+
+Kurulum alt sürecinin kendi satırları (`hedef=... harness=... mod=...`, `kurulan=N atlanan=M`, `ATLANDI`, `hook:`) ve `doctor` alt sürecinin `OZET` satırı aynen aktarılır. Çıkış kodları: `0` tamam, `1` işletme hatası (`HATA <KOD>: <ileti>`), `2` kullanım hatası (kullanım satırı basılır).
+
+Komutun bayrakları:
+
+```text
+kullanim: sync [--root <dir>] [--kaynak git|arsiv] [--surum vYYYYMMDDHHMM] [--ez] [--harness opencode|claude|codex|dsh] [--hook] [--level 0|1|2] [--mode junction|copy] [--dest <dir>]
+```
+
+`--root` içerik dizinini, `--kaynak` taşıyıcıyı (git klonu ya da arşiv), `--surum` hedef damgayı, `--ez` yerel durum ezmeyi, `--harness`/`--hook`/`--level`/`--mode`/`--dest` kurulum seçeneklerini belirler.
+
+## Ne zaman `--ez` gerekir (güvenlik)
+
+`sync` içerik dizinini yayımlanmış damgaya eşitleyen sert bir komuttur; yerel durum tespit edince `--ez` olmadan `HATA YEREL-DEGISIKLIK` ile durur ve ağaca dokunmaz. `--ez` şu durumlarda gerekir:
+
+- İçerik dizininde izlenen dosya değişmiş ya da izlenmeyen dosya var (git yolu).
+- Dalın upstream'i varsa ve upstream'e itilmemiş commit var (git yolu).
+- Diskteki içerik, son doğrulanan ağaç özetinden farklı (arşiv yolu).
+- Hiç senkronlanmamış, boş olmayan bir dizine ilk arşiv senkronu (arşiv yolu).
+
+Geliştirme (ev) makinesinde geliştirme klonunda `sp-skills sync` çalıştırmayın: klon, `sync` hedefi değil kaynağıdır; henüz commit'lenmemiş iş `YEREL-DEGISIKLIK` korumasına takılır.
+
+## Geri alma
+
+İş yerinde önceki damgaya dönmek için sürümü kilitleyin:
+
+```powershell
+sp-skills sync --surum <önceki-damga>
+```
+
+## Sorun giderme
+
+| Belirti | Neden ve çözüm |
+| --- | --- |
+| `sp-skills` bulunamıyor ya da `doctor` `OZET` satırı basmıyor | npm'in küresel `bin` dizini PATH'te değildir: depo dizininde `npm link` çalıştırın ve `%APPDATA%\npm` yolunun PATH'te olduğunu denetleyin |
+| PowerShell betik ilkesi `.ps1` shim'ini engelliyor | `sp-skills.cmd` ile çağırın ya da cmd kullanın |
+| Kurumsal proxy arşiv yolunu kesiyor | Git yolu git'in kendi proxy yapılandırmasını kullanır; arşiv yolu `NODE_USE_ENV_PROXY=1` ortam değişkenine saygı duyar (Node.js v22.21+ / v24 — doğrulanmalı) |
+| `HATA API-LIMIT` | GitHub API oran sınırı (kimliksiz saatte 60 istek/IP): sonra yeniden deneyin ya da etiket listeleme isteğini atlamak için `--surum <damga>` ile kilitleyin |
 
 ## Kullanım
 
@@ -124,6 +201,7 @@ DSH yalnız `name` ve `description` alanlarını okur; `description` katalogda 5
 | `bench [--gate]` | `core/bench/cases.json` üzerinde resolver–baz çizgisi ölçümü ve kapı hükmü |
 | `hook --harness <ad>` | stdin JSON → pointer blok; her hatada fail-open (boş çıktı, çıkış 0) |
 | `install --harness <ad>` | Skill'leri + core'u hedef harness'a kurar; `--hook` ile hook/plugin ekler |
+| `sync` | Tüketici makineyi en yeni `vYYYYMMDDHHMM` yayın damgasına sert senkronlar: kilit → içerik getir (git/arşiv) → `install` yeniden yürütme → bayat bağlantı temizliği → `doctor` doğrulama; `--surum` damga kilitler, `--ez` yerel durumu ezmeyi onaylar |
 
 Seviyeler: `0` yalnız CLI/dizin (hook yok), `1` pointer-only öneri bloğu (varsayılan), `2` composes bağımlılık genişletmesiyle. Tetik/olumsuz tetik/composes tanımları frontmatter'da değil `core/meta.json`'dadır (DSH yalnız name+description okur).
 
@@ -143,6 +221,16 @@ Seviyeler: `0` yalnız CLI/dizin (hook yok), `1` pointer-only öneri bloğu (var
 - Yeteneklerdeki komut ve betikler yalnızca yetki verilen kapsamda çalıştırılır; yıkıcı işlemler açık onay gerektirir.
 - Yeteneğe özgü güvenlik gereksinimleri kendi `SKILL.md` dosyasında tanımlanır.
 
+## Yayın akışı (ev)
+
+1. Doğrulama bölümündeki komutlar yeşil.
+2. Yeni damga verilir: Türkiye saatiyle `vYYYYMMDDHHMM`.
+3. `package.json` `version` alanı damgadan türetilir: `yıl.(ay-1)*100+gün.saat*100+dakika` (örn. `v202612261530` → `2026.1126.1530`).
+4. Commit → `git tag <damga>` → `git push origin main --follow-tags`.
+5. `gh release create <damga> --verify-tag --title <damga>` ile etiket için GitHub Release açılır.
+
+Etiketsiz push tüketici makinelere ulaşmaz: `sync` hedefi dal ucu değil, en yeni yayın damgasıdır.
+
 ## Doğrulama
 
 Depo kökünde aşağıdaki komutlar çalıştırılır:
@@ -156,6 +244,8 @@ node --test core/sp-core.test.mjs
 node core/sp-core.mjs bench --gate
 ```
 
+`git status --short` boş dönmelidir: işlenmemiş ya da izlenmeyen değişiklik kalmamalıdır.
+
 `doctor` denetimlerin tamamını tek komutta yapar: her yetenek dizininde `SKILL.md` ve geçerli frontmatter varlığı, açıklama uzunluğu (sert sınır 480, hedef 240 karakter), sürüm damgası biçimi ve katalog eşitliği, üretilmiş dizin tazeliği, gövde satır sınırı ve referans bağlantılarının varlığı. Sürüm damgası `vYYYYMMDDHHMM` biçiminde olmalı; frontmatter, katalog ve release tag'de aynı değeri taşımalıdır.
 
 ## Sürümleme ve Bakım
@@ -163,6 +253,8 @@ node core/sp-core.mjs bench --gate
 - Her yetenek kendi `vYYYYMMDDHHMM` yayın damgasıyla bağımsız sürümlenir; depo genelinde ortak sürüm numarası tutulmaz.
 - Damga; `SKILL.md` frontmatter'ı, katalog satırı ve aynı adlı release tag'inde birebir aynı olur; her yayında tag oluşturulup uzak depoya gönderilir.
 - Katalog tablosu, dizin içeriğiyle her değişiklikte eşitlenir.
+- Depo genelindeki her yayında `package.json` `version` alanı damgadan türetilir: `yıl.(ay-1)*100+gün.saat*100+dakika` (örn. `v202612261530` → `2026.1126.1530`); yetenek damgaları bağımsız kalır.
+- Tasarım ve plan belgeleri depoya girmez; yerelde `md/superpowers/` altında tutulur, hiçbir koşulda commit edilmez.
 - Değişiklikler tek amaçlı, kısa ve emir kipiyle yazılmış commit mesajlarıyla iletilir.
 
 ## Lisans
