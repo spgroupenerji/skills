@@ -726,6 +726,7 @@ export const UZAK_SUNUCU = 'github.com'
 export const UZAK_DEPO = 'spgroupenerji/skills'
 const DAMGA_BICIMI = /^v\d{12}$/
 const VARSAYILAN_DAL = 'main'
+const VARSAYILAN_ICERIK_DIZINI = 'sp-skills'
 const UZAK_DAL_ONEKI = /^origin\//
 // yerel değişiklik ve yabancı dizin iletilerinde en çok bu kadar girdi adı listelenir
 const YEREL_DEGISIKLIK_LISTE_SINIRI = 5
@@ -824,8 +825,8 @@ export function gitIcerigiGetir({ kok, damga = null, ez = false, ortam = process
   try {
     gitCalistir(kok, ['rev-parse', '--verify', `origin/${dal}`], { ortam })
     yayimlanmamis = Number(gitCalistir(kok, ['rev-list', '--count', `${commit}..origin/${dal}`], { ortam }).trim())
-  } catch { /* origin/<dal> yoksa sayac null kalir */ }
-  return { damga, onceki, commit, temizlenen, yayimlanmamis }
+  } catch { /* origin/<dal> dogrulanamazsa karsilastirma olmaz; ozet dal=yok yazar */ dal = null }
+  return { damga, onceki, commit, temizlenen, yayimlanmamis, dal }
 }
 
 export const ARSIV_TABANI = {
@@ -835,7 +836,11 @@ export const ARSIV_TABANI = {
 export const INDIRME_ZAMAN_ASIMI_MS = 60000
 export const INDIRME_EN_COK_BAYT = 64 * 1024 * 1024
 export const API_ZAMAN_ASIMI_MS = 30000
+export const API_SAYFA_BOYUTU = 100
+export const KISA_COMMIT_UZUNLUK = 7
 export const ISTEK_UST_BILGILERI = { 'User-Agent': 'sp-skills', Accept: 'application/vnd.github+json' }
+// baglanti hatasinda ipucu uretmek icin taranacak proxy ortam degiskenleri
+const PROXY_ORTAM_ANAHTARLARI = ['HTTPS_PROXY', 'https_proxy', 'HTTP_PROXY', 'http_proxy']
 
 // git blob ozeti: "blob <bayt>\0" onekli icerigin sha1 i
 export function blobSha1(icerik) {
@@ -966,6 +971,12 @@ async function akitVeSinirla(yanit, enCokBayt, adres) {
   return Buffer.concat(parcalar)
 }
 
+// baglanti hatasinda kurulu proxy degiskeni icin ipucu uretir; NODE_USE_ENV_PROXY=1 zaten etkinse ipucu gerekmez
+export function proxyIpucu(ortam = process.env) {
+  const kurulu = PROXY_ORTAM_ANAHTARLARI.some((a) => Boolean(ortam?.[a]))
+  return kurulu && ortam?.NODE_USE_ENV_PROXY !== '1' ? ' (proxy bulundu; NODE_USE_ENV_PROXY=1 ile çalıştırmayı deneyin)' : ''
+}
+
 // arsivi zaman asimi, yonlendirme ve boyut sinirlariyla indirir
 export async function indir(url, secenek = {}) {
   const { zamanAsimiMs = INDIRME_ZAMAN_ASIMI_MS, enCokBayt = INDIRME_EN_COK_BAYT, yonlendirme = 5 } = secenek
@@ -975,7 +986,7 @@ export async function indir(url, secenek = {}) {
     try {
       yanit = await fetch(adres, { redirect: 'manual', headers: ISTEK_UST_BILGILERI, signal: AbortSignal.timeout(zamanAsimiMs) })
     } catch (e) {
-      throw hata('INDIRME-HATASI', `indirme başarısız: ${adres} (${e.cause?.message ?? e.message})`)
+      throw hata('INDIRME-HATASI', `indirme başarısız: ${adres} (${e.cause?.message ?? e.message})${proxyIpucu()}`)
     }
     if (yanit.status >= 300 && yanit.status < 400) {
       const yer = yanit.headers.get('location')
@@ -997,7 +1008,7 @@ export async function apiGetir(yol, taban, { zamanAsimiMs = API_ZAMAN_ASIMI_MS }
     if (e?.name === 'AbortError' || e?.name === 'TimeoutError') {
       throw hata('ZAMAN-ASIMI', `GitHub API zaman aşımına uğradı: ${yol}`)
     }
-    throw hata('API-HATASI', `GitHub API ulaşılamadı: ${yol} (${e.cause?.message ?? e.message})`)
+    throw hata('API-HATASI', `GitHub API ulaşılamadı: ${yol} (${e.cause?.message ?? e.message})${proxyIpucu()}`)
   }
   if (yanit.status === 403 || yanit.status === 429) {
     throw hata('API-LIMIT', `GitHub API limiti aşıldı (${yanit.status}): ${yol}`)
@@ -1072,7 +1083,7 @@ export async function arsivIcerigiGetir({ kok, damga = null, ez = false, taban =
   }
   let commit = null
   if (!damga) {
-    const etiketler = await apiGetir('/tags?per_page=100', taban)
+    const etiketler = await apiGetir(`/tags?per_page=${API_SAYFA_BOYUTU}`, taban)
     damga = enYeniDamga((Array.isArray(etiketler) ? etiketler : []).map((t) => t?.name))
     if (!damga) throw hata('DAMGA-YOK', 'uzak depoda geçerli vYYYYMMDDHHMM damgası yok')
     commit = etiketler.find((t) => t?.name === damga)?.commit?.sha ?? null
@@ -1189,6 +1200,8 @@ function syncSecenekleriniOku(argv) {
   if (seviyeHam !== null && (!/^\d+$/.test(seviyeHam) || Number(seviyeHam) > 2)) return null
   const harnessHam = bayrakOku(argv, '--harness', undefined)
   if (harnessHam !== undefined && !HARNESS_HEDEFLERI[harnessHam]) return null
+  const modHam = bayrakOku(argv, '--mode', undefined)
+  if (modHam !== undefined && modHam !== 'junction' && modHam !== 'copy') return null
   return {
     root: bayrakOku(argv, '--root', undefined),
     kaynak: kaynakHam,
@@ -1197,7 +1210,7 @@ function syncSecenekleriniOku(argv) {
     harness: harnessHam,
     hook: argv.includes('--hook'),
     seviye: seviyeHam !== null ? Number(seviyeHam) : undefined,
-    mod: bayrakOku(argv, '--mode', undefined),
+    mod: modHam,
     dest: bayrakOku(argv, '--dest', undefined),
   }
 }
@@ -1206,20 +1219,21 @@ function syncSecenekleriniOku(argv) {
 export async function syncCalistir(secenek = {}) {
   const ev = secenek.evDizini ?? homedir()
   const cikti = secenek.cikti ?? ((satir) => console.log(satir))
+  const hataCikti = secenek.hataCikti ?? ((satir) => console.error(satir))
   const birak = kilitAl(ev)
   try {
     const profilOnceki = profilOku(ev)
     const kokOnerilen = resolve(secenek.root ?? profilOnceki.kok ?? modulKoku())
     const kaynak = secenek.kaynak ?? profilOnceki.kaynak ?? (existsSync(join(kokOnerilen, '.git')) ? 'git' : 'arsiv')
     // acik kok ya da profil verilmemisse arsiv icerigi ev dizinine kurulur (npx onyuzleme)
-    const kok = kaynak === 'arsiv' && !secenek.root && !profilOnceki.kok ? join(homedir(), 'sp-skills') : kokOnerilen
+    const kok = kaynak === 'arsiv' && !secenek.root && !profilOnceki.kok ? join(homedir(), VARSAYILAN_ICERIK_DIZINI) : kokOnerilen
     const ez = secenek.ez ?? false
     const ortam = secenek.ortam ?? process.env
     const hedefDamga = secenek.surum ?? null
     const icerik = kaynak === 'git'
       ? gitIcerigiGetir({ kok, damga: hedefDamga, ez, ortam, evDizini: ev })
       : await arsivIcerigiGetir({ kok, damga: hedefDamga, ez, taban: secenek.taban ?? ARSIV_TABANI, evDizini: ev })
-    cikti(`SENKRON kaynak=${kaynak} damga=${icerik.damga} onceki=${icerik.onceki ?? 'yok'} commit=${String(icerik.commit).slice(0, 7)}`)
+    cikti(`SENKRON kaynak=${kaynak} damga=${icerik.damga} onceki=${icerik.onceki ?? 'yok'} commit=${String(icerik.commit).slice(0, KISA_COMMIT_UZUNLUK)} dal=${icerik.dal ?? 'yok'}`)
     const profil = profilOku(ev)
     const profiller = profil.profiler.filter((p) => p?.harness)
     if (!profiller.length && !secenek.harness) {
@@ -1267,7 +1281,7 @@ export async function syncCalistir(secenek = {}) {
     try {
       profilYaz(profilSon, ev)
     } catch (e) {
-      cikti(`HATA ${e.code ?? 'hata'}: ${e.message}`)
+      hataCikti(`HATA ${e.code ?? 'hata'}: ${e.message}`)
       return 1
     }
     cikti('dogrulama=tamam')

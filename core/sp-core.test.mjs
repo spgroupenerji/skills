@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { createServer } from 'node:http'
 import { gzipSync } from 'node:zlib'
-import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir, yetenekCoz, bloguUret, tabanCizgiCoz, metrikleriHesapla, kapiKarariVer, hookGirdisiOku, hookCiktisiUret, gorulduOku, gorulduYaz, durumYolu, kurCalistir, anaGirisMi, surumDenSemver, profilYolu, profilOku, profilYaz, kirikBaglantilariTemizle, gitCalistir, originDogrula, enYeniDamga, gitIcerigiGetir, blobSha1, agactanHarita, tarCoz, arsivCoz, agacOzetiHesapla, dizindenHarita, indir, apiGetir, arsivIcerigiGetir, kilitAl, syncCalistir, urlKullaniciBilgisiMaskele } from './sp-core.mjs'
+import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir, yetenekCoz, bloguUret, tabanCizgiCoz, metrikleriHesapla, kapiKarariVer, hookGirdisiOku, hookCiktisiUret, gorulduOku, gorulduYaz, durumYolu, kurCalistir, anaGirisMi, surumDenSemver, profilYolu, profilOku, profilYaz, kirikBaglantilariTemizle, gitCalistir, originDogrula, enYeniDamga, gitIcerigiGetir, blobSha1, agactanHarita, tarCoz, arsivCoz, agacOzetiHesapla, dizindenHarita, indir, apiGetir, arsivIcerigiGetir, kilitAl, syncCalistir, urlKullaniciBilgisiMaskele, proxyIpucu } from './sp-core.mjs'
 import SpCorePlugin, { oturumDurumuYarat, baglamOlayiniIsle } from './opencode/sp-core.plugin.mjs'
 
 const depokoku = fileURLToPath(new URL('..', import.meta.url))
@@ -915,6 +915,7 @@ test('gitIcerigiGetir izlenmeyeni --ez sizin korur, --ez ile temizler, commit es
   assert.equal(existsSync(join(klon, 'izlenmeyen.txt')), true)
   const r = gitIcerigiGetir({ kok: klon, ez: true, ortam: uzak.ortam, evDizini: ev })
   assert.equal(r.damga, 'v202601020000'); assert.equal(r.onceki, null)
+  assert.equal(r.dal, 'main')
   assert.deepEqual(r.temizlenen, ['izlenmeyen.txt'])
   assert.equal(existsSync(join(klon, 'sp-iki', 'SKILL.md')), true)
   assert.equal(gitCalistir(klon, ['status', '--porcelain'], { ortam: uzak.ortam }).trim(), '')
@@ -945,6 +946,17 @@ test('itilmemis committe YEREL-DEGISIKLIK, --ez ile etiket commitine doner', (t)
   const r = gitIcerigiGetir({ kok: klon, ez: true, ortam: uzak.ortam, evDizini: ev })
   assert.equal(gitCalistir(klon, ['rev-parse', 'HEAD'], { ortam: uzak.ortam }).trim(), r.commit)
   assert.equal(r.damga, 'v202601020000')
+})
+
+test('origin dal dogrulanamazsa gitIcerigiGetir dal=null doner', (t) => {
+  if (!gitVarMi()) return t.skip('git yok')
+  const uzak = taklitUzakKur(); const klon = tuketiciKlonla(uzak)
+  const ev = mkdtempSync(join(tmpdir(), 'sp-ev-'))
+  // origin/HEAD hayali dala baglanir; origin/<dal> dogrulanamaz, karsilastirma yapilmaz
+  gitKomutu(klon, uzak.ortam, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/hayalDali')
+  const r = gitIcerigiGetir({ kok: klon, ez: true, ortam: uzak.ortam, evDizini: ev })
+  assert.equal(r.dal, null)
+  assert.equal(r.yayimlanmamis, null)
 })
 
 test('yabanci origin YABANCI-DEPO verir ve token yazilmaz', () => {
@@ -1095,6 +1107,15 @@ test('apiGetir zaman asiminda ZAMAN-ASIMI verir', async () => {
   try {
     await assert.rejects(apiGetir('/tags?per_page=100', sunucu.taban, { zamanAsimiMs: 200 }), { code: 'ZAMAN-ASIMI' })
   } finally { await sunucu.kapat() }
+})
+
+test('proxyIpucu proxy degiskeninde ipucu dondurur, yoksa bos doner', () => {
+  const ipucu = ' (proxy bulundu; NODE_USE_ENV_PROXY=1 ile çalıştırmayı deneyin)'
+  assert.equal(proxyIpucu({ HTTPS_PROXY: 'http://p:8080' }), ipucu)
+  assert.equal(proxyIpucu({ https_proxy: 'x' }), ipucu)
+  assert.equal(proxyIpucu({ HTTP_PROXY: 'x', NODE_USE_ENV_PROXY: '1' }), '')
+  assert.equal(proxyIpucu({ NODE_USE_ENV_PROXY: '1' }), '')
+  assert.equal(proxyIpucu({}), '')
 })
 
 test('blobSha1 git blob ozeti verir, agacOzeti siraya duyarli', () => {
@@ -1262,7 +1283,7 @@ test('sync CLI git yolu: SENKRON satiri, profil, kirik baglanti temizligi', asyn
   const sur = (...ek) => syncSureci(klon, klon, ortam, ...ek)
   const a = sur('--harness', 'claude', '--dest', hedef)
   assert.equal(a.status, 0, a.stdout + a.stderr)
-  assert.match(a.stdout, /^SENKRON kaynak=git damga=v202601020000 onceki=yok commit=[0-9a-f]{7,40}$/m)
+  assert.match(a.stdout, /^SENKRON kaynak=git damga=v202601020000 onceki=yok commit=[0-9a-f]{7,40} dal=main$/m)
   assert.match(a.stdout, /^kaldirilan=\d+ temizlenen=\d+$/m)
   assert.match(a.stdout, /^dogrulama=tamam$/m)
   assert.match(a.stdout, /UYARI.*yayımlanmamış commit/)
@@ -1274,16 +1295,17 @@ test('sync CLI git yolu: SENKRON satiri, profil, kirik baglanti temizligi', asyn
   assert.throws(() => lstatSync(join(hedef, 'sp-iki'))) // kirik baglanti kaldirildi
   const b = sur()
   assert.equal(b.status, 0, b.stdout + b.stderr)
-  assert.match(b.stdout, /^SENKRON kaynak=git damga=v202601020000 onceki=v202601010000/m)
+  assert.match(b.stdout, /^SENKRON kaynak=git damga=v202601020000 onceki=v202601010000 commit=[0-9a-f]+ dal=main$/m)
 })
 
 test('sync profili yazamazsa PROFIL-YAZILAMADI ile durur', async () => {
   const t = taklitUzakKur(); const klon = tuketiciKlonla(t)
   const ev = mkdtempSync(join(tmpdir(), 'sp-ev-')); mkdirSync(join(ev, '.sp-core'), { recursive: true }); mkdirSync(profilYolu(ev))
-  const satirlar = []
-  const r = await syncCalistir({ root: klon, harness: 'claude', dest: join(ev, 'hedef'), evDizini: ev, ortam: t.ortam, cikti: (s) => satirlar.push(s) })
+  const satirlar = []; const hataSatirlari = []
+  const r = await syncCalistir({ root: klon, harness: 'claude', dest: join(ev, 'hedef'), evDizini: ev, ortam: t.ortam, cikti: (s) => satirlar.push(s), hataCikti: (s) => hataSatirlari.push(s) })
   assert.equal(r, 1)
-  assert.ok(satirlar.some((s) => s.includes('PROFIL-YAZILAMADI')), satirlar.join('\n'))
+  assert.ok(hataSatirlari.some((s) => s.startsWith('HATA PROFIL-YAZILAMADI')), hataSatirlari.join('\n'))
+  assert.ok(!satirlar.some((s) => s.startsWith('HATA')), satirlar.join('\n'))
 })
 
 test('sync install ve doctor alt sureci 1 ile cikarsa HATA ile 1 doner', (t) => {
@@ -1326,5 +1348,6 @@ test('sync CLI girdi dogrulamasi 2 ile cikar ve ev dizinine dokunmaz', () => {
   assert.equal(kos('--level', 'x').status, 2)
   assert.equal(kos('--surum', '202601010000').status, 2)
   assert.equal(kos('--harness', 'yokOyle').status, 2)
+  assert.equal(kos('--mode', 'hardlink').status, 2)
   assert.equal(existsSync(join(ev, '.sp-core')), false)
 })
