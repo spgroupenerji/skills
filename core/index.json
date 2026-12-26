@@ -182,64 +182,12 @@
           "bayt": 10263
         },
         {
-          "yol": "scripts/__pycache__/gorsel_tedarik.cpython-314.pyc",
-          "bayt": 625
-        },
-        {
-          "yol": "scripts/__pycache__/test_gorsel_tedarik.cpython-314.pyc",
-          "bayt": 109405
-        },
-        {
           "yol": "scripts/gorsel_tedarik.py",
           "bayt": 282
         },
         {
           "yol": "scripts/tedarik/__init__.py",
           "bayt": 41
-        },
-        {
-          "yol": "scripts/tedarik/__pycache__/__init__.cpython-314.pyc",
-          "bayt": 216
-        },
-        {
-          "yol": "scripts/tedarik/__pycache__/cli.cpython-314.pyc",
-          "bayt": 60617
-        },
-        {
-          "yol": "scripts/tedarik/__pycache__/guvenlik.cpython-314.pyc",
-          "bayt": 6982
-        },
-        {
-          "yol": "scripts/tedarik/__pycache__/hata.cpython-314.pyc",
-          "bayt": 1209
-        },
-        {
-          "yol": "scripts/tedarik/__pycache__/indirici.cpython-314.pyc",
-          "bayt": 22524
-        },
-        {
-          "yol": "scripts/tedarik/__pycache__/manifest.cpython-314.pyc",
-          "bayt": 16776
-        },
-        {
-          "yol": "scripts/tedarik/__pycache__/model.cpython-314.pyc",
-          "bayt": 3764
-        },
-        {
-          "yol": "scripts/tedarik/__pycache__/ortak.cpython-314.pyc",
-          "bayt": 24119
-        },
-        {
-          "yol": "scripts/tedarik/__pycache__/renk.cpython-314.pyc",
-          "bayt": 6840
-        },
-        {
-          "yol": "scripts/tedarik/__pycache__/sabitler.cpython-314.pyc",
-          "bayt": 2244
-        },
-        {
-          "yol": "scripts/tedarik/__pycache__/yonlendirme.cpython-314.pyc",
-          "bayt": 1859
         },
         {
           "yol": "scripts/tedarik/cli.py",
@@ -260,62 +208,6 @@
         {
           "yol": "scripts/tedarik/kaynaklar/__init__.py",
           "bayt": 964
-        },
-        {
-          "yol": "scripts/tedarik/kaynaklar/__pycache__/__init__.cpython-314.pyc",
-          "bayt": 1412
-        },
-        {
-          "yol": "scripts/tedarik/kaynaklar/__pycache__/_yardimci.cpython-314.pyc",
-          "bayt": 9469
-        },
-        {
-          "yol": "scripts/tedarik/kaynaklar/__pycache__/artic.cpython-314.pyc",
-          "bayt": 6895
-        },
-        {
-          "yol": "scripts/tedarik/kaynaklar/__pycache__/cooperhewitt.cpython-314.pyc",
-          "bayt": 8899
-        },
-        {
-          "yol": "scripts/tedarik/kaynaklar/__pycache__/flickr.cpython-314.pyc",
-          "bayt": 8616
-        },
-        {
-          "yol": "scripts/tedarik/kaynaklar/__pycache__/met.cpython-314.pyc",
-          "bayt": 6120
-        },
-        {
-          "yol": "scripts/tedarik/kaynaklar/__pycache__/nasa.cpython-314.pyc",
-          "bayt": 9019
-        },
-        {
-          "yol": "scripts/tedarik/kaynaklar/__pycache__/openverse.cpython-314.pyc",
-          "bayt": 7573
-        },
-        {
-          "yol": "scripts/tedarik/kaynaklar/__pycache__/pexels.cpython-314.pyc",
-          "bayt": 5902
-        },
-        {
-          "yol": "scripts/tedarik/kaynaklar/__pycache__/pixabay.cpython-314.pyc",
-          "bayt": 6154
-        },
-        {
-          "yol": "scripts/tedarik/kaynaklar/__pycache__/polyhaven.cpython-314.pyc",
-          "bayt": 5466
-        },
-        {
-          "yol": "scripts/tedarik/kaynaklar/__pycache__/smithsonian.cpython-314.pyc",
-          "bayt": 8490
-        },
-        {
-          "yol": "scripts/tedarik/kaynaklar/__pycache__/unsplash.cpython-314.pyc",
-          "bayt": 10723
-        },
-        {
-          "yol": "scripts/tedarik/kaynaklar/__pycache__/wikimedia.cpython-314.pyc",
-          "bayt": 8038
         },
         {
           "yol": "scripts/tedarik/kaynaklar/_yardimci.py",

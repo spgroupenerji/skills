@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync, statSync, writeFileSync, existsSync, mkdirSync, cpSync, symlinkSync, lstatSync, readlinkSync, renameSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { createHash } from 'node:crypto'
-import { join, resolve, isAbsolute } from 'node:path'
+import { join, resolve, isAbsolute, extname } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 export const CEPHE_UST_SINIR = 64 * 1024
@@ -59,12 +59,23 @@ function govdeAyir(metin) {
   return m ? m[1] : metin
 }
 
+// indeks listelemesine girmeyecek makine uretimi klasor, ek ve ad kumeleri
+export const INDEKS_DISI_KLASORLER = new Set(['__pycache__', 'node_modules', '.git'])
+export const INDEKS_DISI_EKLER = new Set(['.pyc', '.pyo'])
+export const INDEKS_DISI_ADLAR = new Set(['.DS_Store', 'Thumbs.db'])
+
 function dosyalariListele(dir, kok) {
   const sonuc = []
   for (const ad of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    if (ad.name.startsWith('.') || INDEKS_DISI_ADLAR.has(ad.name)) continue
     const tamYol = join(dir, ad.name)
-    if (ad.isDirectory()) sonuc.push(...dosyalariListele(tamYol, kok))
-    else if (ad.isFile()) sonuc.push({ yol: tamYol.slice(kok.length + 1).replaceAll('\\', '/'), bayt: statSync(tamYol).size })
+    if (ad.isDirectory()) {
+      if (INDEKS_DISI_KLASORLER.has(ad.name)) continue
+      sonuc.push(...dosyalariListele(tamYol, kok))
+    } else if (ad.isFile()) {
+      if (INDEKS_DISI_EKLER.has(extname(ad.name))) continue
+      sonuc.push({ yol: tamYol.slice(kok.length + 1).replaceAll('\\', '/'), bayt: statSync(tamYol).size })
+    }
   }
   return sonuc
 }

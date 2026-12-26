@@ -75,6 +75,18 @@ test('indeksiKur 9 sp-* skillini deterministik uretir', () => {
   assert.equal(spa.composes[0].skill, 'sp-dizayn-web-uygulama')
 })
 
+test('indeks __pycache__, .pyc ve nokta girdilerini listelemez', () => {
+  const kok = geciciKok([{ id: 'sp-x', surum: 'v202612150000', icerik: skillIcerik('sp-x', 'kisa aciklama') }])
+  mkdirSync(join(kok, 'sp-x', 'scripts', '__pycache__'), { recursive: true })
+  writeFileSync(join(kok, 'sp-x', 'scripts', 'a.py'), "print('x')\n", 'utf8')
+  writeFileSync(join(kok, 'sp-x', 'scripts', '__pycache__', 'a.cpython-314.pyc'), 'x')
+  writeFileSync(join(kok, 'sp-x', 'Thumbs.db'), 'x')
+  mkdirSync(join(kok, 'sp-x', '.vscode'))
+  writeFileSync(join(kok, 'sp-x', '.vscode', 's.json'), 'x')
+  const yollar = indeksiKur(kok).skilller.find((s) => s.id === 'sp-x').referanslar.map((f) => f.yol)
+  assert.deepEqual(yollar, ['scripts/a.py'])
+})
+
 test('indeksiYaz dosyayi yazar ve ozet doner', () => {
   const kok = geciciKok([{ id: 'sp-test', surum: 'v202612150000', icerik: skillIcerik('sp-test', 'kisa aciklama') }])
   const r = indeksiYaz(kok)
