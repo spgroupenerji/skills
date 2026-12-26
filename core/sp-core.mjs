@@ -6,6 +6,7 @@ import { homedir } from 'node:os'
 import { createHash } from 'node:crypto'
 import { join, resolve, isAbsolute, extname, sep } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
+import { spawnSync } from 'node:child_process'
 
 export const CEPHE_UST_SINIR = 64 * 1024
 export const ACIKLAMA_SERT_SINIR = 480
@@ -677,6 +678,95 @@ export function kirikBaglantilariTemizle({ kok, hedef, indeks }) {
     kaldirilan.push(ad)
   }
   return { kaldirilan }
+}
+
+export const GIT_VARSAYILAN_ZAMAN_ASIMI_SN = 30
+export const GIT_FETCH_ZAMAN_ASIMI_SN = 120
+export const GIT_ORTAMI = { GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' }
+export const UZAK_SUNUCU = 'github.com'
+export const UZAK_DEPO = 'spgroupenerji/skills'
+const DAMGA_BICIMI = /^v\d{12}$/
+
+export function gitCalistir(kok, args, secenek = {}) {
+  const { zamanAsimiSn = GIT_VARSAYILAN_ZAMAN_ASIMI_SN, ortam = process.env } = secenek
+  const sonuc = spawnSync('git', args, {
+    cwd: kok,
+    env: { ...ortam, ...GIT_ORTAMI },
+    encoding: 'utf8',
+    timeout: zamanAsimiSn * 1000,
+    windowsHide: true,
+  })
+  if (sonuc.error) {
+    if (sonuc.error.code === 'ENOENT') throw hata('GIT-YOK', 'git bulunamadi; git kurulu ve PATH icinde olmali')
+    if (sonuc.error.code === 'ETIMEDOUT') throw hata('ZAMAN-ASIMI', `git zaman asimina ugradi: git ${args.join(' ')}`)
+    throw hata('GIT-HATASI', sonuc.error.message)
+  }
+  if (sonuc.status !== 0) {
+    const satirlar = String(sonuc.stderr ?? '').trim().split(/\r?\n/).filter(Boolean)
+    throw hata('GIT-HATASI', satirlar.at(-1) ?? `git basarisiz (cikis ${sonuc.status}): git ${args.join(' ')}`)
+  }
+  return sonuc.stdout
+}
+
+function depoYoluNormallestir(yol) {
+  return yol.replace(/\.git$/i, '').replace(/\/+$/, '')
+}
+
+export function originDogrula(url) {
+  let govde = String(url).trim()
+  const sema = govde.indexOf('://')
+  if (sema >= 0) govde = govde.slice(sema + 3)
+  const kullanici = govde.lastIndexOf('@')
+  if (kullanici >= 0) govde = govde.slice(kullanici + 1)
+  const ayrac = govde.search(/[/:]/)
+  const sunucu = ayrac >= 0 ? govde.slice(0, ayrac).toLowerCase() : govde.toLowerCase()
+  const yol = ayrac >= 0 ? govde.slice(ayrac + 1) : ''
+  if (sunucu !== UZAK_SUNUCU || depoYoluNormallestir(yol) !== UZAK_DEPO) {
+    throw hata('YABANCI-DEPO', `origin beklenen depo degil; yalniz ${UZAK_SUNUCU}/${UZAK_DEPO} kabul edilir`)
+  }
+}
+
+export function enYeniDamga(etiketler) {
+  const gecerli = (etiketler ?? []).filter((t) => DAMGA_BICIMI.test(t)).sort()
+  return gecerli.length ? gecerli[gecerli.length - 1] : null
+}
+
+export function gitIcerigiGetir({ kok, damga = null, ez = false, ortam = process.env, evDizini = homedir() } = {}) {
+  // origin kimligi ham kayit uzerinden dogrulanir; get-url insteadOf ile yeniden yazildigi icin kullanilmaz
+  originDogrula(gitCalistir(kok, ['config', '--get', 'remote.origin.url'], { ortam }))
+  const profil = profilOku(evDizini)
+  const onceki = profil.kok === resolve(kok) ? profil.damga : null
+  gitCalistir(kok, ['fetch', '--tags', '--prune', '--force', 'origin'], { ortam, zamanAsimiSn: GIT_FETCH_ZAMAN_ASIMI_SN })
+  damga ??= enYeniDamga(gitCalistir(kok, ['tag', '--list'], { ortam }).split(/\r?\n/).filter(Boolean))
+  if (!damga) throw hata('DAMGA-YOK', `deposunda vYYYYMMDDHHMM damgasi yok: ${kok}`)
+  let commit
+  try {
+    commit = gitCalistir(kok, ['rev-parse', '--verify', `${damga}^{commit}`], { ortam }).trim()
+  } catch {
+    throw hata('DAMGA-YOK', `damga commit'e cozulmedi: ${damga}`)
+  }
+  const durumSatirlari = gitCalistir(kok, ['status', '--porcelain', '--untracked-files=all'], { ortam }).split(/\r?\n/).filter(Boolean)
+  if (durumSatirlari.length && !ez) {
+    const yollar = durumSatirlari.slice(0, 5).map((s) => s.slice(3))
+    throw hata('YEREL-DEGISIKLIK', `yerel degisiklik var; --ez gerekir: ${yollar.join(', ')}`)
+  }
+  const temizlenen = durumSatirlari.filter((s) => s.startsWith('?? ')).map((s) => s.slice(3))
+  gitCalistir(kok, ['reset', '--hard', commit], { ortam })
+  gitCalistir(kok, ['clean', '-fd'], { ortam })
+  if (gitCalistir(kok, ['rev-parse', 'HEAD'], { ortam }).trim() !== commit
+    || gitCalistir(kok, ['status', '--porcelain', '--untracked-files=all'], { ortam }).trim() !== '') {
+    throw hata('GIT-HATASI', 'reset/clean sonrasi agac dogrulanamadi')
+  }
+  let dal = 'main'
+  try {
+    dal = gitCalistir(kok, ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD'], { ortam }).trim().replace(/^origin\//, '')
+  } catch { /* origin/HEAD yoksa main varsayilir */ }
+  let yayimlanmamis = null
+  try {
+    gitCalistir(kok, ['rev-parse', '--verify', `origin/${dal}`], { ortam })
+    yayimlanmamis = Number(gitCalistir(kok, ['rev-list', '--count', `${commit}..origin/${dal}`], { ortam }).trim())
+  } catch { /* origin/<dal> yoksa sayac null kalir */ }
+  return { damga, onceki, commit, temizlenen, yayimlanmamis }
 }
 
 export function doctorCalistir(kok) {

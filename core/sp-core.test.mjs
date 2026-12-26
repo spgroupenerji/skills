@@ -1,12 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, lstatSync, readdirSync, symlinkSync, unlinkSync, rmSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, lstatSync, readdirSync, symlinkSync, unlinkSync, rmSync, copyFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { pathToFileURL, fileURLToPath } from 'node:url'
-import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir, yetenekCoz, bloguUret, tabanCizgiCoz, metrikleriHesapla, kapiKarariVer, hookGirdisiOku, hookCiktisiUret, gorulduOku, gorulduYaz, durumYolu, kurCalistir, anaGirisMi, surumDenSemver, profilYolu, profilOku, profilYaz, kirikBaglantilariTemizle } from './sp-core.mjs'
+import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir, yetenekCoz, bloguUret, tabanCizgiCoz, metrikleriHesapla, kapiKarariVer, hookGirdisiOku, hookCiktisiUret, gorulduOku, gorulduYaz, durumYolu, kurCalistir, anaGirisMi, surumDenSemver, profilYolu, profilOku, profilYaz, kirikBaglantilariTemizle, gitCalistir, originDogrula, enYeniDamga, gitIcerigiGetir } from './sp-core.mjs'
 import SpCorePlugin, { oturumDurumuYarat, baglamOlayiniIsle } from './opencode/sp-core.plugin.mjs'
 
 const depokoku = fileURLToPath(new URL('..', import.meta.url))
@@ -792,4 +792,117 @@ test('kirik baglanti ve isaretli kopya kaldirilir, yabanci dokunulmaz', () => {
   assert.equal(existsSync(join(hedef, 'yabanci', 'a.txt')), true)
   assert.equal(existsSync(join(hedef, 'yabanci-isaret', '.sp-core-kurulum-isareti')), true)
   assert.equal(existsSync(join(hedef, 'sp-yasayan')), true)
+})
+
+function gitVarMi() {
+  return spawnSync('git', ['--version'], { encoding: 'utf8', windowsHide: true }).status === 0
+}
+
+function damgaIcerik(id, aciklama, damga) {
+  return `---\nname: ${id}\ndescription: "${aciklama}"\nversion: "${damga}"\n---\n# ${id}\n`
+}
+
+function taklitUzakKur({ etiketsizCommit = false } = {}) {
+  const kaynak = mkdtempSync(join(tmpdir(), 'sp-uzak-'))
+  const ayarKok = mkdtempSync(join(tmpdir(), 'sp-ayar-'))
+  const bosAyarDosyasi = join(ayarKok, 'bos-ayar')
+  writeFileSync(bosAyarDosyasi, '', 'utf8')
+  mkdirSync(join(kaynak, 'sp-deneme'), { recursive: true })
+  mkdirSync(join(kaynak, 'core'), { recursive: true })
+  writeFileSync(join(kaynak, 'README.md'), '# Katalog\n\n| [`sp-deneme`](sp-deneme/SKILL.md) | v202601010000 | kapsam |\n', 'utf8')
+  writeFileSync(join(kaynak, 'sp-deneme', 'SKILL.md'), damgaIcerik('sp-deneme', 'deneme aciklamasi', 'v202601010000'), 'utf8')
+  writeFileSync(join(kaynak, 'core', 'meta.json'), '{}\n', 'utf8')
+  copyFileSync(join(depokoku, 'core', 'sp-core.mjs'), join(kaynak, 'core', 'sp-core.mjs'))
+  copyFileSync(join(depokoku, '.gitattributes'), join(kaynak, '.gitattributes'))
+  const ortam = {
+    ...process.env,
+    GIT_CONFIG_NOSYSTEM: '1',
+    GIT_CONFIG_GLOBAL: bosAyarDosyasi,
+    GIT_AUTHOR_NAME: 'sp-test',
+    GIT_AUTHOR_EMAIL: 'sp-test@example.com',
+    GIT_COMMITTER_NAME: 'sp-test',
+    GIT_COMMITTER_EMAIL: 'sp-test@example.com',
+    GIT_CONFIG_COUNT: '1',
+    GIT_CONFIG_KEY_0: `url.${kaynak.replaceAll('\\', '/')}\\.insteadOf`,
+    GIT_CONFIG_VALUE_0: 'https://github.com/spgroupenerji/skills.git',
+  }
+  const gitKok = (args) => {
+    const r = spawnSync('git', args, { cwd: kaynak, env: ortam, encoding: 'utf8', windowsHide: true })
+    assert.equal(r.status, 0, `git ${args.join(' ')} basarisiz: ${r.stderr}`)
+    return r
+  }
+  const tazele = () => {
+    const r = spawnSync(process.execPath, [join(kaynak, 'core', 'sp-core.mjs'), 'build', '--root', kaynak], { encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stdout + r.stderr)
+  }
+  tazele()
+  gitKok(['init', '-b', 'main'])
+  gitKok(['add', '-A'])
+  gitKok(['commit', '-m', 'baslangic'])
+  gitKok(['tag', 'v202601010000'])
+  mkdirSync(join(kaynak, 'sp-iki'), { recursive: true })
+  writeFileSync(join(kaynak, 'sp-iki', 'SKILL.md'), damgaIcerik('sp-iki', 'ikinci deneme aciklamasi', 'v202601020000'), 'utf8')
+  writeFileSync(join(kaynak, 'README.md'), readFileSync(join(kaynak, 'README.md'), 'utf8') + '| [`sp-iki`](sp-iki/SKILL.md) | v202601020000 | kapsam |\n', 'utf8')
+  tazele()
+  gitKok(['add', '-A'])
+  gitKok(['commit', '-m', 'ikinci'])
+  gitKok(['tag', 'v202601020000'])
+  if (etiketsizCommit) {
+    writeFileSync(join(kaynak, 'README.md'), readFileSync(join(kaynak, 'README.md'), 'utf8') + '\n', 'utf8')
+    gitKok(['add', '-A'])
+    gitKok(['commit', '-m', 'etiketsiz'])
+  }
+  return { kaynak, ortam }
+}
+
+function tuketiciKlonla(t) {
+  const hedef = mkdtempSync(join(tmpdir(), 'sp-tuketici-'))
+  const r = spawnSync('git', ['clone', 'https://github.com/spgroupenerji/skills.git', hedef], { env: t.ortam, encoding: 'utf8', windowsHide: true })
+  assert.equal(r.status, 0, r.stdout + r.stderr)
+  return hedef
+}
+
+test('gitIcerigiGetir izlenmeyeni --ez sizin korur, --ez ile temizler, commit esitler', (t) => {
+  if (!gitVarMi()) return t.skip('git yok')
+  const uzak = taklitUzakKur(); const klon = tuketiciKlonla(uzak)
+  const ev = mkdtempSync(join(tmpdir(), 'sp-ev-'))
+  writeFileSync(join(klon, 'izlenmeyen.txt'), 'x')
+  assert.throws(() => gitIcerigiGetir({ kok: klon, ortam: uzak.ortam, evDizini: ev }), { code: 'YEREL-DEGISIKLIK' })
+  assert.equal(existsSync(join(klon, 'izlenmeyen.txt')), true)
+  const r = gitIcerigiGetir({ kok: klon, ez: true, ortam: uzak.ortam, evDizini: ev })
+  assert.equal(r.damga, 'v202601020000'); assert.equal(r.onceki, null)
+  assert.deepEqual(r.temizlenen, ['izlenmeyen.txt'])
+  assert.equal(existsSync(join(klon, 'sp-iki', 'SKILL.md')), true)
+  assert.equal(gitCalistir(klon, ['status', '--porcelain'], { ortam: uzak.ortam }).trim(), '')
+  assert.equal(gitCalistir(klon, ['rev-parse', 'HEAD'], { ortam: uzak.ortam }).trim(), r.commit)
+})
+
+test('kirli agacta --ez yoksen YEREL-DEGISIKLIK, --ez ile ezilir', (t) => {
+  if (!gitVarMi()) return t.skip('git yok')
+  const uzak = taklitUzakKur(); const klon = tuketiciKlonla(uzak)
+  const ev = mkdtempSync(join(tmpdir(), 'sp-ev-'))
+  writeFileSync(join(klon, 'README.md'), 'bozuk')
+  assert.throws(() => gitIcerigiGetir({ kok: klon, ortam: uzak.ortam, evDizini: ev }), { code: 'YEREL-DEGISIKLIK' })
+  assert.equal(readFileSync(join(klon, 'README.md'), 'utf8'), 'bozuk')
+  gitIcerigiGetir({ kok: klon, ez: true, ortam: uzak.ortam, evDizini: ev })
+  assert.notEqual(readFileSync(join(klon, 'README.md'), 'utf8'), 'bozuk')
+})
+
+test('yabanci origin YABANCI-DEPO verir ve token yazilmaz', () => {
+  assert.throws(() => originDogrula('https://kullanici:SIR@gitlab.com/a/b.git'), (e) => e.code === 'YABANCI-DEPO' && !e.message.includes('SIR'))
+  assert.doesNotThrow(() => originDogrula('https://kullanici:SIR@github.com/spgroupenerji/skills.git'))
+  assert.doesNotThrow(() => originDogrula('git@github.com:spgroupenerji/skills.git'))
+})
+
+test('--surum ile eski damga kilitlenir, bilinmeyen damga DAMGA-YOK', (t) => {
+  if (!gitVarMi()) return t.skip('git yok')
+  const uzak = taklitUzakKur(); const klon = tuketiciKlonla(uzak)
+  assert.equal(gitIcerigiGetir({ kok: klon, damga: 'v202601010000', ortam: uzak.ortam }).damga, 'v202601010000')
+  assert.equal(existsSync(join(klon, 'sp-iki', 'SKILL.md')), false)
+  assert.throws(() => gitIcerigiGetir({ kok: klon, damga: 'v000000000000', ortam: uzak.ortam }), { code: 'DAMGA-YOK' })
+})
+
+test('enYeniDamga bicim bozuk etiketleri yok sayar', () => {
+  assert.equal(enYeniDamga(['v1.0', 'v202601020000', 'v202601010000', 'siparis']), 'v202601020000')
+  assert.equal(enYeniDamga([]), null)
 })
