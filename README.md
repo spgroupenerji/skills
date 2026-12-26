@@ -87,7 +87,7 @@ sp-skills sync
 Komut sırayla şunu yapar: uzak depodaki en yeni `vYYYYMMDDHHMM` damgasını getirir → içerik dizinini bu damgaya eşitler → kayıtlı harness profil(ler)i için `install` adımını yeniden çalıştırır → silinen yeteneklerin bayat bağlantı ve işaretli kopyalarını kaldırır → `doctor` ile doğrular. Özet satırları:
 
 ```text
-SENKRON kaynak=git damga=v202612261530 onceki=v202612150423 commit=abc1234
+SENKRON kaynak=git damga=v202612261530 onceki=v202612150423 commit=abc1234 dal=main
 kaldirilan=1 temizlenen=0
 dogrulama=tamam
 ```
@@ -129,6 +129,7 @@ sp-skills sync --surum <önceki-damga>
 | PowerShell betik ilkesi `.ps1` shim'ini engelliyor | `sp-skills.cmd` ile çağırın ya da cmd kullanın |
 | Kurumsal proxy arşiv yolunu kesiyor | Git yolu git'in kendi proxy yapılandırmasını kullanır; arşiv yolu `NODE_USE_ENV_PROXY=1` ortam değişkenine saygı duyar (Node.js v22.21+ / v24 — doğrulanmalı) |
 | `HATA API-LIMIT` | GitHub API oran sınırı (kimliksiz saatte 60 istek/IP): sonra yeniden deneyin ya da etiket listeleme isteğini atlamak için `--surum <damga>` ile kilitleyin |
+| `HATA ICERIK-DEGISTIRILEMEDI` | İçerik dizinindeki bir dosya başka bir programda açık: dosyayı kullanan programı kapatın ve `sync`'i yeniden çalıştırın |
 
 ## Kullanım
 
@@ -226,7 +227,7 @@ Seviyeler: `0` yalnız CLI/dizin (hook yok), `1` pointer-only öneri bloğu (var
 1. Doğrulama bölümündeki komutlar yeşil.
 2. Yeni damga verilir: Türkiye saatiyle `vYYYYMMDDHHMM`.
 3. `package.json` `version` alanı damgadan türetilir: `yıl.(ay-1)*100+gün.saat*100+dakika` (örn. `v202612261530` → `2026.1126.1530`).
-4. Commit → `git tag <damga>` → `git push origin main --follow-tags`.
+4. Commit → `git tag <damga>` → `git push origin main <damga>`.
 5. `gh release create <damga> --verify-tag --title <damga>` ile etiket için GitHub Release açılır.
 
 Etiketsiz push tüketici makinelere ulaşmaz: `sync` hedefi dal ucu değil, en yeni yayın damgasıdır.
