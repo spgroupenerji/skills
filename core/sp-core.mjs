@@ -799,6 +799,7 @@ export const ARSIV_TABANI = {
 }
 export const INDIRME_ZAMAN_ASIMI_MS = 60000
 export const INDIRME_EN_COK_BAYT = 64 * 1024 * 1024
+export const API_ZAMAN_ASIMI_MS = 30000
 export const ISTEK_UST_BILGILERI = { 'User-Agent': 'sp-skills', Accept: 'application/vnd.github+json' }
 
 // git blob ozeti: "blob <bayt>\0" onekli icerigin sha1 i
@@ -831,6 +832,13 @@ export function tarCoz(tampon) {
   while (konum + 512 <= tampon.length) {
     const baslik = tampon.subarray(konum, konum + 512)
     if (baslik.every((b) => b === 0)) break
+    // ustar sağlama toplamı: 512 baytın alan boşluk (32) sayılarak alınan toplamı, saklanan sekizlik değere eşittir
+    const saklanan = parseInt(baslik.subarray(148, 156).toString('utf8').replace(/[^0-7]/g, ''), 8)
+    let hesap = 0
+    for (let i = 0; i < 512; i++) hesap += i >= 148 && i < 156 ? 32 : baslik[i]
+    if (!Number.isInteger(saklanan) || saklanan !== hesap) {
+      throw hata('ARSIV-BOZUK', 'ustar başlık sağlama toplamı uyuşmuyor')
+    }
     const boy = parseInt(baslik.subarray(124, 136).toString('utf8').replace(/\0/g, ' ').trim(), 8) || 0
     const tip = String.fromCharCode(baslik[156])
     const veri = tampon.subarray(konum + 512, konum + 512 + boy)
@@ -857,6 +865,10 @@ export function tarCoz(tampon) {
         : ''
       ad = onekAlani ? `${onekAlani}/${adAlani}` : adAlani
     }
+    // tüm ad birleşirildikten sonra denetlenir; mutlak ad kök önekine asla yedirilmez
+    if (ad.startsWith('/') || /^[A-Za-z]:/.test(ad) || ad.includes('\\') || ad.includes('\0') || ad.split('/').includes('..')) {
+      throw hata('ARSIV-BOZUK', `güvensiz tar yolu reddedildi: ${ad}`)
+    }
     if (kokOneki === null) {
       const i = ad.indexOf('/')
       kokOneki = i >= 0 ? ad.slice(0, i + 1) : ''
@@ -869,6 +881,17 @@ export function tarCoz(tampon) {
     if (goreceli && tip !== '5') sonuc.set(goreceli, Buffer.from(veri))
   }
   return sonuc
+}
+
+// gzipi enCokAcikBayt siniriyla acip tar i cozer; bomba ve bozuk arşiv dahil her hata ARSIV-BOZUK tur
+export function arsivCoz(tampon, enCokAcikBayt = INDIRME_EN_COK_BAYT) {
+  let ham
+  try {
+    ham = gunzipSync(tampon, { maxOutputLength: enCokAcikBayt })
+  } catch {
+    throw hata('ARSIV-BOZUK', 'arşiv gzip açılamadı')
+  }
+  return tarCoz(ham)
 }
 
 // sirali "yol\nsha1\n" birlesiminin sha256 si; harita sirasindan bagimsiz
@@ -935,12 +958,15 @@ export async function indir(url, secenek = {}) {
   }
 }
 
-// GitHub API yanitini JSON dondurur; limit ve genel hata ayri kodla raporlanir
-export async function apiGetir(yol, taban) {
+// GitHub API yanitini JSON dondurur; limit, zaman aşımı ve genel hata ayrı kodla raporlanır
+export async function apiGetir(yol, taban, { zamanAsimiMs = API_ZAMAN_ASIMI_MS } = {}) {
   let yanit
   try {
-    yanit = await fetch(`${taban.api}${yol}`, { headers: ISTEK_UST_BILGILERI })
+    yanit = await fetch(`${taban.api}${yol}`, { headers: ISTEK_UST_BILGILERI, signal: AbortSignal.timeout(zamanAsimiMs) })
   } catch (e) {
+    if (e?.name === 'AbortError' || e?.name === 'TimeoutError') {
+      throw hata('ZAMAN-ASIMI', `GitHub API zaman aşımına uğradı: ${yol}`)
+    }
     throw hata('API-HATASI', `GitHub API ulaşılamadı: ${yol} (${e.cause?.message ?? e.message})`)
   }
   if (yanit.status === 403 || yanit.status === 429) {
@@ -989,13 +1015,7 @@ export async function arsivIcerigiGetir({ kok, damga = null, ez = false, taban =
     throw hata('YEREL-DEGISIKLIK', `yerel değişiklik var; --ez gerekir: ${kok}`)
   }
   const tgz = await indir(`${taban.arsiv}/${damga}.tar.gz`)
-  let ham
-  try {
-    ham = gunzipSync(tgz)
-  } catch {
-    throw hata('ARSIV-BOZUK', 'arşiv gzip açılamadı')
-  }
-  const cozulmus = tarCoz(ham)
+  const cozulmus = arsivCoz(tgz)
   if (cozulmus.size !== beklenen.size) {
     throw hata('ARSIV-UYUMSUZ', `arşiv yolları ağaçla uyuşmuyor: arşiv=${cozulmus.size} ağaç=${beklenen.size}`)
   }
@@ -1033,30 +1053,40 @@ export async function arsivIcerigiGetir({ kok, damga = null, ez = false, taban =
   return { damga, onceki, commit, agacOzeti: profil.agacOzeti, temizlenen }
 }
 
-// sync kilidi: evDizini/.sp-core/sync.lock; canli pid varsa SENKRON-SURUYOR, bayat kilit silinir
+// sync kilidi: evDizini/.sp-core/sync.lock; ya held ile doner ya SENKRON-SURUYOR firlatir, asla acik kalmaz
 export function kilitAl(evDizini = homedir()) {
   const klasor = join(evDizini, '.sp-core')
   const yol = join(klasor, 'sync.lock')
   mkdirSync(klasor, { recursive: true })
-  const dene = () => {
+  const yazmayiDene = () => {
     try {
       writeFileSync(yol, String(process.pid), { flag: 'wx' })
       return true
     } catch (e) {
-      if (e?.code !== 'EEXIST') throw hata('SENKRON-SURUYOR', `kilit yazılamadı: ${yol} (${e.message})`)
-      return false
+      if (e?.code === 'EEXIST') return false
+      throw hata('PROFIL-YAZILAMADI', `eşzamanlama kilidi yazılamadı (~/.sp-core/sync.lock): ${yol} (${e.message})`)
     }
   }
-  if (!dene()) {
+  const bayatligiCoz = () => {
+    // pid okunamıyorsa ya da ayrıştırılamıyorsa sahip canlı sayılır; kilit açık kalması ihtimali bırakılmaz
     let pid = 0
-    try { pid = Number(readFileSync(yol, 'utf8').trim()) } catch { pid = 0 }
-    let canli = false
-    if (Number.isInteger(pid) && pid > 0) {
+    let okunabildi = true
+    try { pid = Number(readFileSync(yol, 'utf8').trim()) } catch { okunabildi = false }
+    let canli = !okunabildi || !Number.isInteger(pid) || pid <= 0
+    if (!canli) {
       try { process.kill(pid, 0); canli = true } catch (e) { canli = e?.code === 'EPERM' }
     }
     if (canli) throw hata('SENKRON-SURUYOR', `başka bir sync sürüyor (pid ${pid}): ${yol}`)
-    rmSync(yol, { force: true })
-    dene()
+    try {
+      rmSync(yol, { force: true })
+    } catch (e) {
+      throw hata('SENKRON-SURUYOR', `bayat kilit silinemedi: ${yol} (${e.message})`)
+    }
+  }
+  if (!yazmayiDene()) {
+    bayatligiCoz()
+    // ikinci yazım da EEXIST ise yarışı başka bir süreç kazandı; bırakılan kilit sahibine aittir
+    if (!yazmayiDene()) throw hata('SENKRON-SURUYOR', `kilit yeniden alınamadı, yarışı başka bir süreç kazandı: ${yol}`)
   }
   let birakildi = false
   return () => {

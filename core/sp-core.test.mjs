@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { createServer } from 'node:http'
 import { gzipSync } from 'node:zlib'
-import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir, yetenekCoz, bloguUret, tabanCizgiCoz, metrikleriHesapla, kapiKarariVer, hookGirdisiOku, hookCiktisiUret, gorulduOku, gorulduYaz, durumYolu, kurCalistir, anaGirisMi, surumDenSemver, profilYolu, profilOku, profilYaz, kirikBaglantilariTemizle, gitCalistir, originDogrula, enYeniDamga, gitIcerigiGetir, blobSha1, agactanHarita, tarCoz, agacOzetiHesapla, dizindenHarita, indir, arsivIcerigiGetir, kilitAl, syncCalistir } from './sp-core.mjs'
+import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir, yetenekCoz, bloguUret, tabanCizgiCoz, metrikleriHesapla, kapiKarariVer, hookGirdisiOku, hookCiktisiUret, gorulduOku, gorulduYaz, durumYolu, kurCalistir, anaGirisMi, surumDenSemver, profilYolu, profilOku, profilYaz, kirikBaglantilariTemizle, gitCalistir, originDogrula, enYeniDamga, gitIcerigiGetir, blobSha1, agactanHarita, tarCoz, arsivCoz, agacOzetiHesapla, dizindenHarita, indir, apiGetir, arsivIcerigiGetir, kilitAl, syncCalistir } from './sp-core.mjs'
 import SpCorePlugin, { oturumDurumuYarat, baglamOlayiniIsle } from './opencode/sp-core.plugin.mjs'
 
 const depokoku = fileURLToPath(new URL('..', import.meta.url))
@@ -942,7 +942,7 @@ function ustarUret(girdiler) {
 }
 
 // GitHub API ve arsiv uc noktalarini taklit eden yerel http sunucusu
-async function taklitSunucuKur({ girdiler = [], damga, commit, bozukYol, imzali } = {}) {
+async function taklitSunucuKur({ girdiler = [], damga, commit, bozukYol, imzali, asiliYol, limit, bosEtiketler, hepYonlendir } = {}) {
   const tmp = mkdtempSync(join(tmpdir(), 'sp-sunucu-'))
   const istekler = []
   const agacGirdileri = girdiler
@@ -955,6 +955,10 @@ async function taklitSunucuKur({ girdiler = [], damga, commit, bozukYol, imzali 
       yanit.writeHead(200, { 'content-type': 'application/json' })
       yanit.end(JSON.stringify(veri))
     }
+    if (asiliYol && yol === asiliYol) return // hicbir zaman yanit vermez; istemci zaman asimina duser
+    if (hepYonlendir) { yanit.writeHead(302, { location: '/dongu' }); return yanit.end() }
+    if (limit && yol === '/tags') { yanit.writeHead(403); return yanit.end() }
+    if (bosEtiketler && yol === '/tags') return json([])
     if (yol === '/tags') return json([{ name: damga, commit: { sha: commit } }])
     if (yol === `/git/trees/${commit}`) return json({ sha: commit, truncated: false, tree: agacGirdileri })
     if (imzali && yol === `/git/ref/tags/${damga}`) return json({ object: { sha: 'f'.repeat(40), type: 'tag' } })
@@ -985,7 +989,8 @@ async function taklitSunucuKur({ girdiler = [], damga, commit, bozukYol, imzali 
     taban: { api: `http://127.0.0.1:${port}`, arsiv: `http://127.0.0.1:${port}/archive/refs/tags` },
     istekler,
     tmp,
-    kapat: () => new Promise((c) => sunucu.close(c)),
+    // asili istek soketleri kapatilmazsa close bekler; bekleyen soketler zorla dusurulur
+    kapat: () => new Promise((c) => { sunucu.close(() => c()); sunucu.closeAllConnections() }),
   }
 }
 
@@ -997,6 +1002,33 @@ test('tarCoz kok onekini dusurur, pax global basligini atlar', () => {
 test('tarCoz .. yolunu ve simgebagi reddeder', () => {
   assert.throws(() => tarCoz(ustarUret([{ yol: 'r/../a', icerik: Buffer.from('x') }])), { code: 'ARSIV-BOZUK' })
   assert.throws(() => tarCoz(ustarUret([{ yol: 'r/a', tip: '2', bag: '/etc/passwd' }])), { code: 'ARSIV-BOZUK' })
+})
+
+test('tarCoz mutlak yol, surucu harfi ve ters bolu iceren adlari reddeder', () => {
+  assert.throws(() => tarCoz(ustarUret([{ yol: '/etc/passwd', icerik: Buffer.from('x') }])), { code: 'ARSIV-BOZUK' })
+  assert.throws(() => tarCoz(ustarUret([{ yol: 'r/..\\evil', icerik: Buffer.from('x') }])), { code: 'ARSIV-BOZUK' })
+  assert.throws(() => tarCoz(ustarUret([{ yol: 'C:\\x', icerik: Buffer.from('x') }])), { code: 'ARSIV-BOZUK' })
+  assert.throws(() => tarCoz(ustarUret([{ yol: 'C:/x', icerik: Buffer.from('x') }])), { code: 'ARSIV-BOZUK' })
+})
+
+test('tarCoz saglama toplami uymayan basligi reddeder', () => {
+  const b = ustarUret([{ yol: 'a.txt', icerik: Buffer.from('x') }])
+  b[0] ^= 0xff // ad alaninda bir bayt boz; saklanan saglama toplami artik uymaz
+  assert.throws(() => tarCoz(b), { code: 'ARSIV-BOZUK' })
+})
+
+test('arsivCoz gzip bombasini ve bozuk gzip baytlarini reddeder', () => {
+  const bomba = gzipSync(Buffer.alloc(8 * 1024), { level: 0 })
+  assert.throws(() => arsivCoz(bomba, 1024), { code: 'ARSIV-BOZUK' })
+  const duzgun = gzipSync(ustarUret([{ yol: 'a.txt', icerik: Buffer.from('x') }]))
+  assert.throws(() => arsivCoz(duzgun.subarray(0, duzgun.length - 5)), { code: 'ARSIV-BOZUK' })
+})
+
+test('apiGetir zaman asiminda ZAMAN-ASIMI verir', async () => {
+  const sunucu = await taklitSunucuKur({ damga: 'v202601020000', commit: 'c'.repeat(40), asiliYol: '/tags' })
+  try {
+    await assert.rejects(apiGetir('/tags?per_page=100', sunucu.taban, { zamanAsimiMs: 200 }), { code: 'ZAMAN-ASIMI' })
+  } finally { await sunucu.kapat() }
 })
 
 test('blobSha1 git blob ozeti verir, agacOzeti siraya duyarli', () => {
@@ -1068,6 +1100,13 @@ test('kilitAl ayni surecte ikinci kez SENKRON-SURUYOR verir, bayat kilidi kaldir
   mkdirSync(join(ev, '.sp-core'), { recursive: true })
   writeFileSync(join(ev, '.sp-core', 'sync.lock'), '999999999') // olmayan PID
   kilitAl(ev)()
+})
+
+test('kilitAl kilit yolu bos olmayan dizinken SENKRON-SURUYOR verir', () => {
+  const ev = mkdtempSync(join(tmpdir(), 'sp-ev-'))
+  mkdirSync(join(ev, '.sp-core', 'sync.lock'), { recursive: true })
+  writeFileSync(join(ev, '.sp-core', 'sync.lock', 'icinde.txt'), 'x', 'utf8')
+  assert.throws(() => kilitAl(ev), { code: 'SENKRON-SURUYOR' })
 })
 
 test('sync CLI git yolu: SENKRON satiri, profil, kirik baglanti temizligi', async () => {
