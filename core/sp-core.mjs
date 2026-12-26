@@ -437,6 +437,47 @@ export function gorulduYaz(oturumId, idler, evDizini = undefined) {
   } catch { /* fail-open: durum yazilamazsa sessizce tekillestirmesiz devam */ }
 }
 
+function bosProfil() {
+  return { surum: 1, kaynak: null, kok: null, damga: null, commit: null, agacOzeti: null, profiler: [], bozuk: false }
+}
+
+export function profilYolu(evDizini = homedir()) {
+  return join(evDizini, '.sp-core', 'kurulum.json')
+}
+
+export function profilOku(evDizini = homedir()) {
+  let metin
+  try {
+    metin = readFileSync(profilYolu(evDizini), 'utf8')
+  } catch (e) {
+    // dosya yoksa temiz bos profil sayilir; baska okuma hatasi (orn. dizin) bozuk sayilir
+    if (e?.code === 'ENOENT') return bosProfil()
+    return { ...bosProfil(), bozuk: true }
+  }
+  try {
+    const profil = JSON.parse(metin)
+    if (!profil || typeof profil !== 'object' || Array.isArray(profil) || !Array.isArray(profil.profiler)) {
+      return { ...bosProfil(), bozuk: true }
+    }
+    return { ...bosProfil(), ...profil, bozuk: false }
+  } catch {
+    return { ...bosProfil(), bozuk: true }
+  }
+}
+
+export function profilYaz(profil, evDizini = homedir()) {
+  const klasor = join(evDizini, '.sp-core')
+  const yol = profilYolu(evDizini)
+  try {
+    mkdirSync(klasor, { recursive: true })
+    const geciciYol = join(klasor, `.kurulum.json.tmp-${process.pid}`)
+    writeFileSync(geciciYol, JSON.stringify(profil, null, 2) + '\n', 'utf8')
+    renameSync(geciciYol, yol)
+  } catch (e) {
+    throw hata('PROFIL-YAZILAMADI', `profil yazilamadi: ${yol} (${e.message})`)
+  }
+}
+
 export const HARNESS_HEDEFLERI = {
   // codex yolu dogrulanmali; digerleri README/hedef tablosundan
   opencode: () => join(homedir(), '.config', 'opencode', 'skills'),
@@ -868,18 +909,39 @@ function anaCalistir(argv) {
       return 2
     }
     const seviyeHam = bayrakOku(argv, '--level', '1')
+    const seviye = /^\d+$/.test(String(seviyeHam)) ? Number(seviyeHam) : 1
+    const hookIstenildi = argv.includes('--hook')
     const sonuc = kurCalistir({
       harness,
       kok,
       hedef: bayrakOku(argv, '--dest', undefined),
       mod: bayrakOku(argv, '--mode', 'junction'),
-      hookMu: argv.includes('--hook'),
-      seviye: /^\d+$/.test(String(seviyeHam)) ? Number(seviyeHam) : 1,
+      hookMu: hookIstenildi,
+      seviye,
     })
     console.log(`hedef=${sonuc.hedef} harness=${harness} mod=${sonuc.mod}`)
     console.log(`kurulan=${sonuc.kurulan.length} atlanan=${sonuc.atlanan.length}`)
     for (const a of sonuc.atlanan) console.log(`ATLANDI ${a.id}: ${a.neden}`)
     console.log(`hook: ${sonuc.hookNotu}`)
+    const profil = profilOku()
+    const eski = profil.profiler.find((p) => p?.harness === harness)
+    const i = profil.profiler.findIndex((p) => p?.harness === harness)
+    const kayit = {
+      harness,
+      hedef: sonuc.hedef,
+      mod: sonuc.mod,
+      // hooksuz install kurulu hook bayatlatmaz; eski degerler korunur
+      hook: hookIstenildi ? true : eski?.hook ?? false,
+      seviye: hookIstenildi ? seviye : eski?.seviye ?? 1,
+    }
+    if (i >= 0) profil.profiler[i] = kayit
+    else profil.profiler.push(kayit)
+    profil.kok = resolve(kok)
+    try {
+      profilYaz(profil)
+    } catch {
+      console.log(`UYARI PROFIL-YAZILAMADI: ${profilYolu()}`)
+    }
     return 0
   }
   if (komut === 'doctor') {

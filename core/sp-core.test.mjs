@@ -1,12 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, lstatSync, readdirSync, symlinkSync, unlinkSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, lstatSync, readdirSync, symlinkSync, unlinkSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { pathToFileURL, fileURLToPath } from 'node:url'
-import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir, yetenekCoz, bloguUret, tabanCizgiCoz, metrikleriHesapla, kapiKarariVer, hookGirdisiOku, hookCiktisiUret, gorulduOku, gorulduYaz, durumYolu, kurCalistir, anaGirisMi, surumDenSemver } from './sp-core.mjs'
+import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir, yetenekCoz, bloguUret, tabanCizgiCoz, metrikleriHesapla, kapiKarariVer, hookGirdisiOku, hookCiktisiUret, gorulduOku, gorulduYaz, durumYolu, kurCalistir, anaGirisMi, surumDenSemver, profilYolu, profilOku, profilYaz } from './sp-core.mjs'
 import SpCorePlugin, { oturumDurumuYarat, baglamOlayiniIsle } from './opencode/sp-core.plugin.mjs'
 
 const depokoku = fileURLToPath(new URL('..', import.meta.url))
@@ -512,7 +512,9 @@ test('kurCalistir junction modunda baglanti kurar', (t) => {
 
 test('install CLI copy modunda calisir', () => {
   const dest = mkdtempSync(join(tmpdir(), 'spcore-dest-'))
-  const a = spawnSync(process.execPath, ['core/sp-core.mjs', 'install', '--harness', 'dsh', '--dest', dest, '--mode', 'copy'], { encoding: 'utf8' })
+  const ev = mkdtempSync(join(tmpdir(), 'spcore-ev-'))
+  const ortam = { ...process.env, USERPROFILE: ev, HOME: ev }
+  const a = spawnSync(process.execPath, ['core/sp-core.mjs', 'install', '--harness', 'dsh', '--dest', dest, '--mode', 'copy'], { encoding: 'utf8', env: ortam })
   assert.equal(a.status, 0, a.stdout + a.stderr)
   assert.match(a.stdout, /kurulan=\d+/)
 })
@@ -743,4 +745,33 @@ test('package.json sp-skills komutunu gosterir ve ozeldir', () => {
   assert.deepEqual(pk.bin, { 'sp-skills': './core/sp-core.mjs' })
   assert.match(pk.version, /^\d{4}\.\d{1,4}\.\d{1,4}$/)
   assert.equal(readFileSync(join(depokoku, 'core', 'sp-core.mjs'), 'utf8').split('\n')[0], '#!/usr/bin/env node')
+})
+
+test('profilOku bozuk dosyayi bozuk isaretleyerek bos doner', () => {
+  const ev = mkdtempSync(join(tmpdir(), 'sp-ev-'))
+  mkdirSync(join(ev, '.sp-core'))
+  writeFileSync(profilYolu(ev), '{bozuk')
+  assert.equal(profilOku(ev).bozuk, true)
+  assert.deepEqual(profilOku(ev).profiler, [])
+})
+
+test('profilYaz harness profili ustune yazar', () => {
+  const ev = mkdtempSync(join(tmpdir(), 'sp-ev-'))
+  profilYaz({ ...profilOku(ev), profiler: [{ harness: 'claude', hedef: 'a', mod: 'junction', hook: false, seviye: 1 }] }, ev)
+  profilYaz({ ...profilOku(ev), profiler: [{ harness: 'claude', hedef: 'b', mod: 'copy', hook: true, seviye: 2 }] }, ev)
+  assert.deepEqual(profilOku(ev).profiler, [{ harness: 'claude', hedef: 'b', mod: 'copy', hook: true, seviye: 2 }])
+})
+
+test('install CLI profili yazar, yazamazsa uyari verir ve 0 doner', () => {
+  const ev = mkdtempSync(join(tmpdir(), 'sp-ev-'))
+  const hedef = join(ev, 'hedef')
+  const ortam = { ...process.env, USERPROFILE: ev, HOME: ev }
+  const a = spawnSync(process.execPath, [join(depokoku, 'core', 'sp-core.mjs'), 'install', '--root', depokoku, '--harness', 'claude', '--dest', hedef], { encoding: 'utf8', env: ortam })
+  assert.equal(a.status, 0)
+  assert.equal(profilOku(ev).profiler[0].harness, 'claude')
+  rmSync(profilYolu(ev))
+  mkdirSync(profilYolu(ev)) // yazilamaz: profil yolu bir dizin
+  const b = spawnSync(process.execPath, [join(depokoku, 'core', 'sp-core.mjs'), 'install', '--root', depokoku, '--harness', 'opencode', '--dest', hedef], { encoding: 'utf8', env: ortam })
+  assert.equal(b.status, 0)
+  assert.match(b.stdout + b.stderr, /UYARI PROFIL-YAZILAMADI/)
 })
