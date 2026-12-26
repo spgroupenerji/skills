@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { pathToFileURL, fileURLToPath } from 'node:url'
-import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir, yetenekCoz, bloguUret, tabanCizgiCoz, metrikleriHesapla, kapiKarariVer, hookGirdisiOku, hookCiktisiUret, gorulduOku, gorulduYaz, durumYolu, kurCalistir, anaGirisMi } from './sp-core.mjs'
+import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir, yetenekCoz, bloguUret, tabanCizgiCoz, metrikleriHesapla, kapiKarariVer, hookGirdisiOku, hookCiktisiUret, gorulduOku, gorulduYaz, durumYolu, kurCalistir, anaGirisMi, surumDenSemver } from './sp-core.mjs'
 import SpCorePlugin, { oturumDurumuYarat, baglamOlayiniIsle } from './opencode/sp-core.plugin.mjs'
 
 const depokoku = fileURLToPath(new URL('..', import.meta.url))
@@ -728,4 +728,19 @@ test('kok varsayilani modul koku: baska dizinden resolve oneri verir', () => {
   const r = spawnSync(process.execPath, [join(depokoku, 'core', 'sp-core.mjs'), 'resolve', '--text', 'tanitim sitesi tasarla'], { encoding: 'utf8', cwd: tmpdir() })
   assert.equal(r.status, 0)
   assert.match(r.stdout, /sp-dizayn-web-site/)
+})
+
+test('surumDenSemver damgayi npm surumune cevirir', () => {
+  assert.equal(surumDenSemver('v202612261530'), '2026.1126.1530')
+  assert.equal(surumDenSemver('v202601010005'), '2026.1.5')
+  assert.throws(() => surumDenSemver('1.2.3'), /damga/)
+})
+
+test('package.json sp-skills komutunu gosterir ve ozeldir', () => {
+  const pk = JSON.parse(readFileSync(join(depokoku, 'package.json'), 'utf8'))
+  assert.equal(pk.name, 'sp-skills')
+  assert.equal(pk.private, true)
+  assert.deepEqual(pk.bin, { 'sp-skills': './core/sp-core.mjs' })
+  assert.match(pk.version, /^\d{4}\.\d{1,4}\.\d{1,4}$/)
+  assert.equal(readFileSync(join(depokoku, 'core', 'sp-core.mjs'), 'utf8').split('\n')[0], '#!/usr/bin/env node')
 })

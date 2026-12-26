@@ -1,0 +1,17 @@
+{
+  "name": "sp-skills",
+  "version": "2026.1115.423",
+  "description": "SP GROUP projelerinde kullanılan ajan yeteneklerinin (skill) tek deposu.",
+  "private": true,
+  "bin": {
+    "sp-skills": "./core/sp-core.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/spgroupenerji/skills.git"
+  }
+}

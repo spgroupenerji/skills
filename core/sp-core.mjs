@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 // sp-core cekirdegi: frontmatter parser, dizin uretimi. Gorevler ilerledikce
 // resolve/doctor/bench/hook/install alt komutlari bu dosyaya eklenir.
 import { readFileSync, readdirSync, statSync, writeFileSync, existsSync, mkdirSync, cpSync, symlinkSync, lstatSync, readlinkSync, renameSync, realpathSync } from 'node:fs'
@@ -736,6 +737,14 @@ export function anaGirisMi(argv1 = process.argv[1], modulUrl = import.meta.url) 
   } catch {
     return false
   }
+}
+
+export function surumDenSemver(damga) {
+  // damga vYYYYMMDDHHMM npm surumune cevrilir; ay-1 yuzluk gruba tasinarak buyur
+  const m = String(damga).match(/^v(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})$/)
+  if (!m) throw hata('DAMGA-BICIMI', `damga bicimi bozuk: ${damga}`)
+  const [, yil, ay, gun, saat, dakika] = m
+  return `${yil}.${(Number(ay) - 1) * 100 + Number(gun)}.${Number(saat) * 100 + Number(dakika)}`
 }
 
 function anaCalistir(argv) {
