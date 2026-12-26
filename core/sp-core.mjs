@@ -470,13 +470,16 @@ export function profilOku(evDizini = homedir()) {
 export function profilYaz(profil, evDizini = homedir()) {
   const klasor = join(evDizini, '.sp-core')
   const yol = profilYolu(evDizini)
+  const geciciYol = join(klasor, `.kurulum.json.tmp-${process.pid}`)
   try {
     mkdirSync(klasor, { recursive: true })
-    const geciciYol = join(klasor, `.kurulum.json.tmp-${process.pid}`)
     writeFileSync(geciciYol, JSON.stringify(profil, null, 2) + '\n', 'utf8')
     renameSync(geciciYol, yol)
   } catch (e) {
-    throw hata('PROFIL-YAZILAMADI', `profil yazilamadi: ${yol} (${e.message})`)
+    throw hata('PROFIL-YAZILAMADI', `profil yazılamadı: ${yol} (${e.message})`)
+  } finally {
+    // geçici dosya silinemezse bile asıl yazım hatası korunur
+    try { rmSync(geciciYol, { force: true }) } catch { /* yoksay */ }
   }
 }
 
@@ -715,6 +718,11 @@ const UZAK_DAL_ONEKI = /^origin\//
 // yerel değişiklik ve yabancı dizin iletilerinde en çok bu kadar girdi adı listelenir
 const YEREL_DEGISIKLIK_LISTE_SINIRI = 5
 
+// url'deki ://kullanici:bilgi@ bölümünü [MASKELI] yapar; kimlikli url sızıntısını engeller
+export function urlKullaniciBilgisiMaskele(metin) {
+  return String(metin).replace(/(:\/\/)[^/@\s]+@/g, '$1[MASKELI]@')
+}
+
 export function gitCalistir(kok, args, secenek = {}) {
   const { zamanAsimiSn = GIT_VARSAYILAN_ZAMAN_ASIMI_SN, ortam = process.env } = secenek
   const sonuc = spawnSync('git', args, {
@@ -725,13 +733,13 @@ export function gitCalistir(kok, args, secenek = {}) {
     windowsHide: true,
   })
   if (sonuc.error) {
-    if (sonuc.error.code === 'ENOENT') throw hata('GIT-YOK', 'git bulunamadi; git kurulu ve PATH icinde olmali')
-    if (sonuc.error.code === 'ETIMEDOUT') throw hata('ZAMAN-ASIMI', `git zaman asimina ugradi: git ${args.join(' ')}`)
-    throw hata('GIT-HATASI', sonuc.error.message)
+    if (sonuc.error.code === 'ENOENT') throw hata('GIT-YOK', 'git bulunamadı; git kurulu ve PATH içinde olmalı')
+    if (sonuc.error.code === 'ETIMEDOUT') throw hata('ZAMAN-ASIMI', `git zaman aşımına uğradı: git ${args.join(' ')}`)
+    throw hata('GIT-HATASI', urlKullaniciBilgisiMaskele(sonuc.error.message))
   }
   if (sonuc.status !== 0) {
     const satirlar = String(sonuc.stderr ?? '').trim().split(/\r?\n/).filter(Boolean)
-    throw hata('GIT-HATASI', satirlar.at(-1) ?? `git basarisiz (cikis ${sonuc.status}): git ${args.join(' ')}`)
+    throw hata('GIT-HATASI', urlKullaniciBilgisiMaskele(satirlar.at(-1) ?? `git başarısız (çıkış ${sonuc.status}): git ${args.join(' ')}`))
   }
   return sonuc.stdout
 }
@@ -750,7 +758,7 @@ export function originDogrula(url) {
   const sunucu = ayrac >= 0 ? govde.slice(0, ayrac).toLowerCase() : govde.toLowerCase()
   const yol = ayrac >= 0 ? govde.slice(ayrac + 1) : ''
   if (sunucu !== UZAK_SUNUCU || depoYoluNormallestir(yol) !== UZAK_DEPO) {
-    throw hata('YABANCI-DEPO', `origin beklenen depo degil; yalniz ${UZAK_SUNUCU}/${UZAK_DEPO} kabul edilir`)
+    throw hata('YABANCI-DEPO', `origin beklenen depo değil; yalnız ${UZAK_SUNUCU}/${UZAK_DEPO} kabul edilir`)
   }
 }
 
@@ -766,17 +774,17 @@ export function gitIcerigiGetir({ kok, damga = null, ez = false, ortam = process
   const onceki = profil.kok === resolve(kok) ? profil.damga : null
   gitCalistir(kok, ['fetch', '--tags', '--prune', '--force', 'origin'], { ortam, zamanAsimiSn: GIT_FETCH_ZAMAN_ASIMI_SN })
   damga ??= enYeniDamga(gitCalistir(kok, ['tag', '--list'], { ortam }).split(/\r?\n/).filter(Boolean))
-  if (!damga) throw hata('DAMGA-YOK', `deposunda vYYYYMMDDHHMM damgasi yok: ${kok}`)
+  if (!damga) throw hata('DAMGA-YOK', `deposunda vYYYYMMDDHHMM damgası yok: ${kok}`)
   let commit
   try {
     commit = gitCalistir(kok, ['rev-parse', '--verify', `${damga}^{commit}`], { ortam }).trim()
   } catch {
-    throw hata('DAMGA-YOK', `damga commit'e cozulmedi: ${damga}`)
+    throw hata('DAMGA-YOK', `damga commit'e çözülmedi: ${damga}`)
   }
   const durumSatirlari = gitCalistir(kok, ['status', '--porcelain', '--untracked-files=all'], { ortam }).split(/\r?\n/).filter(Boolean)
   if (durumSatirlari.length && !ez) {
     const yollar = durumSatirlari.slice(0, YEREL_DEGISIKLIK_LISTE_SINIRI).map((s) => s.slice(3))
-    throw hata('YEREL-DEGISIKLIK', `yerel degisiklik var; --ez gerekir: ${yollar.join(', ')}`)
+    throw hata('YEREL-DEGISIKLIK', `yerel değişiklik var; --ez gerekir: ${yollar.join(', ')}`)
   }
   // itilmemiş yerel commit varsa dal ucu eski etikete geri sürüklenmez; upstream yoksa denetim atlanır
   if (!ez) {
@@ -794,7 +802,7 @@ export function gitIcerigiGetir({ kok, damga = null, ez = false, ortam = process
   gitCalistir(kok, ['clean', '-fd'], { ortam })
   if (gitCalistir(kok, ['rev-parse', 'HEAD'], { ortam }).trim() !== commit
     || gitCalistir(kok, ['status', '--porcelain', '--untracked-files=all'], { ortam }).trim() !== '') {
-    throw hata('GIT-HATASI', 'reset/clean sonrasi agac dogrulanamadi')
+    throw hata('GIT-HATASI', 'reset/clean sonrası ağaç doğrulanamadı')
   }
   let dal = VARSAYILAN_DAL
   try {
@@ -1344,7 +1352,7 @@ export function anaGirisMi(argv1 = process.argv[1], modulUrl = import.meta.url) 
 export function surumDenSemver(damga) {
   // damga vYYYYMMDDHHMM npm surumune cevrilir; ay-1 yuzluk gruba tasinarak buyur
   const m = String(damga).match(/^v(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})$/)
-  if (!m) throw hata('DAMGA-BICIMI', `damga bicimi bozuk: ${damga}`)
+  if (!m) throw hata('DAMGA-BICIMI', `damga biçimi bozuk: ${damga}`)
   const [, yil, ay, gun, saat, dakika] = m
   return `${yil}.${(Number(ay) - 1) * 100 + Number(gun)}.${Number(saat) * 100 + Number(dakika)}`
 }

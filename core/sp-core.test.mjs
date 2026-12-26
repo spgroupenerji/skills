@@ -2,13 +2,13 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, lstatSync, readdirSync, symlinkSync, unlinkSync, rmSync, copyFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { createServer } from 'node:http'
 import { gzipSync } from 'node:zlib'
-import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir, yetenekCoz, bloguUret, tabanCizgiCoz, metrikleriHesapla, kapiKarariVer, hookGirdisiOku, hookCiktisiUret, gorulduOku, gorulduYaz, durumYolu, kurCalistir, anaGirisMi, surumDenSemver, profilYolu, profilOku, profilYaz, kirikBaglantilariTemizle, gitCalistir, originDogrula, enYeniDamga, gitIcerigiGetir, blobSha1, agactanHarita, tarCoz, arsivCoz, agacOzetiHesapla, dizindenHarita, indir, apiGetir, arsivIcerigiGetir, kilitAl, syncCalistir } from './sp-core.mjs'
+import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir, yetenekCoz, bloguUret, tabanCizgiCoz, metrikleriHesapla, kapiKarariVer, hookGirdisiOku, hookCiktisiUret, gorulduOku, gorulduYaz, durumYolu, kurCalistir, anaGirisMi, surumDenSemver, profilYolu, profilOku, profilYaz, kirikBaglantilariTemizle, gitCalistir, originDogrula, enYeniDamga, gitIcerigiGetir, blobSha1, agactanHarita, tarCoz, arsivCoz, agacOzetiHesapla, dizindenHarita, indir, apiGetir, arsivIcerigiGetir, kilitAl, syncCalistir, urlKullaniciBilgisiMaskele } from './sp-core.mjs'
 import SpCorePlugin, { oturumDurumuYarat, baglamOlayiniIsle } from './opencode/sp-core.plugin.mjs'
 
 const depokoku = fileURLToPath(new URL('..', import.meta.url))
@@ -762,6 +762,39 @@ test('profilYaz harness profili ustune yazar', () => {
   profilYaz({ ...profilOku(ev), profiler: [{ harness: 'claude', hedef: 'a', mod: 'junction', hook: false, seviye: 1 }] }, ev)
   profilYaz({ ...profilOku(ev), profiler: [{ harness: 'claude', hedef: 'b', mod: 'copy', hook: true, seviye: 2 }] }, ev)
   assert.deepEqual(profilOku(ev).profiler, [{ harness: 'claude', hedef: 'b', mod: 'copy', hook: true, seviye: 2 }])
+})
+
+test('profilYaz yazim basarisizda PROFIL-YAZILAMADI verir ve gecici dosyayi birakmaz', () => {
+  const ev = mkdtempSync(join(tmpdir(), 'sp-ev-'))
+  mkdirSync(join(ev, '.sp-core'), { recursive: true })
+  mkdirSync(profilYolu(ev)) // profil yolu bir dizin: rename basarisiz olur
+  assert.throws(() => profilYaz({ ...profilOku(ev), profiler: [] }, ev), { code: 'PROFIL-YAZILAMADI' })
+  const kalan = readdirSync(join(ev, '.sp-core')).filter((f) => f.includes('.tmp-'))
+  assert.deepEqual(kalan, [])
+})
+
+test('urlKullaniciBilgisiMaskele url kimlik bilgisini maskeler', () => {
+  const s = urlKullaniciBilgisiMaskele("fatal: unable to access 'https://kullanici:sir@github.com/a/b.git/'")
+  assert.match(s, /\[MASKELI\]@github\.com/)
+  assert.ok(!s.includes('sir'), s)
+  assert.equal(urlKullaniciBilgisiMaskele('git@github.com:spgroupenerji/skills.git'), 'git@github.com:spgroupenerji/skills.git')
+  assert.equal(urlKullaniciBilgisiMaskele('maskelecek url yok'), 'maskelecek url yok')
+})
+
+test('install CLI hooksuz kosuste hook ve seviyeyi korur', () => {
+  const ev = mkdtempSync(join(tmpdir(), 'sp-ev-'))
+  const ortam = { ...process.env, USERPROFILE: ev, HOME: ev }
+  const kos = (...ek) => spawnSync(process.execPath, [join(depokoku, 'core', 'sp-core.mjs'), 'install', '--root', depokoku, ...ek], { encoding: 'utf8', env: ortam })
+  const x = join(ev, 'x'); const y = join(ev, 'y')
+  assert.equal(kos('--harness', 'claude', '--dest', x, '--mode', 'copy', '--hook', '--level', '2').status, 0)
+  assert.deepEqual(profilOku(ev).profiler, [{ harness: 'claude', hedef: resolve(x), mod: 'copy', hook: true, seviye: 2 }])
+  assert.equal(kos('--harness', 'claude', '--dest', x, '--mode', 'copy').status, 0)
+  assert.deepEqual(profilOku(ev).profiler, [{ harness: 'claude', hedef: resolve(x), mod: 'copy', hook: true, seviye: 2 }])
+  assert.equal(kos('--harness', 'opencode', '--dest', y, '--mode', 'copy').status, 0)
+  assert.deepEqual(profilOku(ev).profiler, [
+    { harness: 'claude', hedef: resolve(x), mod: 'copy', hook: true, seviye: 2 },
+    { harness: 'opencode', hedef: resolve(y), mod: 'copy', hook: false, seviye: 1 },
+  ])
 })
 
 test('install CLI profili yazar, yazamazsa uyari verir ve 0 doner', () => {
