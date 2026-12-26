@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // sp-core cekirdegi: frontmatter parser, dizin uretimi. Gorevler ilerledikce
 // resolve/doctor/bench/hook/install alt komutlari bu dosyaya eklenir.
-import { readFileSync, readdirSync, statSync, writeFileSync, existsSync, mkdirSync, cpSync, symlinkSync, lstatSync, readlinkSync, renameSync, realpathSync, rmSync, unlinkSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync, writeFileSync, existsSync, mkdirSync, cpSync, copyFileSync, symlinkSync, lstatSync, readlinkSync, renameSync, realpathSync, rmSync, unlinkSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { createHash } from 'node:crypto'
 import { gunzipSync } from 'node:zlib'
@@ -530,14 +530,26 @@ function varMi(yol) {
   try { lstatSync(yol); return true } catch { return false }
 }
 
+// ayar dosyasini okur; bos ayar nesnesi, dokunulmadi iletisi ya da ayrıştırılmış nesne döner
+function claudeAyarOku(yol) {
+  if (!existsSync(yol)) return {}
+  let ayar
+  try {
+    ayar = JSON.parse(readFileSync(yol, 'utf8'))
+  } catch {
+    return `ayar dosyasi ayristirilamadi, dokunulmadi: ${yol}`
+  }
+  if (!ayar || typeof ayar !== 'object' || Array.isArray(ayar)) {
+    return `ayar bozuk (kök nesne değil), dokunulmadı: ${yol}`
+  }
+  return ayar
+}
+
 function claudeHookKur({ ayarYolu, komut }) {
   const yol = ayarYolu ?? join(homedir(), '.claude', 'settings.json')
-  let ayar = {}
-  if (existsSync(yol)) {
-    try { ayar = JSON.parse(readFileSync(yol, 'utf8')) } catch {
-      return `ayar dosyasi ayristirilamadi, dokunulmadi: ${yol}`
-    }
-  }
+  const okunan = claudeAyarOku(yol)
+  if (typeof okunan === 'string') return okunan
+  const ayar = okunan
   if (ayar.hooks !== undefined && (typeof ayar.hooks !== 'object' || Array.isArray(ayar.hooks))) {
     return `ayar bozuk (hooks nesne degil), dokunulmadi: ${yol}`
   }
@@ -560,6 +572,57 @@ function claudeHookKur({ ayarYolu, komut }) {
 
 // kurulu kopyayi sp-core kurulumu olarak isaretleyen dosyanin adi
 const KURULUM_ISARETI_ADI = '.sp-core-kurulum-isareti'
+// kopya karsilastirmasinin disinda tutuldugu dosyalar: isaret kurulumun kendinindir, test dosyasi kopyalanmaz
+const KOPYA_KARSILASTIRMA_DISI = new Set([KURULUM_ISARETI_ADI, 'sp-core.test.mjs'])
+
+// birim agacini goreli yol -> icerik ozeti haritasi olarak deterministik ozetler
+function birimAgaci(dizin) {
+  const harita = new Map()
+  dizinGez(dizin, (tam, yol) => harita.set(yol, createHash('sha256').update(readFileSync(tam)).digest('hex')),
+    (ad, dizinMi) => !dizinMi && KOPYA_KARSILASTIRMA_DISI.has(ad))
+  return harita
+}
+
+// isaretli kopyayi tum agac anahtariyla kiyaslar: ozdeyse atlanir, degisince kaynaga aynalanir
+function kopyaBirimiIsle({ birim, kaynakKok, isaretYolu, sonuc }) {
+  const kaynakAgaci = birimAgaci(birim.kaynak)
+  const hedefAgaci = birimAgaci(birim.dest)
+  const ayni = kaynakAgaci.size === hedefAgaci.size
+    && [...kaynakAgaci].every(([yol, ozet]) => hedefAgaci.get(yol) === ozet)
+  if (ayni) {
+    // eski kökü gösteren işaret tazelenir; atlama sonucu korunur
+    if (readFileSync(isaretYolu, 'utf8') !== kaynakKok) writeFileSync(isaretYolu, kaynakKok, 'utf8')
+    sonuc.atlanan.push({ id: birim.id, neden: birim.ozetId ? 'ayni' : 'ayni (core)' })
+    return
+  }
+  try {
+    for (const [yol, ozet] of kaynakAgaci) {
+      if (hedefAgaci.get(yol) === ozet) continue
+      const hedefDosya = join(birim.dest, yol)
+      mkdirSync(dirname(hedefDosya), { recursive: true })
+      copyFileSync(join(birim.kaynak, yol), hedefDosya)
+    }
+    // kaynakta kalmayan fazlalıklar silinir; cpSync tek başına fazlalık silmez
+    for (const yol of hedefAgaci.keys()) {
+      if (kaynakAgaci.has(yol)) continue
+      rmSync(join(birim.dest, yol), { recursive: true, force: true })
+      bosDizinleriKaldir(birim.dest, dirname(join(birim.dest, yol)))
+    }
+  } catch (e) {
+    // kilitli ya da engellenen yol kurulum hatasına çevrilir; ham sistem hatası iletiye sızmaz
+    throw hata('KURULUM', `kopya güncellenemedi (${birim.id}); dosyayı kullanan programı kapatıp yeniden deneyin (${e.code ?? e.message})`)
+  }
+  writeFileSync(isaretYolu, kaynakKok, 'utf8')
+  sonuc.kurulan.push(birim.id)
+}
+
+// silinen dosyanın üstünde boş kalan dizinleri birim köküne kadar kaldırır; kökün kendisi korunur
+function bosDizinleriKaldir(kok, dizin) {
+  while (dizin !== kok && dizin.startsWith(kok + sep) && existsSync(dizin) && readdirSync(dizin).length === 0) {
+    rmSync(dizin, { recursive: true })
+    dizin = dirname(dizin)
+  }
+}
 
 export function kurCalistir(secenek = {}) {
   const harness = secenek.harness ?? 'opencode'
@@ -600,27 +663,10 @@ export function kurCalistir(secenek = {}) {
         sonuc.atlanan.push({ id: b.id, neden: 'yabanci dizin ezilmedi' })
         continue
       }
-      if (mod === 'copy' && b.ozetId) {
-        try {
-          const destOz = createHash('sha256').update(readFileSync(join(b.dest, 'SKILL.md'))).digest('hex')
-          if (destOz === indeks.kaynakOzetleri[b.ozetId]) {
-            sonuc.atlanan.push({ id: b.id, neden: 'ayni' })
-            continue
-          }
-        } catch { /* degismisse refresh asagida */ }
-      }
-      if (mod === 'copy' && b.id === 'core') {
-        const dosyalarAyni = ['sp-core.mjs', 'index.json'].every((f) => {
-          try {
-            const destOz = createHash('sha256').update(readFileSync(join(b.dest, f))).digest('hex')
-            const kaynakOz = createHash('sha256').update(readFileSync(join(b.kaynak, f))).digest('hex')
-            return destOz === kaynakOz
-          } catch { return false }
-        })
-        if (dosyalarAyni) {
-          sonuc.atlanan.push({ id: b.id, neden: 'ayni (core)' })
-          continue
-        }
+      if (mod === 'copy') {
+        // değişim anahtarı tüm birim ağacını kapsar; özdeş ağaç atlanır, değişen kopya kaynağa aynalanır
+        kopyaBirimiIsle({ birim: b, kaynakKok, isaretYolu, sonuc })
+        continue
       }
     }
     let kuruldu = false
@@ -731,9 +777,13 @@ const UZAK_DAL_ONEKI = /^origin\//
 // yerel değişiklik ve yabancı dizin iletilerinde en çok bu kadar girdi adı listelenir
 const YEREL_DEGISIKLIK_LISTE_SINIRI = 5
 
-// url'deki ://kullanici:bilgi@ bölümünü [MASKELI] yapar; kimlikli url sızıntısını engeller
+// url'deki ://kullanici:bilgi@ bölümünü [MASKELI] yapar; kimlikli url sızıntısını engeller;
+// acgozlu sinif yolu/sorguya gecmeden yetki bilgisindeki son @ e kadar maskeler
 export function urlKullaniciBilgisiMaskele(metin) {
-  return String(metin).replace(/(:\/\/)[^/@\s]+@/g, '$1[MASKELI]@')
+  return String(metin)
+    .replace(/(:\/\/)[^/?#\s]*@/g, '$1[MASKELI]@')
+    // scp biçiminde parola taşıyan kullanıcı:parola@sunucu:yol yetkisi maskelenir; tek başına kullanıcı adı (git@) gizli değil
+    .replace(/([A-Za-z0-9._%+-]+):([^@\s:/]+)@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+):(?=[^\s])/g, '[MASKELI]@$3:')
 }
 
 export function gitCalistir(kok, args, secenek = {}) {
@@ -761,16 +811,42 @@ function depoYoluNormallestir(yol) {
   return yol.replace(/\.git$/i, '').replace(/\/+$/, '')
 }
 
+// yol ham haliyle birebir karsilastirilir; %2F kodlamasi ve .. normalizasyonu kabul edilmez
+function depoYoluUyuyor(yol) {
+  return depoYoluNormallestir(yol).replace(/^\//, '') === UZAK_DEPO
+}
+
+// semali adres: yalniz https/ssh + github.com + depo yolu; baska sema, port, sorgu ve .. reddedilir
+function semaliOriginUygun(metin, sema) {
+  let adres
+  try {
+    adres = new URL(metin)
+  } catch {
+    return false
+  }
+  // ssh gibi özel olmayan şemalarda URL sunucu adını küçültmez
+  if (adres.hostname.toLowerCase() !== UZAK_SUNUCU || adres.search || adres.hash) return false
+  // varsayılan port dışı port reddedilir
+  if (adres.port && adres.port !== (sema === 'https' ? '443' : '22')) return false
+  if (metin.includes('\\') || /\/\.\.(?:\/|$)/.test(metin)) return false
+  return depoYoluUyuyor(adres.pathname)
+}
+
+// scp biçimi: git@github.com:yol; git sunucuyu ilk ":" ile ayırır, kullanıcı kısmında ":" ve "@" bulunamaz
+function scpOriginUygun(metin) {
+  const scp = metin.match(/^(?:[^:@/]+@)?([^:@/]+):(.+)$/)
+  return Boolean(scp) && scp[1].toLowerCase() === UZAK_SUNUCU && depoYoluUyuyor(scp[2])
+}
+
+// origin kimligi: yalniz github.com/spgroupenerji/skills (https/ssh/scp) kabul edilir; baska her sey yabancidir
 export function originDogrula(url) {
-  let govde = String(url).trim()
-  const sema = govde.indexOf('://')
-  if (sema >= 0) govde = govde.slice(sema + 3)
-  const kullanici = govde.lastIndexOf('@')
-  if (kullanici >= 0) govde = govde.slice(kullanici + 1)
-  const ayrac = govde.search(/[/:]/)
-  const sunucu = ayrac >= 0 ? govde.slice(0, ayrac).toLowerCase() : govde.toLowerCase()
-  const yol = ayrac >= 0 ? govde.slice(ayrac + 1) : ''
-  if (sunucu !== UZAK_SUNUCU || depoYoluNormallestir(yol) !== UZAK_DEPO) {
+  const metin = String(url).trim()
+  const semaEslesme = metin.match(/^([A-Za-z][A-Za-z0-9+.-]*):\/\//)
+  const sema = semaEslesme?.[1].toLowerCase()
+  const uygun = semaEslesme
+    ? (sema === 'https' || sema === 'ssh') && semaliOriginUygun(metin, sema) // http/git: bütünlük doğrulaması yok
+    : scpOriginUygun(metin)
+  if (!uygun) {
     throw hata('YABANCI-DEPO', `origin beklenen depo değil; yalnız ${UZAK_SUNUCU}/${UZAK_DEPO} kabul edilir`)
   }
 }
@@ -781,6 +857,10 @@ export function enYeniDamga(etiketler) {
 }
 
 export function gitIcerigiGetir({ kok, damga = null, ez = false, ortam = process.env, evDizini = homedir() } = {}) {
+  // ilk git çağrısından önce kök varlığı denetlenir; eksik dizinin ENOENT'i git eksikliği sanılmaz
+  if (!existsSync(kok) || !statSync(kok).isDirectory()) {
+    throw hata('KAYNAK-UYUMSUZ', `kök dizin yok ya da dizin değil; önce klonlayın ya da --kaynak arsiv verin: ${kok}`)
+  }
   // origin kimligi ham kayit uzerinden dogrulanir; get-url insteadOf ile yeniden yazildigi icin kullanilmaz
   originDogrula(gitCalistir(kok, ['config', '--get', 'remote.origin.url'], { ortam }))
   const profil = profilOku(evDizini)
@@ -882,7 +962,12 @@ export function tarCoz(tampon) {
     if (!Number.isInteger(saklanan) || saklanan !== hesap) {
       throw hata('ARSIV-BOZUK', 'ustar başlık sağlama toplamı uyuşmuyor')
     }
-    const boy = parseInt(baslik.subarray(124, 136).toString('utf8').replace(/\0/g, ' ').trim(), 8) || 0
+    // boy alanı sıkı sekizliktir: bozuk/negatif/tasan boy ARSIV-BOZUK verir; aksi halde konum geri sarip dongu kilitlenir
+    const boyMetni = baslik.subarray(124, 136).toString('utf8').replace(/[\0 ]+$/, '').trim()
+    const boy = /^[0-7]+$/.test(boyMetni) ? parseInt(boyMetni, 8) : -1
+    if (!Number.isSafeInteger(boy) || boy < 0 || konum + 512 + boy > tampon.length) {
+      throw hata('ARSIV-BOZUK', 'ustar başlık boyu geçersiz')
+    }
     const tip = String.fromCharCode(baslik[156])
     const veri = tampon.subarray(konum + 512, konum + 512 + boy)
     konum += 512 + Math.ceil(boy / 512) * 512
@@ -955,18 +1040,19 @@ export function dizindenHarita(kok) {
 // yanit akisini enCokBayt ust siniriyla okur; content-length ve akis asimi INDIRME-HATASI dir
 async function akitVeSinirla(yanit, enCokBayt, adres) {
   const bildirilen = Number(yanit.headers.get('content-length') ?? 0)
-  if (bildirilen > enCokBayt) throw hata('INDIRME-HATASI', `indirme ${bildirilen} baytla üst sınırı aştı: ${adres}`)
+  if (bildirilen > enCokBayt) throw hata('INDIRME-HATASI', `indirme ${bildirilen} baytla üst sınırı aştı: ${urlKullaniciBilgisiMaskele(adres)}`)
   const parcalar = []
   let toplam = 0
   try {
     for await (const parca of yanit.body) {
       toplam += parca.length
-      if (toplam > enCokBayt) throw hata('INDIRME-HATASI', `indirme ${toplam} baytla üst sınırı aştı: ${adres}`)
+      if (toplam > enCokBayt) throw hata('INDIRME-HATASI', `indirme ${toplam} baytla üst sınırı aştı: ${urlKullaniciBilgisiMaskele(adres)}`)
       parcalar.push(Buffer.from(parca))
     }
   } catch (e) {
     if (e?.code === 'INDIRME-HATASI') throw e
-    throw hata('INDIRME-HATASI', `indirme akışı kesildi: ${adres} (${e.message})`)
+    if (zamanAsimiMi(e)) throw hata('ZAMAN-ASIMI', `indirme zaman aşımına uğradı: ${urlKullaniciBilgisiMaskele(adres)}`)
+    throw hata('INDIRME-HATASI', urlKullaniciBilgisiMaskele(`indirme akışı kesildi: ${adres} (${e.message})`))
   }
   return Buffer.concat(parcalar)
 }
@@ -975,6 +1061,20 @@ async function akitVeSinirla(yanit, enCokBayt, adres) {
 export function proxyIpucu(ortam = process.env) {
   const kurulu = PROXY_ORTAM_ANAHTARLARI.some((a) => Boolean(ortam?.[a]))
   return kurulu && ortam?.NODE_USE_ENV_PROXY !== '1' ? ' (proxy bulundu; NODE_USE_ENV_PROXY=1 ile çalıştırmayı deneyin)' : ''
+}
+
+// ağ hatasının kendisi ya da nedeni zaman aşımı sinyali (TimeoutError/AbortError) taşıyor mu der
+function zamanAsimiMi(e) {
+  return [e, e?.cause].some((x) => x?.name === 'TimeoutError' || x?.name === 'AbortError')
+}
+
+// ag hatasini koduna cevirir: sinyal taskini zaman asimi, geri kalan baglanti hatasidir
+function indirBaglantiHatasi(e, adres) {
+  if (zamanAsimiMi(e)) {
+    throw hata('ZAMAN-ASIMI', `indirme zaman aşımına uğradı: ${urlKullaniciBilgisiMaskele(adres)}`)
+  }
+  // neden iletisi de ham url tasiyabilir; maske tum iletiye uygulanir
+  throw hata('INDIRME-HATASI', urlKullaniciBilgisiMaskele(`indirme başarısız: ${adres} (${e.cause?.message ?? e.message})${proxyIpucu()}`))
 }
 
 // arsivi zaman asimi, yonlendirme ve boyut sinirlariyla indirir
@@ -986,15 +1086,15 @@ export async function indir(url, secenek = {}) {
     try {
       yanit = await fetch(adres, { redirect: 'manual', headers: ISTEK_UST_BILGILERI, signal: AbortSignal.timeout(zamanAsimiMs) })
     } catch (e) {
-      throw hata('INDIRME-HATASI', `indirme başarısız: ${adres} (${e.cause?.message ?? e.message})${proxyIpucu()}`)
+      indirBaglantiHatasi(e, adres)
     }
     if (yanit.status >= 300 && yanit.status < 400) {
       const yer = yanit.headers.get('location')
-      if (!yer || kalan <= 0) throw hata('INDIRME-HATASI', `indirme yönlendirme sınırını aştı: ${adres}`)
+      if (!yer || kalan <= 0) throw hata('INDIRME-HATASI', `indirme yönlendirme sınırını aştı: ${urlKullaniciBilgisiMaskele(adres)}`)
       adres = new URL(yer, adres).href
       continue
     }
-    if (!yanit.ok) throw hata('INDIRME-HATASI', `sunucu ${yanit.status} döndü: ${adres}`)
+    if (!yanit.ok) throw hata('INDIRME-HATASI', `sunucu ${yanit.status} döndü: ${urlKullaniciBilgisiMaskele(adres)}`)
     return akitVeSinirla(yanit, enCokBayt, adres)
   }
 }
@@ -1005,7 +1105,7 @@ export async function apiGetir(yol, taban, { zamanAsimiMs = API_ZAMAN_ASIMI_MS }
   try {
     yanit = await fetch(`${taban.api}${yol}`, { headers: ISTEK_UST_BILGILERI, signal: AbortSignal.timeout(zamanAsimiMs) })
   } catch (e) {
-    if (e?.name === 'AbortError' || e?.name === 'TimeoutError') {
+    if (zamanAsimiMi(e)) {
       throw hata('ZAMAN-ASIMI', `GitHub API zaman aşımına uğradı: ${yol}`)
     }
     throw hata('API-HATASI', `GitHub API ulaşılamadı: ${yol} (${e.cause?.message ?? e.message})${proxyIpucu()}`)
@@ -1013,10 +1113,17 @@ export async function apiGetir(yol, taban, { zamanAsimiMs = API_ZAMAN_ASIMI_MS }
   if (yanit.status === 403 || yanit.status === 429) {
     throw hata('API-LIMIT', `GitHub API limiti aşıldı (${yanit.status}): ${yol}`)
   }
-  if (!yanit.ok) throw hata('API-HATASI', `GitHub API ${yanit.status} döndü: ${yol}`)
+  if (!yanit.ok) {
+    // 404 ayristirmasi cagri yerinde yapilsin diye durum kodu hataya eklenir
+    const e = hata('API-HATASI', `GitHub API ${yanit.status} döndü: ${yol}`)
+    e.durum = yanit.status
+    throw e
+  }
   try {
     return await yanit.json()
-  } catch {
+  } catch (e) {
+    // gövde askıda kalırsa sinyal zaman aşımı verir; ayrıştırma hatası aynen raporlanır
+    if (zamanAsimiMi(e)) throw hata('ZAMAN-ASIMI', `GitHub API zaman aşımına uğradı: ${yol}`)
     throw hata('API-HATASI', `GitHub API yanıtı ayrıştırılamadı: ${yol}`)
   }
 }
@@ -1103,7 +1210,14 @@ export async function arsivIcerigiGetir({ kok, damga = null, ez = false, taban =
     commit = etiketler.find((t) => t?.name === damga)?.commit?.sha ?? null
     if (!commit) throw hata('ARSIV-UYUMSUZ', `etiket yanıtında commit yok: ${damga}`)
   } else {
-    const ref = await apiGetir(`/git/ref/tags/${damga}`, taban)
+    let ref
+    try {
+      ref = await apiGetir(`/git/ref/tags/${damga}`, taban)
+    } catch (e) {
+      // damga referansındaki 404 damganın uzakta olmadığını gösterir; diğer API hataları aynen iletilir
+      if (e?.code === 'API-HATASI' && e?.durum === 404) throw hata('DAMGA-YOK', `damga uzak depoda yok: ${damga}`)
+      throw e
+    }
     let sha = ref?.object?.sha
     let nesneTipi = ref?.object?.type
     // imzali etiket once tag nesnesine, oradan commit e cozulur
@@ -1163,7 +1277,12 @@ export async function arsivIcerigiGetir({ kok, damga = null, ez = false, taban =
 export function kilitAl(evDizini = homedir()) {
   const klasor = join(evDizini, '.sp-core')
   const yol = join(klasor, 'sync.lock')
-  mkdirSync(klasor, { recursive: true })
+  try {
+    mkdirSync(klasor, { recursive: true })
+  } catch (e) {
+    // ~/.sp-core bir dosya olduğunda ham EEXIST/ENOTDIR yerine karar 1'in kodu verilir
+    throw hata('PROFIL-YAZILAMADI', `eşzamanlama kilit klasörü oluşturulamadı: ${klasor} (${e.message})`)
+  }
   const yazmayiDene = () => {
     try {
       writeFileSync(yol, String(process.pid), { flag: 'wx' })
@@ -1453,14 +1572,6 @@ export function anaGirisMi(argv1 = process.argv[1], modulUrl = import.meta.url) 
   }
 }
 
-export function surumDenSemver(damga) {
-  // damga vYYYYMMDDHHMM npm surumune cevrilir; ay-1 yuzluk gruba tasinarak buyur
-  const m = String(damga).match(/^v(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})$/)
-  if (!m) throw hata('DAMGA-BICIMI', `damga biçimi bozuk: ${damga}`)
-  const [, yil, ay, gun, saat, dakika] = m
-  return `${yil}.${(Number(ay) - 1) * 100 + Number(gun)}.${Number(saat) * 100 + Number(dakika)}`
-}
-
 async function anaCalistir(argv) {
   const komut = argv[0]
   const kok = bayrakOku(argv, '--root', modulKoku())
@@ -1577,7 +1688,9 @@ async function anaCalistir(argv) {
   }
   if (komut === 'install') {
     const harness = bayrakOku(argv, '--harness', null)
-    if (!harness || !HARNESS_HEDEFLERI[harness]) {
+    const mod = bayrakOku(argv, '--mode', 'junction')
+    // tasarım §11.15: mod yalnız junction|copy olabilir, aksi kullanım hatasıdır
+    if (!harness || !HARNESS_HEDEFLERI[harness] || (mod !== 'junction' && mod !== 'copy')) {
       console.error('kullanim: install --harness opencode|claude|codex|dsh [--dest <dir>] [--mode junction|copy] [--hook] [--level 0|1|2]')
       return 2
     }
@@ -1588,7 +1701,7 @@ async function anaCalistir(argv) {
       harness,
       kok,
       hedef: bayrakOku(argv, '--dest', undefined),
-      mod: bayrakOku(argv, '--mode', 'junction'),
+      mod,
       hookMu: hookIstenildi,
       seviye,
     })

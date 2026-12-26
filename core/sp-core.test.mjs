@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { createServer } from 'node:http'
 import { gzipSync } from 'node:zlib'
-import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir, yetenekCoz, bloguUret, tabanCizgiCoz, metrikleriHesapla, kapiKarariVer, hookGirdisiOku, hookCiktisiUret, gorulduOku, gorulduYaz, durumYolu, kurCalistir, anaGirisMi, surumDenSemver, profilYolu, profilOku, profilYaz, kirikBaglantilariTemizle, gitCalistir, originDogrula, enYeniDamga, gitIcerigiGetir, blobSha1, agactanHarita, tarCoz, arsivCoz, agacOzetiHesapla, dizindenHarita, indir, apiGetir, arsivIcerigiGetir, kilitAl, syncCalistir, urlKullaniciBilgisiMaskele, proxyIpucu } from './sp-core.mjs'
+import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir, yetenekCoz, bloguUret, tabanCizgiCoz, metrikleriHesapla, kapiKarariVer, hookGirdisiOku, hookCiktisiUret, gorulduOku, gorulduYaz, durumYolu, kurCalistir, anaGirisMi, profilYolu, profilOku, profilYaz, kirikBaglantilariTemizle, gitCalistir, originDogrula, enYeniDamga, gitIcerigiGetir, blobSha1, agactanHarita, tarCoz, arsivCoz, agacOzetiHesapla, dizindenHarita, indir, apiGetir, arsivIcerigiGetir, kilitAl, syncCalistir, urlKullaniciBilgisiMaskele, proxyIpucu } from './sp-core.mjs'
 import SpCorePlugin, { oturumDurumuYarat, baglamOlayiniIsle } from './opencode/sp-core.plugin.mjs'
 
 const depokoku = fileURLToPath(new URL('..', import.meta.url))
@@ -533,6 +533,16 @@ test('install CLI copy modunda calisir', () => {
   assert.match(a.stdout, /kurulan=\d+/)
 })
 
+test('install CLI gecersiz --mode da kurulum yapmadan 2 ile cikar', () => {
+  const dest = mkdtempSync(join(tmpdir(), 'spcore-dest-'))
+  const ev = mkdtempSync(join(tmpdir(), 'spcore-ev-'))
+  const ortam = { ...process.env, USERPROFILE: ev, HOME: ev }
+  const a = spawnSync(process.execPath, ['core/sp-core.mjs', 'install', '--harness', 'dsh', '--dest', dest, '--mode', 'bogus'], { encoding: 'utf8', env: ortam })
+  assert.equal(a.status, 2, a.stdout + a.stderr)
+  assert.match(a.stderr, /kullanim/)
+  assert.deepEqual(readdirSync(dest), []) // hedefe hicbir sey kurulmadi
+})
+
 test('doctor meta degisince bayat indeksi yakalar', () => {
   const kok = geciciKok([{ id: 'sp-test', surum: 'v202612150000', icerik: skillIcerik('sp-test', 'kisa aciklama') }])
   writeFileSync(join(kok, 'core', 'meta.json'), JSON.stringify({ 'sp-test': { tetikler: ['alfa'] } }), 'utf8')
@@ -646,6 +656,69 @@ test('kurulum kaynaktaki core degisince kopyayi tazeler', () => {
   assert.equal(readFileSync(join(dest, 'core', 'sp-core.mjs'), 'utf8'), 'SURUM2')
 })
 
+test('kurCalistir copy modunda yalnizca referans dosyasi degisince kopyayi tazeler', () => {
+  const kaynak = geciciKaynakKok('SURUM1')
+  mkdirSync(join(kaynak, 'sp-test', 'references'), { recursive: true })
+  writeFileSync(join(kaynak, 'sp-test', 'references', 'x.md'), 'v1', 'utf8')
+  const dest = mkdtempSync(join(tmpdir(), 'spcore-dest-'))
+  kurCalistir({ kok: kaynak, harness: 'dsh', hedef: dest, mod: 'copy' })
+  assert.equal(readFileSync(join(dest, 'sp-test', 'references', 'x.md'), 'utf8'), 'v1')
+  // SKILL.md ayni kaliyor: eski anahtar degisikligi gormezdi
+  writeFileSync(join(kaynak, 'sp-test', 'references', 'x.md'), 'v2', 'utf8')
+  const r2 = kurCalistir({ kok: kaynak, harness: 'dsh', hedef: dest, mod: 'copy' })
+  assert.ok(r2.kurulan.includes('sp-test'), JSON.stringify(r2))
+  assert.equal(readFileSync(join(dest, 'sp-test', 'references', 'x.md'), 'utf8'), 'v2')
+})
+
+test('kurCalistir copy modunda kaynaktan silinen dosyayi kopyadan kaldirir', () => {
+  const kaynak = geciciKaynakKok('SURUM1')
+  mkdirSync(join(kaynak, 'sp-test', 'references'), { recursive: true })
+  writeFileSync(join(kaynak, 'sp-test', 'references', 'x.md'), 'v1', 'utf8')
+  const dest = mkdtempSync(join(tmpdir(), 'spcore-dest-'))
+  kurCalistir({ kok: kaynak, harness: 'dsh', hedef: dest, mod: 'copy' })
+  rmSync(join(kaynak, 'sp-test', 'references', 'x.md'))
+  const r2 = kurCalistir({ kok: kaynak, harness: 'dsh', hedef: dest, mod: 'copy' })
+  assert.ok(r2.kurulan.includes('sp-test'), JSON.stringify(r2))
+  assert.equal(existsSync(join(dest, 'sp-test', 'references', 'x.md')), false)
+})
+
+test('kurCalistir copy modunda silinen dosyanin bos kalan dizinini kaldirir', () => {
+  const kaynak = geciciKaynakKok('SURUM1')
+  mkdirSync(join(kaynak, 'sp-test', 'references'), { recursive: true })
+  writeFileSync(join(kaynak, 'sp-test', 'references', 'x.md'), 'v1', 'utf8')
+  const dest = mkdtempSync(join(tmpdir(), 'spcore-dest-'))
+  kurCalistir({ kok: kaynak, harness: 'dsh', hedef: dest, mod: 'copy' })
+  rmSync(join(kaynak, 'sp-test', 'references', 'x.md'))
+  kurCalistir({ kok: kaynak, harness: 'dsh', hedef: dest, mod: 'copy' })
+  assert.equal(existsSync(join(dest, 'sp-test', 'references')), false)
+  assert.equal(existsSync(join(dest, 'sp-test', 'SKILL.md')), true)
+})
+
+test('kurCalistir copy modunda eski koku gosteren isareti tazeler, atlama korunur', () => {
+  const dest = mkdtempSync(join(tmpdir(), 'spcore-dest-'))
+  kurCalistir({ kok: geciciKaynakKok('SURUM1'), harness: 'dsh', hedef: dest, mod: 'copy' })
+  // ayni agaci tasiyan yeni kok: kopya atlanir ama isaret yeni koku gosterir
+  const kaynak2 = geciciKaynakKok('SURUM1')
+  const r2 = kurCalistir({ kok: kaynak2, harness: 'dsh', hedef: dest, mod: 'copy' })
+  assert.equal(r2.kurulan.length, 0, JSON.stringify(r2))
+  assert.ok(r2.atlanan.some((a) => a.id === 'sp-test' && a.neden === 'ayni'), JSON.stringify(r2))
+  assert.equal(readFileSync(join(dest, 'sp-test', '.sp-core-kurulum-isareti'), 'utf8'), resolve(kaynak2))
+})
+
+test('kurCalistir copy modunda engellenen yazma KURULUM hatasina cevrilir', () => {
+  const kaynak = geciciKaynakKok('SURUM1')
+  mkdirSync(join(kaynak, 'sp-test', 'references'), { recursive: true })
+  writeFileSync(join(kaynak, 'sp-test', 'references', 'x.md'), 'v1', 'utf8')
+  const dest = mkdtempSync(join(tmpdir(), 'spcore-dest-'))
+  kurCalistir({ kok: kaynak, harness: 'dsh', hedef: dest, mod: 'copy' })
+  // kopyada dosya yerinde dizin durur: uzerine yazma engellenir
+  rmSync(join(dest, 'sp-test', 'references', 'x.md'))
+  mkdirSync(join(dest, 'sp-test', 'references', 'x.md', 'engel'), { recursive: true })
+  writeFileSync(join(kaynak, 'sp-test', 'references', 'x.md'), 'v2', 'utf8')
+  assert.throws(() => kurCalistir({ kok: kaynak, harness: 'dsh', hedef: dest, mod: 'copy' }),
+    (e) => e.code === 'KURULUM' && /kopya güncellenemedi/.test(e.message))
+})
+
 test('opencode plugin secilmis seviyeyi gomulu kurar', () => {
   const dest = mkdtempSync(join(tmpdir(), 'spcore-dest-'))
   const pluginHedef = mkdtempSync(join(tmpdir(), 'spcore-plugin-'))
@@ -671,6 +744,16 @@ test('bozuk claude ayarinda kurulum cokmeden dokunmadigini raporlar', () => {
   const r = kurCalistir({ kok: '.', harness: 'claude', hedef: dest, mod: 'copy', hookMu: true, seviye: 1, ayarYolu })
   assert.match(r.hookNotu, /dokunulmadi/)
   assert.equal(readFileSync(ayarYolu, 'utf8'), orijinal)
+})
+
+test('kok null claude ayarinda kurulum cokmeden dokunmadigini raporlar', () => {
+  const dest = mkdtempSync(join(tmpdir(), 'spcore-dest-'))
+  const ev = mkdtempSync(join(tmpdir(), 'spcore-ev-'))
+  const ayarYolu = join(ev, 'settings.json')
+  writeFileSync(ayarYolu, 'null', 'utf8')
+  const r = kurCalistir({ kok: '.', harness: 'claude', hedef: dest, mod: 'copy', hookMu: true, seviye: 1, ayarYolu })
+  assert.match(r.hookNotu, /dokunulmadı/)
+  assert.equal(readFileSync(ayarYolu, 'utf8'), 'null')
 })
 
 test('build CLI bozuk metada kodlu hata ile 1 cikar, yigin basmaz', () => {
@@ -722,6 +805,13 @@ test('build CLI indeksi yazar', () => {
   assert.equal(veri.skilller.length, 1)
 })
 
+test('gitignore trail calisma dizinini kapsar', (t) => {
+  if (!gitVarMi()) return t.skip('git yok')
+  const r = spawnSync('git', ['check-ignore', '-v', '.trail/cache/x'], { encoding: 'utf8', windowsHide: true })
+  assert.equal(r.status, 0, r.stdout + r.stderr)
+  assert.match(r.stdout, /\.gitignore:\d+:\.trail\//)
+})
+
 test('CLI junction uzerinden calisir: doctor OZET basar', () => {
   const kok = mkdtempSync(join(tmpdir(), 'sp-junc-'))
   symlinkSync(depokoku, join(kok, 'bag'), process.platform === 'win32' ? 'junction' : 'dir')
@@ -744,12 +834,6 @@ test('kok varsayilani modul koku: baska dizinden resolve oneri verir', () => {
   const r = spawnSync(process.execPath, [join(depokoku, 'core', 'sp-core.mjs'), 'resolve', '--text', 'tanitim sitesi tasarla'], { encoding: 'utf8', cwd: tmpdir() })
   assert.equal(r.status, 0)
   assert.match(r.stdout, /sp-dizayn-web-site/)
-})
-
-test('surumDenSemver damgayi npm surumune cevirir', () => {
-  assert.equal(surumDenSemver('v202612261530'), '2026.1126.1530')
-  assert.equal(surumDenSemver('v202601010005'), '2026.1.5')
-  assert.throws(() => surumDenSemver('1.2.3'), /damga/)
 })
 
 test('package.json sp-skills komutunu gosterir ve ozeldir', () => {
@@ -791,6 +875,11 @@ test('urlKullaniciBilgisiMaskele url kimlik bilgisini maskeler', () => {
   assert.ok(!s.includes('sir'), s)
   assert.equal(urlKullaniciBilgisiMaskele('git@github.com:spgroupenerji/skills.git'), 'git@github.com:spgroupenerji/skills.git')
   assert.equal(urlKullaniciBilgisiMaskele('maskelecek url yok'), 'maskelecek url yok')
+  // yetki bilgisinde birden cok @ varsa son @ e kadar maskelenir
+  assert.equal(urlKullaniciBilgisiMaskele('https://u:p@ss@github.com/x'), 'https://[MASKELI]@github.com/x')
+  // scp biciminde parola tasiyan yetki bilgisi maskelenir; tek basina kullanici adi (git@) gizli degil
+  assert.equal(urlKullaniciBilgisiMaskele('x-access-token:SIR@github.com:org/repo'), '[MASKELI]@github.com:org/repo')
+  assert.equal(urlKullaniciBilgisiMaskele('https://[MASKELI]@github.com/x'), 'https://[MASKELI]@github.com/x')
 })
 
 test('install CLI hooksuz kosuste hook ve seviyeyi korur', () => {
@@ -933,6 +1022,12 @@ test('kirli agacta --ez yoksen YEREL-DEGISIKLIK, --ez ile ezilir', (t) => {
   assert.notEqual(readFileSync(join(klon, 'README.md'), 'utf8'), 'bozuk')
 })
 
+test('gitIcerigiGetir olmayan kokde KAYNAK-UYUMSUZ verir, GIT-YOK sanmaz', (t) => {
+  if (!gitVarMi()) return t.skip('git yok')
+  const ev = mkdtempSync(join(tmpdir(), 'sp-ev-'))
+  assert.throws(() => gitIcerigiGetir({ kok: join(ev, 'yok-boyle-dizin'), ortam: process.env, evDizini: ev }), { code: 'KAYNAK-UYUMSUZ' })
+})
+
 test('itilmemis committe YEREL-DEGISIKLIK, --ez ile etiket commitine doner', (t) => {
   if (!gitVarMi()) return t.skip('git yok')
   const uzak = taklitUzakKur(); const klon = tuketiciKlonla(uzak)
@@ -963,6 +1058,37 @@ test('yabanci origin YABANCI-DEPO verir ve token yazilmaz', () => {
   assert.throws(() => originDogrula('https://kullanici:SIR@gitlab.com/a/b.git'), (e) => e.code === 'YABANCI-DEPO' && !e.message.includes('SIR'))
   assert.doesNotThrow(() => originDogrula('https://kullanici:SIR@github.com/spgroupenerji/skills.git'))
   assert.doesNotThrow(() => originDogrula('git@github.com:spgroupenerji/skills.git'))
+})
+
+test('originDogrula yalniz github/spgroupenerji/skills adreslerini kabul eder', () => {
+  for (const u of [
+    'https://github.com/spgroupenerji/skills.git',
+    'https://github.com/spgroupenerji/skills',
+    'https://github.com/spgroupenerji/skills/',
+    'https://x@github.com/spgroupenerji/skills.git',
+    'https://u:p%40ss@github.com/spgroupenerji/skills.git',
+    'https://GitHub.com/spgroupenerji/skills.git',
+    'ssh://git@github.com/spgroupenerji/skills.git',
+    'ssh://git@GitHub.COM/spgroupenerji/skills.git',
+    'git@github.com:spgroupenerji/skills.git',
+  ]) assert.doesNotThrow(() => originDogrula(u), u)
+  for (const u of [
+    'https://evil.com/x@github.com/spgroupenerji/skills.git',
+    'git@evil.com:x@github.com/spgroupenerji/skills.git',
+    'evil.com:x@github.com:spgroupenerji/skills.git',
+    'git@@github.com:spgroupenerji/skills.git',
+    'git@github.com:spgroupenerji/skills.git@evil.com',
+    'github.com:spgroupenerji/skills.git:x',
+    'http://github.com/spgroupenerji/skills.git',
+    'git://github.com/spgroupenerji/skills.git',
+    'https://github.com/spgroupenerji/skills-evil.git',
+    'https://github.com/evil/skills.git',
+    'https://github.com.evil.com/spgroupenerji/skills.git',
+    'https://github.com:8443/spgroupenerji/skills.git',
+    'https://github.com/spgroupenerji/../skills.git',
+    'https://github.com/spgroupenerji%2Fskills',
+    'github.com/spgroupenerji/skills',
+  ]) assert.throws(() => originDogrula(u), { code: 'YABANCI-DEPO' }, u)
 })
 
 test('--surum ile eski damga kilitlenir, bilinmeyen damga DAMGA-YOK', (t) => {
@@ -1010,7 +1136,7 @@ function ustarUret(girdiler) {
 }
 
 // GitHub API ve arsiv uc noktalarini taklit eden yerel http sunucusu
-async function taklitSunucuKur({ girdiler = [], damga, commit, bozukYol, imzali, asiliYol, limit, bosEtiketler, hepYonlendir } = {}) {
+async function taklitSunucuKur({ girdiler = [], damga, commit, bozukYol, imzali, asiliYol, govdeAsiliYol, limit, bosEtiketler, hepYonlendir } = {}) {
   const tmp = mkdtempSync(join(tmpdir(), 'sp-sunucu-'))
   const istekler = []
   const agacGirdileri = girdiler
@@ -1034,6 +1160,8 @@ async function taklitSunucuKur({ girdiler = [], damga, commit, bozukYol, imzali,
       yanit.end(JSON.stringify(veri))
     }
     if (asiliYol && yol === asiliYol) return // hicbir zaman yanit vermez; istemci zaman asimina duser
+    // basliklar gelir, govde askida kalir; zaman asimi govde asamasinda duser
+    if (govdeAsiliYol && yol === govdeAsiliYol) { yanit.writeHead(200, { 'content-type': 'application/json' }); return yanit.write('[') }
     if (hepYonlendir) { yanit.writeHead(302, { location: '/dongu' }); return yanit.end() }
     if (limit && yol === '/tags') { yanit.writeHead(403); return yanit.end() }
     if (bosEtiketler && yol === '/tags') return json([])
@@ -1077,6 +1205,30 @@ test('tarCoz kok onekini dusurur, pax global basligini atlar', () => {
   assert.deepEqual([...tarCoz(b).keys()], ['README.md'])
 })
 
+// pax kayit uzunlugu: basamak sayisi + bosluk + "path=" + deger + satir sonu
+function paxPathKaydi(ad) {
+  let n = ad.length + 7
+  for (; String(n).length + 1 + 5 + ad.length + 1 !== n; n++) {}
+  return Buffer.from(`${n} path=${ad}\n`)
+}
+
+test('tarCoz pax x basligi sonraki girdinin adini gecersiz kilar, dosya uretmez', () => {
+  const b = ustarUret([
+    { yol: 'skills-1/PaxHeaders/a', tip: 'x', icerik: paxPathKaydi('skills-1/gercek-uzun-ad.md') },
+    { yol: 'skills-1/kisa.md', icerik: Buffer.from('x') },
+  ])
+  assert.deepEqual([...tarCoz(b).keys()], ['gercek-uzun-ad.md'])
+})
+
+test('tarCoz GNU uzun ad basligini ad olarak uygular, dosya uretmez', () => {
+  const uzun = 'skills-1/' + 'u'.repeat(120) + '.md'
+  const b = ustarUret([
+    { yol: '././@LongLink', tip: 'L', icerik: Buffer.from(`${uzun}\0`) },
+    { yol: 'skills-1/kisa.md', icerik: Buffer.from('x') },
+  ])
+  assert.deepEqual([...tarCoz(b).keys()], [uzun.slice('skills-1/'.length)])
+})
+
 test('tarCoz .. yolunu ve simgebagi reddeder', () => {
   assert.throws(() => tarCoz(ustarUret([{ yol: 'r/../a', icerik: Buffer.from('x') }])), { code: 'ARSIV-BOZUK' })
   assert.throws(() => tarCoz(ustarUret([{ yol: 'r/a', tip: '2', bag: '/etc/passwd' }])), { code: 'ARSIV-BOZUK' })
@@ -1093,6 +1245,25 @@ test('tarCoz saglama toplami uymayan basligi reddeder', () => {
   const b = ustarUret([{ yol: 'a.txt', icerik: Buffer.from('x') }])
   b[0] ^= 0xff // ad alaninda bir bayt boz; saklanan saglama toplami artik uymaz
   assert.throws(() => tarCoz(b), { code: 'ARSIV-BOZUK' })
+})
+
+// boy alani bozuk basliklar saglama toplami gecerli olarak yeniden imzalanir
+function boyAlaniniBoz(boyAlani) {
+  const b = ustarUret([{ yol: 'a.txt', icerik: Buffer.from('x') }])
+  Buffer.from(boyAlani, 'utf8').copy(b, 124)
+  b.write('        ', 148, 'utf8')
+  const toplam = [...b.subarray(0, 512)].reduce((a, x) => a + x, 0)
+  b.write(`${toplam.toString(8).padStart(6, '0')}\0 `, 148, 'utf8')
+  return b
+}
+
+test('tarCoz gecersiz boy alaninda ARSIV-BOZUK verir, takilmaz', () => {
+  // negatif sekizli boy konumu geri sarar; sikisiz ayristirmada sonsuz dongu
+  assert.throws(() => tarCoz(boyAlaniniBoz('-0000001000\0')), { code: 'ARSIV-BOZUK' })
+  // tampone sigmayan boy beyani eski kodda sessizce kesisirdi
+  assert.throws(() => tarCoz(boyAlaniniBoz('000000777777\0')), { code: 'ARSIV-BOZUK' })
+  // 8 ve 9 sekizlik basamak degil; gecerse boy sessizce kesilirdi
+  assert.throws(() => tarCoz(boyAlaniniBoz('00000001008\0')), { code: 'ARSIV-BOZUK' })
 })
 
 test('arsivCoz gzip bombasini ve bozuk gzip baytlarini reddeder', () => {
@@ -1255,6 +1426,35 @@ test('indir yonlendirme sinirini asinca INDIRME-HATASI verir', async () => {
   } finally { await sunucu.kapat() }
 })
 
+test('indir zaman asiminda ZAMAN-ASIMI verir', async () => {
+  const sunucu = await taklitSunucuKur({ damga: 'v202601020000', commit: 'c'.repeat(40), asiliYol: '/arsiv/v202601020000.tgz' })
+  try {
+    await assert.rejects(indir(`${sunucu.taban.arsiv}/v202601020000.tar.gz`, { zamanAsimiMs: 200 }), { code: 'ZAMAN-ASIMI' })
+  } finally { await sunucu.kapat() }
+})
+
+test('apiGetir govde askida kalinca ZAMAN-ASIMI verir', async () => {
+  const sunucu = await taklitSunucuKur({ damga: 'v202601020000', commit: 'c'.repeat(40), govdeAsiliYol: '/tags' })
+  try {
+    await assert.rejects(apiGetir('/tags?per_page=100', sunucu.taban, { zamanAsimiMs: 200 }), { code: 'ZAMAN-ASIMI' })
+  } finally { await sunucu.kapat() }
+})
+
+test('indir govde askida kalinca ZAMAN-ASIMI verir', async () => {
+  const sunucu = await taklitSunucuKur({ damga: 'v202601020000', commit: 'c'.repeat(40), govdeAsiliYol: '/arsiv/v202601020000.tgz' })
+  try {
+    await assert.rejects(indir(`${sunucu.taban.arsiv}/v202601020000.tar.gz`, { zamanAsimiMs: 200 }), { code: 'ZAMAN-ASIMI' })
+  } finally { await sunucu.kapat() }
+})
+
+test('indir hata iletilerinde url kimlik bilgisi maskelenir', async () => {
+  const sunucu = await taklitSunucuKur({ damga: 'v202601020000', commit: 'c'.repeat(40) })
+  try {
+    const adres = `${sunucu.taban.api.replace('http://', 'http://u:p@ss@')}/olmayan`
+    await assert.rejects(indir(`${adres}.tar.gz`), (e) => e.code === 'INDIRME-HATASI' && !e.message.includes('p@ss') && e.message.includes('[MASKELI]@'))
+  } finally { await sunucu.kapat() }
+})
+
 test('arsivIcerigiGetir git klonunda KAYNAK-UYUMSUZ verir', async () => {
   const sunucu = await taklitSunucuKur({ damga: 'v202601020000', commit: 'c'.repeat(40) })
   try {
@@ -1279,6 +1479,17 @@ test('arsivIcerigiGetir 403 yanitinda API-LIMIT verir', async () => {
   } finally { await sunucu.kapat() }
 })
 
+test('arsivIcerigiGetir olmayan damga referansinda DAMGA-YOK verir', async () => {
+  const sunucu = await taklitSunucuKur({ damga: 'v202601020000', commit: 'c'.repeat(40) })
+  try {
+    const kok = join(sunucu.tmp, 'sp-skills')
+    await assert.rejects(
+      arsivIcerigiGetir({ kok, damga: 'v202601010000', taban: sunucu.taban, evDizini: sunucu.tmp }),
+      (e) => e.code === 'DAMGA-YOK' && e.message.includes('v202601010000'),
+    )
+  } finally { await sunucu.kapat() }
+})
+
 test('kilitAl ayni surecte ikinci kez SENKRON-SURUYOR verir, bayat kilidi kaldirir', () => {
   const ev = mkdtempSync(join(tmpdir(), 'sp-ev-'))
   const birak = kilitAl(ev)
@@ -1293,6 +1504,12 @@ test('kilitAl kilit yolu bos olmayan dizinken SENKRON-SURUYOR verir', () => {
   mkdirSync(join(ev, '.sp-core', 'sync.lock'), { recursive: true })
   writeFileSync(join(ev, '.sp-core', 'sync.lock', 'icinde.txt'), 'x', 'utf8')
   assert.throws(() => kilitAl(ev), { code: 'SENKRON-SURUYOR' })
+})
+
+test('kilitAl ev .sp-core dosyaysa PROFIL-YAZILAMADI verir', () => {
+  const ev = mkdtempSync(join(tmpdir(), 'sp-ev-'))
+  writeFileSync(join(ev, '.sp-core'), 'burada dizin olmali', 'utf8')
+  assert.throws(() => kilitAl(ev), { code: 'PROFIL-YAZILAMADI' })
 })
 
 test('sync CLI git yolu: SENKRON satiri, profil, kirik baglanti temizligi', async () => {
