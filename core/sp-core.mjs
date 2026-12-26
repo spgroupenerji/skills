@@ -479,6 +479,29 @@ export function profilYaz(profil, evDizini = homedir()) {
   }
 }
 
+// install sonrasi harness profilini upsert eder; hooksuz kosuste hook/seviye korunur
+function kurProfiliniGuncelle({ harness, kok, hedef, mod, hookMu, seviye }) {
+  const profil = profilOku()
+  const eski = profil.profiler.find((p) => p?.harness === harness)
+  const i = profil.profiler.findIndex((p) => p?.harness === harness)
+  const kayit = {
+    harness,
+    hedef,
+    mod,
+    // hooksuz install kurulu hook bayatlatmaz; eski degerler korunur
+    hook: hookMu ? true : eski?.hook ?? false,
+    seviye: hookMu ? seviye : eski?.seviye ?? 1,
+  }
+  if (i >= 0) profil.profiler[i] = kayit
+  else profil.profiler.push(kayit)
+  profil.kok = resolve(kok)
+  try {
+    profilYaz(profil)
+  } catch {
+    console.log(`UYARI PROFIL-YAZILAMADI: ${profilYolu()}`)
+  }
+}
+
 export const HARNESS_HEDEFLERI = {
   // codex yolu dogrulanmali; digerleri README/hedef tablosundan
   opencode: () => join(homedir(), '.config', 'opencode', 'skills'),
@@ -1057,25 +1080,7 @@ function anaCalistir(argv) {
     console.log(`kurulan=${sonuc.kurulan.length} atlanan=${sonuc.atlanan.length}`)
     for (const a of sonuc.atlanan) console.log(`ATLANDI ${a.id}: ${a.neden}`)
     console.log(`hook: ${sonuc.hookNotu}`)
-    const profil = profilOku()
-    const eski = profil.profiler.find((p) => p?.harness === harness)
-    const i = profil.profiler.findIndex((p) => p?.harness === harness)
-    const kayit = {
-      harness,
-      hedef: sonuc.hedef,
-      mod: sonuc.mod,
-      // hooksuz install kurulu hook bayatlatmaz; eski degerler korunur
-      hook: hookIstenildi ? true : eski?.hook ?? false,
-      seviye: hookIstenildi ? seviye : eski?.seviye ?? 1,
-    }
-    if (i >= 0) profil.profiler[i] = kayit
-    else profil.profiler.push(kayit)
-    profil.kok = resolve(kok)
-    try {
-      profilYaz(profil)
-    } catch {
-      console.log(`UYARI PROFIL-YAZILAMADI: ${profilYolu()}`)
-    }
+    kurProfiliniGuncelle({ harness, kok, hedef: sonuc.hedef, mod: sonuc.mod, hookMu: hookIstenildi, seviye })
     return 0
   }
   if (komut === 'doctor') {

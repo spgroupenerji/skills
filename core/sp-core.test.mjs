@@ -24,8 +24,8 @@ function geciciKok(skilller) {
   return kok
 }
 
-function skillIcerik(id, aciklama, extraGovde = '') {
-  return `---\nname: ${id}\ndescription: "${aciklama}"\nversion: "v202612150000"\n---\n# ${id}\n${extraGovde}`
+function skillIcerik(id, aciklama, extraGovde = '', surum = 'v202612150000') {
+  return `---\nname: ${id}\ndescription: "${aciklama}"\nversion: "${surum}"\n---\n# ${id}\n${extraGovde}`
 }
 
 test('onBilgiAyir tirnakli ve katlanmis aciklamayi okur', () => {
@@ -798,8 +798,9 @@ function gitVarMi() {
   return spawnSync('git', ['--version'], { encoding: 'utf8', windowsHide: true }).status === 0
 }
 
+// taklit uzak fiksturu damgali surum ister; sablonu tekillestirmek icin skillIcerik yeniden kullanilir
 function damgaIcerik(id, aciklama, damga) {
-  return `---\nname: ${id}\ndescription: "${aciklama}"\nversion: "${damga}"\n---\n# ${id}\n`
+  return skillIcerik(id, aciklama, '', damga)
 }
 
 function taklitUzakKur({ etiketsizCommit = false } = {}) {
