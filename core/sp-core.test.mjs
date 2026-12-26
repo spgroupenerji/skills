@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { createServer } from 'node:http'
 import { gzipSync } from 'node:zlib'
-import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir, yetenekCoz, bloguUret, tabanCizgiCoz, metrikleriHesapla, kapiKarariVer, hookGirdisiOku, hookCiktisiUret, gorulduOku, gorulduYaz, durumYolu, kurCalistir, anaGirisMi, surumDenSemver, profilYolu, profilOku, profilYaz, kirikBaglantilariTemizle, gitCalistir, originDogrula, enYeniDamga, gitIcerigiGetir, blobSha1, agactanHarita, tarCoz, agacOzetiHesapla, dizindenHarita, indir, arsivIcerigiGetir } from './sp-core.mjs'
+import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir, yetenekCoz, bloguUret, tabanCizgiCoz, metrikleriHesapla, kapiKarariVer, hookGirdisiOku, hookCiktisiUret, gorulduOku, gorulduYaz, durumYolu, kurCalistir, anaGirisMi, surumDenSemver, profilYolu, profilOku, profilYaz, kirikBaglantilariTemizle, gitCalistir, originDogrula, enYeniDamga, gitIcerigiGetir, blobSha1, agactanHarita, tarCoz, agacOzetiHesapla, dizindenHarita, indir, arsivIcerigiGetir, kilitAl, syncCalistir } from './sp-core.mjs'
 import SpCorePlugin, { oturumDurumuYarat, baglamOlayiniIsle } from './opencode/sp-core.plugin.mjs'
 
 const depokoku = fileURLToPath(new URL('..', import.meta.url))
@@ -1059,4 +1059,50 @@ test('indir boyut ust sinirinda INDIRME-HATASI verir', async () => {
   try {
     await assert.rejects(indir(`${sunucu.taban.arsiv}/v202601020000.tar.gz`, { enCokBayt: 512 }), { code: 'INDIRME-HATASI' })
   } finally { await sunucu.kapat() }
+})
+
+test('kilitAl ayni surecte ikinci kez SENKRON-SURUYOR verir, bayat kilidi kaldirir', () => {
+  const ev = mkdtempSync(join(tmpdir(), 'sp-ev-'))
+  const birak = kilitAl(ev)
+  try { assert.throws(() => kilitAl(ev), { code: 'SENKRON-SURUYOR' }) } finally { birak() }
+  mkdirSync(join(ev, '.sp-core'), { recursive: true })
+  writeFileSync(join(ev, '.sp-core', 'sync.lock'), '999999999') // olmayan PID
+  kilitAl(ev)()
+})
+
+test('sync CLI git yolu: SENKRON satiri, profil, kirik baglanti temizligi', async () => {
+  const t = taklitUzakKur({ etiketsizCommit: true }) // ucuncu commit etiketsiz: yayimlanmamis = 1
+  const klon = tuketiciKlonla(t)
+  const ev = mkdtempSync(join(tmpdir(), 'sp-ev-')); const hedef = join(ev, 'hedef')
+  const ortam = { ...process.env, ...t.ortam, USERPROFILE: ev, HOME: ev }
+  const sur = (...ek) => spawnSync(process.execPath, [join(klon, 'core', 'sp-core.mjs'), 'sync', '--root', klon, ...ek], { encoding: 'utf8', env: ortam, cwd: tmpdir() })
+  const a = sur('--harness', 'claude', '--dest', hedef)
+  assert.equal(a.status, 0, a.stdout + a.stderr)
+  assert.match(a.stdout, /^SENKRON kaynak=git damga=v202601020000 onceki=yok commit=[0-9a-f]{7,40}$/m)
+  assert.match(a.stdout, /^dogrulama=tamam$/m)
+  assert.match(a.stdout, /UYARI.*yayımlanmamış commit/)
+  assert.equal(profilOku(ev).profiler[0].harness, 'claude')
+  assert.equal(profilOku(ev).damga, 'v202601020000')
+  assert.equal(existsSync(join(hedef, 'sp-iki', 'SKILL.md')), true)
+  // eski damgaya dönüp yeniden senkron: kaldırılan bağlantı raporlanır
+  sur('--surum', 'v202601010000')
+  assert.throws(() => lstatSync(join(hedef, 'sp-iki'))) // kirik baglanti kaldirildi
+  const b = sur()
+  assert.equal(b.status, 0, b.stdout + b.stderr)
+  assert.match(b.stdout, /^SENKRON kaynak=git damga=v202601020000 onceki=v202601010000/m)
+})
+
+test('sync profili yazamazsa PROFIL-YAZILAMADI ile durur', async () => {
+  const t = taklitUzakKur(); const klon = tuketiciKlonla(t)
+  const ev = mkdtempSync(join(tmpdir(), 'sp-ev-')); mkdirSync(join(ev, '.sp-core'), { recursive: true }); mkdirSync(profilYolu(ev))
+  const r = await syncCalistir({ root: klon, harness: 'claude', dest: join(ev, 'hedef'), evDizini: ev, ortam: t.ortam, cikti: () => {} })
+  assert.equal(r, 1)
+})
+
+test('sync profilsiz ve --harness sizde uyari verir, kurulumu atlar', async () => {
+  const t = taklitUzakKur(); const klon = tuketiciKlonla(t)
+  const ev = mkdtempSync(join(tmpdir(), 'sp-ev-')); const satirlar = []
+  const r = await syncCalistir({ root: klon, evDizini: ev, ortam: t.ortam, cikti: (s) => satirlar.push(s) })
+  assert.equal(r, 0)
+  assert.ok(satirlar.some((s) => s.startsWith('UYARI') && s.includes('kurulum profili yok')))
 })

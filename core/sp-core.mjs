@@ -1033,6 +1033,116 @@ export async function arsivIcerigiGetir({ kok, damga = null, ez = false, taban =
   return { damga, onceki, commit, agacOzeti: profil.agacOzeti, temizlenen }
 }
 
+// sync kilidi: evDizini/.sp-core/sync.lock; canli pid varsa SENKRON-SURUYOR, bayat kilit silinir
+export function kilitAl(evDizini = homedir()) {
+  const klasor = join(evDizini, '.sp-core')
+  const yol = join(klasor, 'sync.lock')
+  mkdirSync(klasor, { recursive: true })
+  const dene = () => {
+    try {
+      writeFileSync(yol, String(process.pid), { flag: 'wx' })
+      return true
+    } catch (e) {
+      if (e?.code !== 'EEXIST') throw hata('SENKRON-SURUYOR', `kilit yazılamadı: ${yol} (${e.message})`)
+      return false
+    }
+  }
+  if (!dene()) {
+    let pid = 0
+    try { pid = Number(readFileSync(yol, 'utf8').trim()) } catch { pid = 0 }
+    let canli = false
+    if (Number.isInteger(pid) && pid > 0) {
+      try { process.kill(pid, 0); canli = true } catch (e) { canli = e?.code === 'EPERM' }
+    }
+    if (canli) throw hata('SENKRON-SURUYOR', `başka bir sync sürüyor (pid ${pid}): ${yol}`)
+    rmSync(yol, { force: true })
+    dene()
+  }
+  let birakildi = false
+  return () => {
+    if (birakildi) return
+    birakildi = true
+    rmSync(yol, { force: true })
+  }
+}
+
+// sync orkestratoru: kilit -> icerik -> install yeniden yurutme -> temizlik -> doctor -> profil
+export async function syncCalistir(secenek = {}) {
+  const ev = secenek.evDizini ?? homedir()
+  const cikti = secenek.cikti ?? ((satir) => console.log(satir))
+  const birak = kilitAl(ev)
+  try {
+    const profilOnceki = profilOku(ev)
+    const kokOnerilen = resolve(secenek.root ?? profilOnceki.kok ?? modulKoku())
+    const kaynak = secenek.kaynak ?? profilOnceki.kaynak ?? (existsSync(join(kokOnerilen, '.git')) ? 'git' : 'arsiv')
+    // acik kok ya da profil verilmemisse arsiv icerigi ev dizinine kurulur (npx onyuzleme)
+    const kok = kaynak === 'arsiv' && !secenek.root && !profilOnceki.kok ? join(homedir(), 'sp-skills') : kokOnerilen
+    const ez = secenek.ez ?? false
+    const ortam = secenek.ortam ?? process.env
+    const hedefDamga = secenek.surum ?? null
+    const icerik = kaynak === 'git'
+      ? gitIcerigiGetir({ kok, damga: hedefDamga, ez, ortam, evDizini: ev })
+      : await arsivIcerigiGetir({ kok, damga: hedefDamga, ez, taban: secenek.taban ?? ARSIV_TABANI, evDizini: ev })
+    cikti(`SENKRON kaynak=${kaynak} damga=${icerik.damga} onceki=${icerik.onceki ?? 'yok'} commit=${String(icerik.commit).slice(0, 7)}`)
+    const profil = profilOku(ev)
+    const profiller = profil.profiler.filter((p) => p?.harness)
+    if (!profiller.length && !secenek.harness) {
+      cikti('UYARI kurulum profili yok; kurulum atlandı')
+    }
+    const istenen = secenek.harness
+      ? [{ harness: secenek.harness, hook: secenek.hook ?? false, seviye: secenek.seviye ?? 1, mod: secenek.mod ?? 'junction', hedef: secenek.dest }]
+      : profiller
+    // alt sureclerin profil ve hook yazimlari sync in ev dizinine gider
+    const cocukOrtam = { ...ortam, USERPROFILE: ev, HOME: ev }
+    const yurut = (args, kod, ileti) => {
+      const r = spawnSync(process.execPath, [join(kok, 'core', 'sp-core.mjs'), ...args], { stdio: 'inherit', cwd: kok, env: cocukOrtam, windowsHide: true })
+      if (r.status !== 0) throw hata(kod, `${ileti} (çıkış ${r.status ?? 'yok'})`)
+    }
+    let kurulan = 0
+    for (const p of istenen) {
+      const args = ['install', '--root', kok, '--harness', p.harness]
+      if (p.hook) args.push('--hook')
+      args.push('--level', String(p.seviye ?? 1))
+      if (p.mod) args.push('--mode', p.mod)
+      if (p.hedef) args.push('--dest', p.hedef)
+      yurut(args, 'KURULUM', `install alt süreci başarısız: ${p.harness}`)
+      kurulan++
+    }
+    let kaldirilan = 0
+    if (istenen.length) {
+      const indeks = indeksiKur(kok)
+      for (const p of istenen) {
+        const hedefDizin = p.hedef ?? HARNESS_HEDEFLERI[p.harness]?.() ?? ''
+        kaldirilan += kirikBaglantilariTemizle({ kok, hedef: hedefDizin, indeks }).kaldirilan.length
+      }
+    }
+    cikti(`kurulan=${kurulan} atlanan=${istenen.length - kurulan} kaldirilan=${kaldirilan} temizlenen=${icerik.temizlenen?.length ?? 0}`)
+    if (icerik.yayimlanmamis > 0) cikti(`UYARI ${icerik.yayimlanmamis} yayımlanmamış commit var`)
+    yurut(['doctor', '--root', kok], 'DOGRULAMA', 'doctor alt süreci başarısız')
+    // son profil okumasi install alt sureclerinin yazdiklarini de kapsar
+    const profilSon = profilOku(ev)
+    profilSon.kaynak = kaynak
+    profilSon.kok = resolve(kok)
+    profilSon.damga = icerik.damga
+    profilSon.commit = icerik.commit
+    // git tasiyicisi agaci kendi basligiyle dogrular; agacOzeti arsiv dogrulamasina aittir
+    profilSon.agacOzeti = icerik.agacOzeti ?? null
+    try {
+      profilYaz(profilSon, ev)
+    } catch (e) {
+      cikti(`HATA ${e.code ?? 'hata'}: ${e.message}`)
+      return 1
+    }
+    cikti('dogrulama=tamam')
+    if (kurulan > 0 && resolve(modulKoku()) !== resolve(kok)) {
+      cikti(`Kurulum tamamlandı; küresel komut için: cd "${kok}" && npm link`)
+    }
+    return 0
+  } finally {
+    birak()
+  }
+}
+
 export function doctorCalistir(kok) {
   const hatalar = []
   const uyarilar = []
@@ -1186,7 +1296,7 @@ export function surumDenSemver(damga) {
   return `${yil}.${(Number(ay) - 1) * 100 + Number(gun)}.${Number(saat) * 100 + Number(dakika)}`
 }
 
-function anaCalistir(argv) {
+async function anaCalistir(argv) {
   const komut = argv[0]
   const kok = bayrakOku(argv, '--root', modulKoku())
   if (komut === 'build') {
@@ -1324,6 +1434,26 @@ function anaCalistir(argv) {
     kurProfiliniGuncelle({ harness, kok, hedef: sonuc.hedef, mod: sonuc.mod, hookMu: hookIstenildi, seviye })
     return 0
   }
+  if (komut === 'sync') {
+    try {
+      const seviyeHam = bayrakOku(argv, '--level', null)
+      return await syncCalistir({
+        root: bayrakOku(argv, '--root', undefined),
+        kaynak: bayrakOku(argv, '--kaynak', undefined),
+        surum: bayrakOku(argv, '--surum', undefined),
+        ez: argv.includes('--ez'),
+        harness: bayrakOku(argv, '--harness', undefined),
+        hook: argv.includes('--hook'),
+        seviye: seviyeHam && /^\d+$/.test(seviyeHam) ? Number(seviyeHam) : undefined,
+        mod: bayrakOku(argv, '--mode', undefined),
+        dest: bayrakOku(argv, '--dest', undefined),
+        ortam: process.env,
+      })
+    } catch (e) {
+      console.error(`HATA ${e.code ?? 'hata'}: ${e.message}`)
+      return 1
+    }
+  }
   if (komut === 'doctor') {
     const r = doctorCalistir(kok)
     for (const h of r.hatalar) console.log(`HATA ${h.kod} ${h.skill ?? ''}: ${h.ileti}`)
@@ -1331,10 +1461,8 @@ function anaCalistir(argv) {
     console.log(`OZET baslangic-token-toplam=${r.baslangicTokenToplam} hata=${r.hatalar.length} uyari=${r.uyarilar.length}`)
     return r.hatalar.length ? 1 : 0
   }
-  console.error('kullanim: build|doctor|resolve|bench|hook|install [--root <dir>]')
+  console.error('kullanim: build|doctor|resolve|bench|hook|install|sync [--root <dir>]')
   return 2
 }
 
-if (anaGirisMi()) {
-  process.exitCode = anaCalistir(process.argv.slice(2))
-}
+if (anaGirisMi()) { anaCalistir(process.argv.slice(2)).then((kod) => { process.exitCode = kod }, (e) => { console.error(`HATA ${e.code ?? 'hata'}: ${e.message}`); process.exitCode = 1 }) }
