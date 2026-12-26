@@ -48,7 +48,7 @@ sp-skills sync --harness claude --hook  # istenen harness; adlar aşağıdaki ta
 **Git yoksa (yalnız Node.js):**
 
 ```powershell
-npx --yes https://github.com/spgroupenerji/skills/archive/refs/heads/main.tar.gz sync --kaynak arsiv --harness claude --hook
+npx --yes --package=https://github.com/spgroupenerji/skills/archive/refs/heads/main.tar.gz sp-skills sync --kaynak arsiv --harness claude --hook
 cd %USERPROFILE%\sp-skills
 npm link
 sp-skills sync
