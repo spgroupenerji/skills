@@ -842,13 +842,16 @@ export function blobSha1(icerik) {
   return createHash('sha1').update(`blob ${icerik.length}\0`).update(icerik).digest('hex')
 }
 
-// GitHub agac yanitini yol -> blob sha1 haritasina cevirir; kesilmis agac ve yabanci kip reddedilir
+// GitHub agac yanitini yol -> blob sha1 haritasina cevirir; kesilmis agac reddedilir,
+// dizin girdileri (tree/040000) atlanir, simgebag ve altmodul gibi yabanci kipler reddedilir
 export function agactanHarita(agac) {
   if (!agac || typeof agac !== 'object' || agac.truncated || !Array.isArray(agac.tree)) {
     throw hata('ARSIV-UYUMSUZ', 'ağaç yanıtı kesilmiş ya da bozuk')
   }
   const harita = new Map()
   for (const g of agac.tree) {
+    // gerçek API yanıtı her dizin için bir girdi taşır; bunlar arşivde dosya olmadığından eşlenmez
+    if (g?.type === 'tree' || g?.mode === '040000') continue
     if (g?.type !== 'blob' || (g.mode !== '100644' && g.mode !== '100755')) {
       throw hata('ARSIV-UYUMSUZ', `desteklenmeyen ağaç girişi: ${g?.path} (${g?.type}/${g?.mode})`)
     }
@@ -1007,6 +1010,52 @@ export async function apiGetir(yol, taban, { zamanAsimiMs = API_ZAMAN_ASIMI_MS }
   }
 }
 
+// dogrulanmis asamayi kok e yerlestirir: kok un eski girdileri yedege, asama girdileri kok e tasinir;
+// bir tasima kilitlenirse geri sarilir, geri sarma da kilitlenirse yedek ve asama yerinde birakilir
+function icerigiYerDegistir(kok, asama) {
+  mkdirSync(kok, { recursive: true })
+  const eski = `${kok}-eski-${process.pid}`
+  mkdirSync(eski, { recursive: true })
+  const engelHatasi = (engel) => hata('ICERIK-DEGISTIRILEMEDI', `içerik değiştirilemedi; engellenen yol: ${engel}; içeriği kullanan programı kapatın ve komutu yeniden çalıştırın`)
+  const kalintiHatasi = (engel) => hata('ICERIK-DEGISTIRILEMEDI', `içerik değiştirilemedi ve geri sarma tamamlanamadı; engellenen yol: ${engel}; eski içerik ${eski} dizininde, doğrulanmış yeni içerik ${asama} dizininde duruyor; içeriği kullanan programı kapatın`)
+  // adlari kaynaktan hedefe en iyi cabayla geri tasir; ilk kilitlenen yolu dondurur, kalani da dener
+  const geriTasi = (kaynak, hedef, adlar) => {
+    let engel = null
+    for (const ad of adlar) {
+      try { renameSync(join(kaynak, ad), join(hedef, ad)) } catch { engel ??= join(kaynak, ad) }
+    }
+    return engel
+  }
+  const temizle = () => {
+    for (const d of [eski, asama]) rmSync(d, { recursive: true, force: true })
+  }
+  const eskiGirdiler = readdirSync(kok).sort()
+  const yedeklenen = []
+  let engel = null
+  for (const ad of eskiGirdiler) {
+    try { renameSync(join(kok, ad), join(eski, ad)); yedeklenen.push(ad) } catch { engel = join(kok, ad); break }
+  }
+  if (engel) {
+    const geriEngel = geriTasi(eski, kok, yedeklenen)
+    if (geriEngel) throw kalintiHatasi(geriEngel)
+    temizle()
+    throw engelHatasi(engel)
+  }
+  const kurulan = []
+  for (const ad of readdirSync(asama).sort()) {
+    try { renameSync(join(asama, ad), join(kok, ad)); kurulan.push(ad) } catch { engel = join(asama, ad); break }
+  }
+  if (engel) {
+    const yeniEngel = geriTasi(kok, asama, kurulan)
+    const eskiEngel = geriTasi(eski, kok, eskiGirdiler)
+    if (yeniEngel || eskiEngel) throw kalintiHatasi(yeniEngel ?? eskiEngel)
+    temizle()
+    throw engelHatasi(engel)
+  }
+  temizle()
+  return eskiGirdiler
+}
+
 // gitsiz tasiyici: damgayi API den cozer, arsivi blob ozetleriyle dogrular, kok u yer degistirir
 export async function arsivIcerigiGetir({ kok, damga = null, ez = false, taban = ARSIV_TABANI, evDizini = homedir() } = {}) {
   if (existsSync(join(kok, '.git'))) {
@@ -1060,9 +1109,8 @@ export async function arsivIcerigiGetir({ kok, damga = null, ez = false, taban =
     }
   }
   const asama = `${kok}-yeni-${process.pid}`
-  const temizlenen = []
+  mkdirSync(asama, { recursive: true })
   try {
-    mkdirSync(asama, { recursive: true })
     for (const [yol, icerik] of cozulmus) {
       const hedefYol = join(asama, yol)
       mkdirSync(dirname(hedefYol), { recursive: true })
@@ -1071,13 +1119,12 @@ export async function arsivIcerigiGetir({ kok, damga = null, ez = false, taban =
     if (agacOzetiHesapla(dizindenHarita(asama)) !== agacOzetiHesapla(beklenen)) {
       throw hata('ARSIV-UYUMSUZ', `aşama dizini doğrulanamadı: ${asama}`)
     }
-    mkdirSync(kok, { recursive: true })
-    temizlenen.push(...readdirSync(kok))
-    for (const giris of temizlenen) rmSync(join(kok, giris), { recursive: true, force: true })
-    for (const giris of readdirSync(asama)) renameSync(join(asama, giris), join(kok, giris))
-  } finally {
+  } catch (e) {
+    // yer değişimi başlamadan düşen hata: doğrulanamayan aşama çöpe gider, eski içerik yerinde kalır
     rmSync(asama, { recursive: true, force: true })
+    throw e
   }
+  const temizlenen = icerigiYerDegistir(kok, asama)
   profil.kok = resolve(kok)
   profil.kaynak = 'arsiv'
   profil.damga = damga

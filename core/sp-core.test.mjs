@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, lstatSync, readdirSync, symlinkSync, unlinkSync, rmSync, copyFileSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, lstatSync, readdirSync, symlinkSync, unlinkSync, rmSync, copyFileSync, openSync, closeSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -1004,6 +1004,16 @@ async function taklitSunucuKur({ girdiler = [], damga, commit, bozukYol, imzali,
   const agacGirdileri = girdiler
     .filter((g) => !g.tip || g.tip === '0')
     .map((g) => ({ path: g.yol, mode: '100644', type: 'blob', sha: blobSha1(g.icerik ?? Buffer.alloc(0)) }))
+  // gercek GitHub agac yaniti blob yollarinin ima ettigi dizin girdilerini de tasiyor; agactanHarita bunlari atlamali
+  const dizinler = new Set()
+  for (const { path: yol } of agacGirdileri) {
+    const parcalar = yol.split('/')
+    for (let i = 1; i < parcalar.length; i++) dizinler.add(parcalar.slice(0, i).join('/'))
+  }
+  const agac = [
+    ...[...dizinler].sort().map((d) => ({ path: d, mode: '040000', type: 'tree', sha: 'd'.repeat(40) })),
+    ...agacGirdileri,
+  ]
   const sunucu = createServer((istek, yanit) => {
     const yol = new URL(istek.url, 'http://localhost').pathname
     istekler.push(yol)
@@ -1016,7 +1026,7 @@ async function taklitSunucuKur({ girdiler = [], damga, commit, bozukYol, imzali,
     if (limit && yol === '/tags') { yanit.writeHead(403); return yanit.end() }
     if (bosEtiketler && yol === '/tags') return json([])
     if (yol === '/tags') return json([{ name: damga, commit: { sha: commit } }])
-    if (yol === `/git/trees/${commit}`) return json({ sha: commit, truncated: false, tree: agacGirdileri })
+    if (yol === `/git/trees/${commit}`) return json({ sha: commit, truncated: false, tree: agac })
     if (imzali && yol === `/git/ref/tags/${damga}`) return json({ object: { sha: 'f'.repeat(40), type: 'tag' } })
     if (imzali && yol === `/git/tags/${'f'.repeat(40)}`) return json({ object: { sha: commit, type: 'commit' } })
     if (yol === `/git/ref/tags/${damga}`) return json({ object: { sha: commit, type: 'commit' } })
@@ -1097,6 +1107,22 @@ test('agactanHarita kesilmis agaci ve yabanci kipi reddeder', () => {
   assert.throws(() => agactanHarita({ tree: [{ path: 'a', mode: '120000', type: 'blob', sha: 'x' }] }), { code: 'ARSIV-UYUMSUZ' })
 })
 
+test('agactanHarita dizin girdilerini atlar, bloblari esler, simgebag ve altmodulu reddeder', () => {
+  const agac = {
+    truncated: false,
+    tree: [
+      { path: 'sp-a', mode: '040000', type: 'tree', sha: 'd'.repeat(40) },
+      { path: 'sp-a/alt', mode: '040000', type: 'tree', sha: 'd'.repeat(40) },
+      { path: 'sp-a/alt/SKILL.md', mode: '100644', type: 'blob', sha: 'b1' },
+      { path: 'README.md', mode: '100755', type: 'blob', sha: 'b2' },
+    ],
+  }
+  assert.deepEqual([...agactanHarita(agac).entries()], [['sp-a/alt/SKILL.md', 'b1'], ['README.md', 'b2']])
+  assert.throws(() => agactanHarita({ tree: [{ path: 'l', mode: '120000', type: 'blob', sha: 'x' }] }), { code: 'ARSIV-UYUMSUZ' })
+  assert.throws(() => agactanHarita({ tree: [{ path: 's', mode: '160000', type: 'commit', sha: 'x' }] }), { code: 'ARSIV-UYUMSUZ' })
+  assert.throws(() => agactanHarita({ tree: [{ path: 'u', mode: '100644', type: 'kayip', sha: 'x' }] }), { code: 'ARSIV-UYUMSUZ' })
+})
+
 test('arsivIcerigiGetir icerigi bayt bayt esitler ve ozeti profilde tutar', async () => {
   const sunucu = await taklitSunucuKur({ damga: 'v202601020000', commit: 'c'.repeat(40), girdiler: [{ yol: 'README.md', icerik: Buffer.from('# x\n') }, { yol: 'sp-a/SKILL.md', icerik: Buffer.from('---\n') }] })
   try {
@@ -1151,6 +1177,26 @@ test('arsivIcerigiGetir imzali etiketi tag nesnesinden commit e cozer', async ()
     assert.equal(r.commit, 'c'.repeat(40))
     assert.ok(sunucu.istekler.includes(`/git/tags/${'f'.repeat(40)}`))
     assert.equal(readFileSync(join(kok, 'README.md'), 'utf8'), '# x\n')
+  } finally { await sunucu.kapat() }
+})
+
+test('arsivIcerigiGetir kilitli dosyada ICERIK-DEGISTIRILEMEDI verir, eski icerigi korur', async (t) => {
+  if (process.platform !== 'win32') return t.skip('yalnız Windows kilit davranışı')
+  const sunucu = await taklitSunucuKur({ damga: 'v202601020000', commit: 'c'.repeat(40), girdiler: [{ yol: 'README.md', icerik: Buffer.from('# x\n') }] })
+  try {
+    const kok = join(sunucu.tmp, 'sp-skills')
+    mkdirSync(join(kok, 'kilitli'), { recursive: true })
+    writeFileSync(join(kok, 'kilitli', 'dosya.txt'), 'eski', 'utf8')
+    const fd = openSync(join(kok, 'kilitli', 'dosya.txt'), 'r')
+    try {
+      await assert.rejects(arsivIcerigiGetir({ kok, ez: true, taban: sunucu.taban, evDizini: sunucu.tmp }), { code: 'ICERIK-DEGISTIRILEMEDI' })
+      assert.equal(readFileSync(join(kok, 'kilitli', 'dosya.txt'), 'utf8'), 'eski')
+      for (const g of readdirSync(sunucu.tmp)) assert.doesNotMatch(g, /-(yeni|eski)-\d+$/)
+    } finally { closeSync(fd) }
+    await arsivIcerigiGetir({ kok, ez: true, taban: sunucu.taban, evDizini: sunucu.tmp })
+    assert.equal(readFileSync(join(kok, 'README.md'), 'utf8'), '# x\n')
+    assert.equal(existsSync(join(kok, 'kilitli')), false)
+    for (const g of readdirSync(sunucu.tmp)) assert.doesNotMatch(g, /-(yeni|eski)-\d+$/)
   } finally { await sunucu.kapat() }
 })
 
