@@ -102,6 +102,7 @@ graphify-out/
 .graphify*
 .anayasa-analiz/
 .serena/
+.trail/
 
 # Deploy kilit dosyalari (calisma zamani uretilir)
 /deploy/.deploy.lock
