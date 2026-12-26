@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { pathToFileURL, fileURLToPath } from 'node:url'
-import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir, yetenekCoz, bloguUret, tabanCizgiCoz, metrikleriHesapla, kapiKarariVer, hookGirdisiOku, hookCiktisiUret, gorulduOku, gorulduYaz, durumYolu, kurCalistir, anaGirisMi, surumDenSemver, profilYolu, profilOku, profilYaz } from './sp-core.mjs'
+import { onBilgiAyir, turkceKatla, indeksiKur, indeksiYaz, tokenEst, doctorCalistir, yetenekCoz, bloguUret, tabanCizgiCoz, metrikleriHesapla, kapiKarariVer, hookGirdisiOku, hookCiktisiUret, gorulduOku, gorulduYaz, durumYolu, kurCalistir, anaGirisMi, surumDenSemver, profilYolu, profilOku, profilYaz, kirikBaglantilariTemizle } from './sp-core.mjs'
 import SpCorePlugin, { oturumDurumuYarat, baglamOlayiniIsle } from './opencode/sp-core.plugin.mjs'
 
 const depokoku = fileURLToPath(new URL('..', import.meta.url))
@@ -774,4 +774,22 @@ test('install CLI profili yazar, yazamazsa uyari verir ve 0 doner', () => {
   const b = spawnSync(process.execPath, [join(depokoku, 'core', 'sp-core.mjs'), 'install', '--root', depokoku, '--harness', 'opencode', '--dest', hedef], { encoding: 'utf8', env: ortam })
   assert.equal(b.status, 0)
   assert.match(b.stdout + b.stderr, /UYARI PROFIL-YAZILAMADI/)
+})
+
+test('kirik baglanti ve isaretli kopya kaldirilir, yabanci dokunulmaz', () => {
+  const kok = mkdtempSync(join(tmpdir(), 'sp-kok-'))
+  const hedef = mkdtempSync(join(tmpdir(), 'sp-hedef-'))
+  mkdirSync(join(kok, 'sp-yasayan')); mkdirSync(join(kok, 'sp-silinmis'))
+  symlinkSync(join(kok, 'sp-silinmis'), join(hedef, 'sp-silinmis'), process.platform === 'win32' ? 'junction' : 'dir')
+  rmSync(join(kok, 'sp-silinmis'), { recursive: true }) // bağlantı kırık
+  symlinkSync(join(kok, 'sp-yasayan'), join(hedef, 'sp-yasayan'), process.platform === 'win32' ? 'junction' : 'dir')
+  mkdirSync(join(hedef, 'sp-kopya')); writeFileSync(join(hedef, 'sp-kopya', '.sp-core-kurulum-isareti'), kok)
+  mkdirSync(join(hedef, 'yabanci')); writeFileSync(join(hedef, 'yabanci', 'a.txt'), 'x')
+  mkdirSync(join(hedef, 'yabanci-isaret')); writeFileSync(join(hedef, 'yabanci-isaret', '.sp-core-kurulum-isareti'), 'D:\\baska\\yer')
+  const r = kirikBaglantilariTemizle({ kok, hedef, indeks: { skilller: [{ id: 'sp-yasayan' }] } })
+  assert.deepEqual(r.kaldirilan.sort(), ['sp-kopya', 'sp-silinmis'])
+  assert.equal(existsSync(join(kok, 'sp-yasayan')), true) // bağlantı hedefi dokunulmadı
+  assert.equal(existsSync(join(hedef, 'yabanci', 'a.txt')), true)
+  assert.equal(existsSync(join(hedef, 'yabanci-isaret', '.sp-core-kurulum-isareti')), true)
+  assert.equal(existsSync(join(hedef, 'sp-yasayan')), true)
 })

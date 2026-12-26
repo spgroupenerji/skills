@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // sp-core cekirdegi: frontmatter parser, dizin uretimi. Gorevler ilerledikce
 // resolve/doctor/bench/hook/install alt komutlari bu dosyaya eklenir.
-import { readFileSync, readdirSync, statSync, writeFileSync, existsSync, mkdirSync, cpSync, symlinkSync, lstatSync, readlinkSync, renameSync, realpathSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync, writeFileSync, existsSync, mkdirSync, cpSync, symlinkSync, lstatSync, readlinkSync, renameSync, realpathSync, rmSync, unlinkSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { createHash } from 'node:crypto'
-import { join, resolve, isAbsolute, extname } from 'node:path'
+import { join, resolve, isAbsolute, extname, sep } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 
 export const CEPHE_UST_SINIR = 64 * 1024
@@ -518,6 +518,9 @@ function claudeHookKur({ ayarYolu, komut }) {
   return `claude hook eklendi: ${yol} (yedek: ${yol}.sp-core.bak)`
 }
 
+// kurulu kopyayi sp-core kurulumu olarak isaretleyen dosyanin adi
+const KURULUM_ISARETI_ADI = '.sp-core-kurulum-isareti'
+
 export function kurCalistir(secenek = {}) {
   const harness = secenek.harness ?? 'opencode'
   const kok = secenek.kok ?? '.'
@@ -538,7 +541,7 @@ export function kurCalistir(secenek = {}) {
   birimler.push({ id: 'core', kaynak: join(kaynakKok, 'core'), dest: join(hedef, 'core'), ozetId: null })
 
   for (const b of birimler) {
-    const isaretYolu = join(b.dest, '.sp-core-kurulum-isareti')
+    const isaretYolu = join(b.dest, KURULUM_ISARETI_ADI)
     if (varMi(b.dest)) {
       const st = lstatSync(b.dest)
       if (st.isSymbolicLink()) {
@@ -633,6 +636,47 @@ export function kurCalistir(secenek = {}) {
     }
   }
   return sonuc
+}
+
+// yol, kok dizininin kendisi ya da icindeyse dogru doner
+function altindaMi(yol, kok) {
+  const k = resolve(kok)
+  const t = resolve(yol)
+  return t === k || t.startsWith(k.endsWith(sep) ? k : k + sep)
+}
+
+export function kirikBaglantilariTemizle({ kok, hedef, indeks }) {
+  if (!varMi(hedef)) return { kaldirilan: [] }
+  const indeksteki = new Set((indeks?.skilller ?? []).map((s) => s.id))
+  const kokKok = resolve(kok)
+  const kaldirilan = []
+  for (const giris of readdirSync(hedef, { withFileTypes: true })) {
+    const ad = giris.name
+    if (ad === 'core') continue
+    const yol = join(hedef, ad)
+    if (lstatSync(yol).isSymbolicLink()) {
+      let bagHedef = ''
+      try {
+        bagHedef = resolve(hedef, readlinkSync(yol))
+      } catch { continue } // baglanti okunamazsa yabanci sayilir
+      if (!altindaMi(bagHedef, kokKok)) continue
+      if (indeksteki.has(ad) && existsSync(bagHedef)) continue
+      unlinkSync(yol)
+      kaldirilan.push(ad)
+      continue
+    }
+    const isaretYolu = join(yol, KURULUM_ISARETI_ADI)
+    if (!existsSync(isaretYolu)) continue
+    let isaretKoku = ''
+    try {
+      isaretKoku = readFileSync(isaretYolu, 'utf8').trim()
+    } catch { continue } // isaret okunamazsa yabanci sayilir
+    if (resolve(isaretKoku) !== kokKok) continue
+    if (indeksteki.has(ad)) continue
+    rmSync(yol, { recursive: true, force: true })
+    kaldirilan.push(ad)
+  }
+  return { kaldirilan }
 }
 
 export function doctorCalistir(kok) {
