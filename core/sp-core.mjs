@@ -710,6 +710,10 @@ export const GIT_ORTAMI = { GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' }
 export const UZAK_SUNUCU = 'github.com'
 export const UZAK_DEPO = 'spgroupenerji/skills'
 const DAMGA_BICIMI = /^v\d{12}$/
+const VARSAYILAN_DAL = 'main'
+const UZAK_DAL_ONEKI = /^origin\//
+// yerel değişiklik ve yabancı dizin iletilerinde en çok bu kadar girdi adı listelenir
+const YEREL_DEGISIKLIK_LISTE_SINIRI = 5
 
 export function gitCalistir(kok, args, secenek = {}) {
   const { zamanAsimiSn = GIT_VARSAYILAN_ZAMAN_ASIMI_SN, ortam = process.env } = secenek
@@ -771,8 +775,19 @@ export function gitIcerigiGetir({ kok, damga = null, ez = false, ortam = process
   }
   const durumSatirlari = gitCalistir(kok, ['status', '--porcelain', '--untracked-files=all'], { ortam }).split(/\r?\n/).filter(Boolean)
   if (durumSatirlari.length && !ez) {
-    const yollar = durumSatirlari.slice(0, 5).map((s) => s.slice(3))
+    const yollar = durumSatirlari.slice(0, YEREL_DEGISIKLIK_LISTE_SINIRI).map((s) => s.slice(3))
     throw hata('YEREL-DEGISIKLIK', `yerel degisiklik var; --ez gerekir: ${yollar.join(', ')}`)
+  }
+  // itilmemiş yerel commit varsa dal ucu eski etikete geri sürüklenmez; upstream yoksa denetim atlanır
+  if (!ez) {
+    let upstream = null
+    try {
+      upstream = gitCalistir(kok, ['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}'], { ortam }).trim()
+    } catch { /* upstream yok: denetim yok */ }
+    if (upstream) {
+      const itilmemis = Number(gitCalistir(kok, ['rev-list', '--count', '@{u}..HEAD'], { ortam }).trim())
+      if (itilmemis > 0) throw hata('YEREL-DEGISIKLIK', `${itilmemis} itilmemiş commit var; --ez gerekir`)
+    }
   }
   const temizlenen = durumSatirlari.filter((s) => s.startsWith('?? ')).map((s) => s.slice(3))
   gitCalistir(kok, ['reset', '--hard', commit], { ortam })
@@ -781,10 +796,10 @@ export function gitIcerigiGetir({ kok, damga = null, ez = false, ortam = process
     || gitCalistir(kok, ['status', '--porcelain', '--untracked-files=all'], { ortam }).trim() !== '') {
     throw hata('GIT-HATASI', 'reset/clean sonrasi agac dogrulanamadi')
   }
-  let dal = 'main'
+  let dal = VARSAYILAN_DAL
   try {
-    dal = gitCalistir(kok, ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD'], { ortam }).trim().replace(/^origin\//, '')
-  } catch { /* origin/HEAD yoksa main varsayilir */ }
+    dal = gitCalistir(kok, ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD'], { ortam }).trim().replace(UZAK_DAL_ONEKI, '')
+  } catch { /* origin/HEAD yoksa varsayilan dal varsayilir */ }
   let yayimlanmamis = null
   try {
     gitCalistir(kok, ['rev-parse', '--verify', `origin/${dal}`], { ortam })
@@ -987,6 +1002,13 @@ export async function arsivIcerigiGetir({ kok, damga = null, ez = false, taban =
   }
   const profil = profilOku(evDizini)
   const onceki = profil.kok === resolve(kok) ? profil.damga : null
+  // hiç senkronlanmamış kok boş olmayan bir dizinse yabancı içerik üzerine kurulamaz; ilk senkron --ez ister
+  if (!ez && (profil.kok !== resolve(kok) || !profil.agacOzeti)) {
+    const girdiler = existsSync(kok) ? readdirSync(kok).sort() : []
+    if (girdiler.length) {
+      throw hata('YEREL-DEGISIKLIK', `hedef dizin boş değil; --ez gerekir: ${girdiler.slice(0, YEREL_DEGISIKLIK_LISTE_SINIRI).join(', ')}`)
+    }
+  }
   let commit = null
   if (!damga) {
     const etiketler = await apiGetir('/tags?per_page=100', taban)
@@ -1146,7 +1168,8 @@ export async function syncCalistir(secenek = {}) {
         kaldirilan += kirikBaglantilariTemizle({ kok, hedef: hedefDizin, indeks }).kaldirilan.length
       }
     }
-    cikti(`kurulan=${kurulan} atlanan=${istenen.length - kurulan} kaldirilan=${kaldirilan} temizlenen=${icerik.temizlenen?.length ?? 0}`)
+    // kurulan/atlanan kurulum alt sürecinin kendi satırında akar; özet yalnız sync in kendi sayılarını taşır
+    cikti(`kaldirilan=${kaldirilan} temizlenen=${icerik.temizlenen?.length ?? 0}`)
     if (icerik.yayimlanmamis > 0) cikti(`UYARI ${icerik.yayimlanmamis} yayımlanmamış commit var`)
     yurut(['doctor', '--root', kok], 'DOGRULAMA', 'doctor alt süreci başarısız')
     // son profil okumasi install alt sureclerinin yazdiklarini de kapsar
@@ -1465,16 +1488,25 @@ async function anaCalistir(argv) {
     return 0
   }
   if (komut === 'sync') {
+    // girdi denetimi kilit alınmadan ve hiçbir şeye dokunulmadan yapılır
+    const kullanim = 'kullanim: sync [--root <dir>] [--kaynak git|arsiv] [--surum vYYYYMMDDHHMM] [--ez] [--harness opencode|claude|codex|dsh] [--hook] [--level 0|1|2] [--mode junction|copy] [--dest <dir>]'
+    const kaynakHam = bayrakOku(argv, '--kaynak', undefined)
+    if (kaynakHam !== undefined && kaynakHam !== 'git' && kaynakHam !== 'arsiv') { console.error(kullanim); return 2 }
+    const surumHam = bayrakOku(argv, '--surum', undefined)
+    if (surumHam !== undefined && !DAMGA_BICIMI.test(surumHam)) { console.error(kullanim); return 2 }
+    const seviyeHam = bayrakOku(argv, '--level', null)
+    if (seviyeHam !== null && (!/^\d+$/.test(seviyeHam) || Number(seviyeHam) > 2)) { console.error(kullanim); return 2 }
+    const harnessHam = bayrakOku(argv, '--harness', undefined)
+    if (harnessHam !== undefined && !HARNESS_HEDEFLERI[harnessHam]) { console.error(kullanim); return 2 }
     try {
-      const seviyeHam = bayrakOku(argv, '--level', null)
       return await syncCalistir({
         root: bayrakOku(argv, '--root', undefined),
-        kaynak: bayrakOku(argv, '--kaynak', undefined),
-        surum: bayrakOku(argv, '--surum', undefined),
+        kaynak: kaynakHam,
+        surum: surumHam,
         ez: argv.includes('--ez'),
-        harness: bayrakOku(argv, '--harness', undefined),
+        harness: harnessHam,
         hook: argv.includes('--hook'),
-        seviye: seviyeHam && /^\d+$/.test(seviyeHam) ? Number(seviyeHam) : undefined,
+        seviye: seviyeHam !== null ? Number(seviyeHam) : undefined,
         mod: bayrakOku(argv, '--mode', undefined),
         dest: bayrakOku(argv, '--dest', undefined),
         ortam: process.env,

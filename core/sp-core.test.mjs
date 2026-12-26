@@ -891,6 +891,21 @@ test('kirli agacta --ez yoksen YEREL-DEGISIKLIK, --ez ile ezilir', (t) => {
   assert.notEqual(readFileSync(join(klon, 'README.md'), 'utf8'), 'bozuk')
 })
 
+test('itilmemis committe YEREL-DEGISIKLIK, --ez ile etiket commitine doner', (t) => {
+  if (!gitVarMi()) return t.skip('git yok')
+  const uzak = taklitUzakKur(); const klon = tuketiciKlonla(uzak)
+  const ev = mkdtempSync(join(tmpdir(), 'sp-ev-'))
+  const g = (args) => { const r = spawnSync('git', args, { cwd: klon, env: uzak.ortam, encoding: 'utf8', windowsHide: true }); assert.equal(r.status, 0, r.stderr) }
+  writeFileSync(join(klon, 'yerel.txt'), 'x', 'utf8')
+  g(['add', '-A']); g(['commit', '-m', 'yerel is'])
+  const yerelBas = gitCalistir(klon, ['rev-parse', 'HEAD'], { ortam: uzak.ortam }).trim()
+  assert.throws(() => gitIcerigiGetir({ kok: klon, ortam: uzak.ortam, evDizini: ev }), { code: 'YEREL-DEGISIKLIK' })
+  assert.equal(gitCalistir(klon, ['rev-parse', 'HEAD'], { ortam: uzak.ortam }).trim(), yerelBas)
+  const r = gitIcerigiGetir({ kok: klon, ez: true, ortam: uzak.ortam, evDizini: ev })
+  assert.equal(gitCalistir(klon, ['rev-parse', 'HEAD'], { ortam: uzak.ortam }).trim(), r.commit)
+  assert.equal(r.damga, 'v202601020000')
+})
+
 test('yabanci origin YABANCI-DEPO verir ve token yazilmaz', () => {
   assert.throws(() => originDogrula('https://kullanici:SIR@gitlab.com/a/b.git'), (e) => e.code === 'YABANCI-DEPO' && !e.message.includes('SIR'))
   assert.doesNotThrow(() => originDogrula('https://kullanici:SIR@github.com/spgroupenerji/skills.git'))
@@ -1057,8 +1072,20 @@ test('arsiv bozuk blobda ARSIV-UYUMSUZ verir ve icerigi dokunmaz', async () => {
   const sunucu = await taklitSunucuKur({ damga: 'v202601020000', commit: 'c'.repeat(40), girdiler: [{ yol: 'README.md', icerik: Buffer.from('# x\n') }], bozukYol: 'README.md' })
   try {
     const kok = join(sunucu.tmp, 'sp-skills'); mkdirSync(kok); writeFileSync(join(kok, 'eski.txt'), 'eski')
-    await assert.rejects(arsivIcerigiGetir({ kok, taban: sunucu.taban, evDizini: sunucu.tmp }), { code: 'ARSIV-UYUMSUZ' })
+    await assert.rejects(arsivIcerigiGetir({ kok, ez: true, taban: sunucu.taban, evDizini: sunucu.tmp }), { code: 'ARSIV-UYUMSUZ' })
     assert.equal(readFileSync(join(kok, 'eski.txt'), 'utf8'), 'eski')
+  } finally { await sunucu.kapat() }
+})
+
+test('ilk arsiv senkronu bos olmayan yabanci dizinde YEREL-DEGISIKLIK ister', async () => {
+  const sunucu = await taklitSunucuKur({ damga: 'v202601020000', commit: 'c'.repeat(40), girdiler: [{ yol: 'README.md', icerik: Buffer.from('# x\n') }] })
+  try {
+    const kok = join(sunucu.tmp, 'sp-skills'); mkdirSync(kok); writeFileSync(join(kok, 'benim.txt'), 'benim', 'utf8')
+    await assert.rejects(arsivIcerigiGetir({ kok, taban: sunucu.taban, evDizini: sunucu.tmp }), { code: 'YEREL-DEGISIKLIK' })
+    assert.equal(readFileSync(join(kok, 'benim.txt'), 'utf8'), 'benim')
+    await arsivIcerigiGetir({ kok, ez: true, taban: sunucu.taban, evDizini: sunucu.tmp })
+    assert.equal(readFileSync(join(kok, 'README.md'), 'utf8'), '# x\n')
+    assert.equal(existsSync(join(kok, 'benim.txt')), false)
   } finally { await sunucu.kapat() }
 })
 
@@ -1118,6 +1145,7 @@ test('sync CLI git yolu: SENKRON satiri, profil, kirik baglanti temizligi', asyn
   const a = sur('--harness', 'claude', '--dest', hedef)
   assert.equal(a.status, 0, a.stdout + a.stderr)
   assert.match(a.stdout, /^SENKRON kaynak=git damga=v202601020000 onceki=yok commit=[0-9a-f]{7,40}$/m)
+  assert.match(a.stdout, /^kaldirilan=\d+ temizlenen=\d+$/m)
   assert.match(a.stdout, /^dogrulama=tamam$/m)
   assert.match(a.stdout, /UYARI.*yayımlanmamış commit/)
   assert.equal(profilOku(ev).profiler[0].harness, 'claude')
@@ -1144,4 +1172,20 @@ test('sync profilsiz ve --harness sizde uyari verir, kurulumu atlar', async () =
   const r = await syncCalistir({ root: klon, evDizini: ev, ortam: t.ortam, cikti: (s) => satirlar.push(s) })
   assert.equal(r, 0)
   assert.ok(satirlar.some((s) => s.startsWith('UYARI') && s.includes('kurulum profili yok')))
+  assert.ok(satirlar.some((s) => /^kaldirilan=\d+ temizlenen=\d+$/.test(s)), satirlar.join('\n'))
+})
+
+test('sync CLI girdi dogrulamasi 2 ile cikar ve ev dizinine dokunmaz', () => {
+  const ev = mkdtempSync(join(tmpdir(), 'sp-ev-'))
+  const bosKok = mkdtempSync(join(tmpdir(), 'sp-bos-'))
+  const ortam = { ...process.env, USERPROFILE: ev, HOME: ev }
+  const kos = (...ek) => spawnSync(process.execPath, [join(depokoku, 'core', 'sp-core.mjs'), 'sync', '--root', bosKok, ...ek], { encoding: 'utf8', env: ortam, cwd: tmpdir() })
+  const hatali = kos('--kaynak', 'elYazisi')
+  assert.equal(hatali.status, 2, hatali.stdout + hatali.stderr)
+  assert.match(hatali.stderr, /kullanim/)
+  assert.equal(kos('--level', '5').status, 2)
+  assert.equal(kos('--level', 'x').status, 2)
+  assert.equal(kos('--surum', '202601010000').status, 2)
+  assert.equal(kos('--harness', 'yokOyle').status, 2)
+  assert.equal(existsSync(join(ev, '.sp-core')), false)
 })
