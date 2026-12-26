@@ -1,6 +1,6 @@
 {
   "name": "sp-skills",
-  "version": "2026.1126.1450",
+  "version": "2026.1127.203",
   "description": "SP GROUP projelerinde kullanılan ajan yeteneklerinin (skill) tek deposu.",
   "private": true,
   "bin": {
