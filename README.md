@@ -84,7 +84,7 @@ Herhangi bir dizinden tek komut:
 sp-skills sync
 ```
 
-Komut sırayla şunu yapar: uzak depodaki en yeni `vYYYYMMDDHHMM` damgasını getirir → içerik dizinini bu damgaya eşitler → kayıtlı harness profil(ler)i için `install` adımını yeniden çalıştırır → silinen yeteneklerin bayat bağlantı ve işaretli kopyalarını kaldırır → `doctor` ile doğrular. Özet satırları:
+Komut sırayla şunu yapar: uzak depodaki en yeni `vYYYYMMDDHHMM` damgasını getirir → içerik dizinini bu damgaya eşitler → kayıtlı harness profil(ler)i için `install` adımını yeniden çalıştırır → silinen yeteneklerin bayat bağlantı ve işaretli kopyalarını kaldırır → `doctor` ile doğrular. Özet satırları (arşiv yolunda `commit=yok` yazar: ağaç etiket adıyla çözülür, commit özeti istenmez):
 
 ```text
 SENKRON kaynak=git damga=v202612261530 onceki=v202612150423 commit=abc1234 dal=main
@@ -132,7 +132,7 @@ sp-skills sync --surum <önceki-damga>
 | `sp-skills` bulunamıyor ya da `doctor` `OZET` satırı basmıyor | npm'in küresel `bin` dizini PATH'te değildir: depo dizininde `npm link` çalıştırın ve `%APPDATA%\npm` yolunun PATH'te olduğunu denetleyin |
 | PowerShell betik ilkesi `.ps1` shim'ini engelliyor | `sp-skills.cmd` ile çağırın ya da cmd kullanın |
 | Kurumsal proxy arşiv yolunu kesiyor | Git yolu git'in kendi proxy yapılandırmasını kullanır; arşiv yolu `NODE_USE_ENV_PROXY=1` ortam değişkenine saygı duyar (Node.js v22.21+ / v24 — doğrulanmalı) |
-| `HATA API-LIMIT` | GitHub API oran sınırı (kimliksiz saatte 60 istek/IP): sonra yeniden deneyin; arşiv yolu her koşuda damga çözümü ve ağaç doğrulaması için 2 API isteği yapar, `--surum <damga>` yalnız etiket listeleme isteğini referans isteğiyle değiştirir (imzalı etikette ayrıca etiket nesnesi için bir istek), istek sayısını düşürmez; git klonuyla `--kaynak git` kullanınca GitHub API hiç çağrılmaz |
+| `HATA API-LIMIT` | GitHub API oran sınırı (kimliksiz saatte 60 istek/IP): sonra yeniden deneyin; arşiv yolu `--surum`'suz koşuda 2 API isteği yapar (etiket listesi + ağaç), `--surum <damga>` ile 1 (yalnız ağaç; etiket adı doğrudan ağaçta çözülür); git klonuyla `--kaynak git` kullanınca GitHub API hiç çağrılmaz |
 | `HATA SENKRON-SURUYOR` | Başka bir `sync` sürüyor ya da kilit bayat: kilit dosyası `~/.sp-core/sync.lock`'tur; kilitteki süreç artık yoksa bir sonraki koşu dosyayı kendisi silip sürer, süreç hâlâ çalışıyorsa bitmesini bekleyin (kilit içeriği okunamıyorsa ya da geçerli bir süreç numarası değilse dosyayı elle silin) |
 | `HATA ICERIK-DEGISTIRILEMEDI` | İçerik dizinindeki bir dosya başka bir programda açık: dosyayı kullanan programı kapatın ve `sync`'i yeniden çalıştırın |
 

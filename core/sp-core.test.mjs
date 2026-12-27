@@ -1136,7 +1136,7 @@ function ustarUret(girdiler) {
 }
 
 // GitHub API ve arsiv uc noktalarini taklit eden yerel http sunucusu
-async function taklitSunucuKur({ girdiler = [], damga, commit, bozukYol, imzali, asiliYol, govdeAsiliYol, limit, bosEtiketler, hepYonlendir } = {}) {
+async function taklitSunucuKur({ girdiler = [], damga, commit, bozukYol, asiliYol, govdeAsiliYol, limit, bosEtiketler, hepYonlendir } = {}) {
   const tmp = mkdtempSync(join(tmpdir(), 'sp-sunucu-'))
   const istekler = []
   const agacGirdileri = girdiler
@@ -1166,10 +1166,8 @@ async function taklitSunucuKur({ girdiler = [], damga, commit, bozukYol, imzali,
     if (limit && yol === '/tags') { yanit.writeHead(403); return yanit.end() }
     if (bosEtiketler && yol === '/tags') return json([])
     if (yol === '/tags') return json([{ name: damga, commit: { sha: commit } }])
-    if (yol === `/git/trees/${commit}`) return json({ sha: commit, truncated: false, tree: agac })
-    if (imzali && yol === `/git/ref/tags/${damga}`) return json({ object: { sha: 'f'.repeat(40), type: 'tag' } })
-    if (imzali && yol === `/git/tags/${'f'.repeat(40)}`) return json({ object: { sha: commit, type: 'commit' } })
-    if (yol === `/git/ref/tags/${damga}`) return json({ object: { sha: commit, type: 'commit' } })
+    // ağaç etiket adıyla istenir; referans ve etiket nesnesi uçları yoktur
+    if (yol === `/git/trees/${damga}`) return json({ sha: commit, truncated: false, tree: agac })
     if (yol.endsWith(`/${damga}.tar.gz`)) {
       yanit.writeHead(302, { location: `/arsiv/${damga}.tgz` })
       return yanit.end()
@@ -1247,6 +1245,11 @@ test('tarCoz saglama toplami uymayan basligi reddeder', () => {
   assert.throws(() => tarCoz(b), { code: 'ARSIV-BOZUK' })
 })
 
+// yalnız GitHub API istekleri; arşiv indirme ve yönlendirme istekleri dışarıda kalır
+function apiIstekleri(sunucu) {
+  return sunucu.istekler.filter((yol) => yol === '/tags' || yol.startsWith('/git/'))
+}
+
 // boy alani bozuk basliklar saglama toplami gecerli olarak yeniden imzalanir
 function boyAlaniniBoz(boyAlani) {
   const b = ustarUret([{ yol: 'a.txt', icerik: Buffer.from('x') }])
@@ -1323,7 +1326,7 @@ test('arsivIcerigiGetir icerigi bayt bayt esitler ve ozeti profilde tutar', asyn
     assert.equal(r.damga, 'v202601020000')
     assert.equal(readFileSync(join(kok, 'README.md'), 'utf8'), '# x\n')
     assert.equal(profilOku(sunucu.tmp).agacOzeti, agacOzetiHesapla(dizindenHarita(kok)))
-    assert.ok(sunucu.istekler.includes('/tags'))
+    assert.deepEqual(apiIstekleri(sunucu), ['/tags', '/git/trees/v202601020000'])
   } finally { await sunucu.kapat() }
 })
 
@@ -1361,13 +1364,13 @@ test('--surum verilen etiket istegi atlanir; yerel sapma --ez ister', async () =
   } finally { await sunucu.kapat() }
 })
 
-test('arsivIcerigiGetir imzali etiketi tag nesnesinden commit e cozer', async () => {
-  const sunucu = await taklitSunucuKur({ damga: 'v202601020000', commit: 'c'.repeat(40), girdiler: [{ yol: 'README.md', icerik: Buffer.from('# x\n') }], imzali: true })
+test('arsivIcerigiGetir --surum ile tek API istegi yapar, agac etiket adina cozulur', async () => {
+  const sunucu = await taklitSunucuKur({ damga: 'v202601020000', commit: 'c'.repeat(40), girdiler: [{ yol: 'README.md', icerik: Buffer.from('# x\n') }] })
   try {
     const kok = join(sunucu.tmp, 'sp-skills')
-    const r = await arsivIcerigiGetir({ kok, damga: 'v202601020000', taban: sunucu.taban, evDizini: sunucu.tmp })
-    assert.equal(r.commit, 'c'.repeat(40))
-    assert.ok(sunucu.istekler.includes(`/git/tags/${'f'.repeat(40)}`))
+    await arsivIcerigiGetir({ kok, damga: 'v202601020000', taban: sunucu.taban, evDizini: sunucu.tmp })
+    // etiket listesi, referans ve imzalı etiket nesnesi istenmez; yalın ve imzalı etiket aynı yoldan çözülür
+    assert.deepEqual(apiIstekleri(sunucu), ['/git/trees/v202601020000'])
     assert.equal(readFileSync(join(kok, 'README.md'), 'utf8'), '# x\n')
   } finally { await sunucu.kapat() }
 })
@@ -1416,6 +1419,8 @@ test('indir boyut ust sinirinda INDIRME-HATASI verir', async () => {
   const sunucu = await taklitSunucuKur({ damga: 'v202601020000', commit: 'c'.repeat(40), girdiler: [{ yol: 'README.md', icerik: Buffer.alloc(4096) }] })
   try {
     await assert.rejects(indir(`${sunucu.taban.arsiv}/v202601020000.tar.gz`, { enCokBayt: 512 }), { code: 'INDIRME-HATASI' })
+    // commit yalnız git taşıyıcısına aittir; arşiv yolunda profil boş taşır
+    assert.equal(profilOku(sunucu.tmp).commit, null)
   } finally { await sunucu.kapat() }
 })
 
@@ -1479,7 +1484,7 @@ test('arsivIcerigiGetir 403 yanitinda API-LIMIT verir', async () => {
   } finally { await sunucu.kapat() }
 })
 
-test('arsivIcerigiGetir olmayan damga referansinda DAMGA-YOK verir', async () => {
+test('arsivIcerigiGetir olmayan damgada DAMGA-YOK verir', async () => {
   const sunucu = await taklitSunucuKur({ damga: 'v202601020000', commit: 'c'.repeat(40) })
   try {
     const kok = join(sunucu.tmp, 'sp-skills')
@@ -1582,6 +1587,35 @@ test('sync CLI girdi dogrulamasi 2 ile cikar ve ev dizinine dokunmaz', () => {
   assert.equal(hatali.status, 2, hatali.stdout + hatali.stderr)
   assert.match(hatali.stderr, /kullanim/)
   assert.equal(kos('--level', '5').status, 2)
+test('sync arşiv yolu: senkronlanan icerikten kurulum ve commit=yok ozet satiri', async () => {
+  // arşiv gerçek depo ağacıyla kurulur; kurulum ve doctor alt süreçleri senkronlanan içeriğin çekirdeğiyle koşar
+  // arşiv yalnız doctor ve install'ın gerektirdiği ağacı taşır: katalog, core ve yetenek dizinleri; indeksin dışında tuttukları hariç
+  const disinda = new Set(['node_modules', '__pycache__', '.git'])
+  const girdiler = [{ yol: 'README.md', icerik: readFileSync(join(depokoku, 'README.md')) }]
+  const gez = (dizin, yol) => {
+    for (const g of readdirSync(dizin, { withFileTypes: true })) {
+      if (disinda.has(g.name) || g.name.startsWith('.') || /\.(pyc|pyo)$/.test(g.name)) continue
+      const tam = join(dizin, g.name); const goreceli = `${yol}/${g.name}`
+      if (g.isDirectory()) gez(tam, goreceli)
+      else if (goreceli !== 'core/sp-core.test.mjs') girdiler.push({ yol: goreceli, icerik: readFileSync(tam) })
+    }
+  }
+  for (const g of readdirSync(depokoku, { withFileTypes: true })) {
+    if (g.isDirectory() && (g.name === 'core' || g.name.startsWith('sp-'))) gez(join(depokoku, g.name), g.name)
+  }
+  const sunucu = await taklitSunucuKur({ damga: 'v202601020000', commit: 'c'.repeat(40), girdiler })
+  try {
+    const ev = mkdtempSync(join(tmpdir(), 'sp-ev-')); const satirlar = []
+    const r = await syncCalistir({ root: join(sunucu.tmp, 'sp-skills'), kaynak: 'arsiv', surum: 'v202601020000', taban: sunucu.taban, harness: 'dsh', dest: join(ev, 'hedef'), evDizini: ev, ortam: process.env, cikti: (s) => satirlar.push(s) })
+    assert.equal(r, 0, satirlar.join('\n'))
+    assert.ok(satirlar.includes('SENKRON kaynak=arsiv damga=v202601020000 onceki=yok commit=yok dal=yok'), satirlar.join('\n'))
+    assert.deepEqual(apiIstekleri(sunucu), ['/git/trees/v202601020000'])
+    assert.ok(satirlar.includes('dogrulama=tamam'), satirlar.join('\n'))
+    assert.equal(existsSync(join(ev, 'hedef', 'sp-zen-dizayn', 'SKILL.md')), true)
+    assert.equal(profilOku(ev).kaynak, 'arsiv')
+  } finally { await sunucu.kapat() }
+})
+
   assert.equal(kos('--level', 'x').status, 2)
   assert.equal(kos('--surum', '202601010000').status, 2)
   assert.equal(kos('--harness', 'yokOyle').status, 2)

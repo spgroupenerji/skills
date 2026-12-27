@@ -1202,36 +1202,21 @@ export async function arsivIcerigiGetir({ kok, damga = null, ez = false, taban =
       throw hata('YEREL-DEGISIKLIK', `hedef dizin boş değil; --ez gerekir: ${girdiler.slice(0, YEREL_DEGISIKLIK_LISTE_SINIRI).join(', ')}`)
     }
   }
-  let commit = null
   if (!damga) {
     const etiketler = await apiGetir(`/tags?per_page=${API_SAYFA_BOYUTU}`, taban)
     damga = enYeniDamga((Array.isArray(etiketler) ? etiketler : []).map((t) => t?.name))
     if (!damga) throw hata('DAMGA-YOK', 'uzak depoda geçerli vYYYYMMDDHHMM damgası yok')
-    commit = etiketler.find((t) => t?.name === damga)?.commit?.sha ?? null
-    if (!commit) throw hata('ARSIV-UYUMSUZ', `etiket yanıtında commit yok: ${damga}`)
-  } else {
-    let ref
-    try {
-      ref = await apiGetir(`/git/ref/tags/${damga}`, taban)
-    } catch (e) {
-      // damga referansındaki 404 damganın uzakta olmadığını gösterir; diğer API hataları aynen iletilir
-      if (e?.code === 'API-HATASI' && e?.durum === 404) throw hata('DAMGA-YOK', `damga uzak depoda yok: ${damga}`)
-      throw e
-    }
-    let sha = ref?.object?.sha
-    let nesneTipi = ref?.object?.type
-    // imzali etiket once tag nesnesine, oradan commit e cozulur
-    if (nesneTipi === 'tag') {
-      const etiketNesnesi = await apiGetir(`/git/tags/${sha}`, taban)
-      sha = etiketNesnesi?.object?.sha
-      nesneTipi = etiketNesnesi?.object?.type
-    }
-    if (nesneTipi !== 'commit' || typeof sha !== 'string' || !sha) {
-      throw hata('ARSIV-UYUMSUZ', `damga commit'e çözülemedi: ${damga}`)
-    }
-    commit = sha
   }
-  const beklenen = agactanHarita(await apiGetir(`/git/trees/${commit}?recursive=1`, taban))
+  // ağaç etiket adıyla istenir: git/trees tree_sha SHA ya da dal/etiket adı kabul eder; imzalı etiket ayrıca çözülmez
+  let agac
+  try {
+    agac = await apiGetir(`/git/trees/${damga}?recursive=1`, taban)
+  } catch (e) {
+    // ağaç isteğinin 404'ü damganın uzakta olmadığını gösterir; diğer API hataları aynen iletilir
+    if (e?.code === 'API-HATASI' && e?.durum === 404) throw hata('DAMGA-YOK', `damga uzak depoda yok: ${damga}`)
+    throw e
+  }
+  const beklenen = agactanHarita(agac)
   const mevcutOzet = existsSync(kok) ? agacOzetiHesapla(dizindenHarita(kok)) : null
   if (!ez && onceki && profil.agacOzeti && mevcutOzet !== null && mevcutOzet !== profil.agacOzeti) {
     throw hata('YEREL-DEGISIKLIK', `yerel değişiklik var; --ez gerekir: ${kok}`)
@@ -1267,10 +1252,10 @@ export async function arsivIcerigiGetir({ kok, damga = null, ez = false, taban =
   profil.kok = resolve(kok)
   profil.kaynak = 'arsiv'
   profil.damga = damga
-  profil.commit = commit
+  profil.commit = null
   profil.agacOzeti = agacOzetiHesapla(beklenen)
   profilYaz(profil, evDizini)
-  return { damga, onceki, commit, agacOzeti: profil.agacOzeti, temizlenen: yerDegisimi.temizlenen, uyariYollari: yerDegisimi.uyariYollari }
+  return { damga, onceki, agacOzeti: profil.agacOzeti, temizlenen: yerDegisimi.temizlenen, uyariYollari: yerDegisimi.uyariYollari }
 }
 
 // sync kilidi: evDizini/.sp-core/sync.lock; ya held ile doner ya SENKRON-SURUYOR firlatir, asla acik kalmaz
@@ -1366,7 +1351,7 @@ export async function syncCalistir(secenek = {}) {
     const icerik = kaynak === 'git'
       ? gitIcerigiGetir({ kok, damga: hedefDamga, ez, ortam, evDizini: ev })
       : await arsivIcerigiGetir({ kok, damga: hedefDamga, ez, taban: secenek.taban ?? ARSIV_TABANI, evDizini: ev, uyariCikti: cikti })
-    cikti(`SENKRON kaynak=${kaynak} damga=${icerik.damga} onceki=${icerik.onceki ?? 'yok'} commit=${String(icerik.commit).slice(0, KISA_COMMIT_UZUNLUK)} dal=${icerik.dal ?? 'yok'}`)
+    cikti(`SENKRON kaynak=${kaynak} damga=${icerik.damga} onceki=${icerik.onceki ?? 'yok'} commit=${icerik.commit ? String(icerik.commit).slice(0, KISA_COMMIT_UZUNLUK) : 'yok'} dal=${icerik.dal ?? 'yok'}`)
     const profil = profilOku(ev)
     const profiller = profil.profiler.filter((p) => p?.harness)
     if (!profiller.length && !secenek.harness) {
@@ -1408,7 +1393,7 @@ export async function syncCalistir(secenek = {}) {
     profilSon.kaynak = kaynak
     profilSon.kok = resolve(kok)
     profilSon.damga = icerik.damga
-    profilSon.commit = icerik.commit
+    profilSon.commit = icerik.commit ?? null
     // git tasiyicisi agaci kendi basligiyle dogrular; agacOzeti arsiv dogrulamasina aittir
     profilSon.agacOzeti = icerik.agacOzeti ?? null
     try {
