@@ -2,14 +2,13 @@
   "surum": 1,
   "kaynakOzetleri": {
     "sp-dizayn-masaustu": "ad4f32697eacd96118ed517bf5c9f82a3918dbd4755bafc968584733935f6ad1",
-    "sp-dizayn-web-site": "3b426193a3f704b493fc6b3557c891b3251fe8b61c45d0f73b66690becd0e012",
     "sp-dizayn-web-uygulama": "8fde028cd463dc229d8c77b98e8664a33a669abad857d88d1913fe6313c94128",
     "sp-gorsel-tedarik": "4fdc64bc2521f3c6b909da20adad35c0c07adc651ce1be693ed28f7d559a28c7",
     "sp-mimari-masaustu": "6dd918a43c3c5861c94275763f3cf4ecf45ca4ceed104b7b3935ff18a3b72f35",
-    "sp-mimari-web-site": "e9d493df1fcbbac421854489ccf8772ba76af6f3b63a672ebb008e7d6d91dbbf",
+    "sp-mimari-web-site": "799f706fe80dadd88d8a438a93ae10833cbcb3bbc225a9fdc447a09995e3f85d",
     "sp-mimari-web-spa": "1b517820b92d1baa4cfd93cca4154172ba9436ac0caccaefae2d49328fd8198e",
     "sp-mimari-web-uygulama": "0e02291d209f9bda5a7a7e906003885afb2614184aaeea3d2c3c4cb3cb2878e0",
-    "sp-zen-dizayn": "8ebb36ddcf9ecc2ec9ed57d48652ceb62c13985faa7ac181308ed71406951e89"
+    "sp-zen-dizayn": "e60af8456a18e0ee25aa11ee79370c6306e8aa03dacd355e39b83d8530f0c06e"
   },
   "skilller": [
     {
@@ -49,65 +48,6 @@
         "sadece rust mimarisi",
         "web sitesi",
         "panel arayüzü"
-      ],
-      "composes": [],
-      "elIle": false
-    },
-    {
-      "id": "sp-dizayn-web-site",
-      "ad": "sp-dizayn-web-site",
-      "aciklama": "Herkese açık site tasarımı: sinematik scroll/WebGL, metin/görsel üretimi, Tailwind teslimi. Kullan: tanıtım, kurumsal, landing, portfolyo sitesi tasarlarken. Kullanma: panel/SPA/masaüstünde, yalnız mimaride.",
-      "surum": "v202612150423",
-      "yol": "sp-dizayn-web-site/SKILL.md",
-      "aciklamaKarakter": 207,
-      "govde": {
-        "satir": 101,
-        "karakter": 10405,
-        "tahminToken": 2602
-      },
-      "referanslar": [
-        {
-          "yol": "references/arac-ortam.md",
-          "bayt": 9230
-        },
-        {
-          "yol": "references/kabul-kapilari.md",
-          "bayt": 6892
-        },
-        {
-          "yol": "references/medya-uretim.md",
-          "bayt": 11748
-        },
-        {
-          "yol": "references/metin-insan-dili.md",
-          "bayt": 8846
-        },
-        {
-          "yol": "references/orkestrasyon.md",
-          "bayt": 6718
-        },
-        {
-          "yol": "references/sanat-yonu.md",
-          "bayt": 11433
-        },
-        {
-          "yol": "references/sinematik-katman.md",
-          "bayt": 8318
-        }
-      ],
-      "tetikler": [
-        "tanıtım sitesi tasarla",
-        "landing tasarla",
-        "portfolyo sitesi",
-        "sinematik scroll",
-        "scrollytelling",
-        "webgl sahne",
-        "site tasarımı"
-      ],
-      "olumsuzTetikler": [
-        "panel arayüzü",
-        "masaüstü pencere",
-        "react spa kurulumu"
       ],
       "composes": [],
       "elIle": false
@@ -388,13 +328,13 @@
       "id": "sp-mimari-web-site",
       "ad": "sp-mimari-web-site",
       "aciklama": "Statik/SEO tanıtım sitesi mimarisi: barındırma, PHP parçaları, Tailwind Standalone CLI, lead formu güvenliği. Kullan: tanıtım/landing kurulumunda, yayına almada. Kullanma: oturumlu panelde, yalnız tasarımda.",
-      "surum": "v202612150423",
+      "surum": "v202612271827",
       "yol": "sp-mimari-web-site/SKILL.md",
       "aciklamaKarakter": 207,
       "govde": {
         "satir": 81,
-        "karakter": 9743,
-        "tahminToken": 2436
+        "karakter": 9728,
+        "tahminToken": 2432
       },
       "referanslar": [
         {
@@ -411,7 +351,7 @@
         },
         {
           "yol": "references/varlik-ve-butce.md",
-          "bayt": 7458
+          "bayt": 7435
         },
         {
           "yol": "references/veri-tabani.md",
@@ -434,12 +374,7 @@
         "vite",
         "masaüstü"
       ],
-      "composes": [
-        {
-          "skill": "sp-dizayn-web-site",
-          "mode": "required"
-        }
-      ],
+      "composes": [],
       "elIle": false
     },
     {
@@ -581,13 +516,13 @@
       "id": "sp-zen-dizayn",
       "ad": "sp-zen-dizayn",
       "aciklama": "Yalnız kullanıcı manuel tetiklerse yükle: Apple'ın klasik iPhone dönemi sakin renk, cömert boşluk, sade tasarım hissi. Kullan: zen/minimal estetik, sade ama sıcak, az çok denildiğinde. Kullanma: bileşen/kod uygulaması işinde.",
-      "surum": "v202612150423",
+      "surum": "v202612271827",
       "yol": "sp-zen-dizayn/SKILL.md",
       "aciklamaKarakter": 225,
       "govde": {
         "satir": 73,
-        "karakter": 4595,
-        "tahminToken": 1149
+        "karakter": 4612,
+        "tahminToken": 1153
       },
       "referanslar": [],
       "tetikler": [

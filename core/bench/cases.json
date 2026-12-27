@@ -5,12 +5,6 @@
   { "id": "sp-mimari-web-site-held1", "text": "şirket tanıtım sitesi için statik ve hızlı bir altyapı kuralım", "expect": ["sp-mimari-web-site"], "kind": "positive", "kumesi": "heldout" },
   { "id": "sp-mimari-web-site-held2", "text": "ürün sayfalarımız için seo odaklı statik site mimarisi çıkar", "expect": ["sp-mimari-web-site"], "kind": "positive", "kumesi": "heldout" },
 
-  { "id": "sp-dizayn-web-site-dev1", "text": "portfolyo sitesi için sinematik scroll ve webgl sahne tasarımı istiyorum", "expect": ["sp-dizayn-web-site"], "kind": "positive", "kumesi": "dev" },
-  { "id": "sp-dizayn-web-site-dev2", "text": "landing tasarla, mesajı net ve görselleri güçlü olsun", "expect": ["sp-dizayn-web-site"], "kind": "positive", "kumesi": "dev" },
-  { "id": "sp-dizayn-web-site-dev3", "text": "tanıtım sitesi tasarla, tipografisi ve boşlukları özenli olsun", "expect": ["sp-dizayn-web-site"], "kind": "positive", "kumesi": "dev" },
-  { "id": "sp-dizayn-web-site-held1", "text": "awwwards tarzı kare dizisiyle ilerleyen bir site tasarımı yap", "expect": ["sp-dizayn-web-site"], "kind": "positive", "kumesi": "heldout" },
-  { "id": "sp-dizayn-web-site-held2", "text": "yeni sitenin site tasarımı ve görsel üretimini sen yap", "expect": ["sp-dizayn-web-site"], "kind": "positive", "kumesi": "heldout" },
-
   { "id": "sp-mimari-web-uygulama-dev1", "text": "oturumlu panel modülü ekliyoruz, rol ve yetki akışını kur", "expect": ["sp-mimari-web-uygulama"], "kind": "positive", "kumesi": "dev" },
   { "id": "sp-mimari-web-uygulama-dev2", "text": "php panel uygulamasının mysql veri katmanını ve servis düzenini çıkar", "expect": ["sp-mimari-web-uygulama"], "kind": "positive", "kumesi": "dev" },
   { "id": "sp-mimari-web-uygulama-dev3", "text": "yönetim paneline htmx ile kısmi etkileşim ekleyelim", "expect": ["sp-mimari-web-uygulama"], "kind": "positive", "kumesi": "dev" },
@@ -61,5 +55,5 @@
   { "id": "neg-held3", "text": "toplantı notlarını özetler misin", "expect": [], "kind": "negative", "kumesi": "heldout" },
 
   { "id": "sinir-1", "text": "tanıtım sitesi paneli değil, oturumlu panel modülü kur", "expect": ["sp-mimari-web-uygulama"], "kind": "boundary", "kumesi": "dev" },
-  { "id": "sinir-2", "text": "oturumlu panel değil, tanıtım sitesi tasarla ve sinematik scroll ekle", "expect": ["sp-dizayn-web-site"], "kind": "boundary", "kumesi": "heldout" }
+  { "id": "sinir-2", "text": "oturumlu panel değil, tanıtım sitesi tasarla ve sinematik scroll ekle", "expect": ["sp-mimari-web-site"], "kind": "boundary", "kumesi": "heldout" }
 ]

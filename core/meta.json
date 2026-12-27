@@ -2,11 +2,6 @@
   "sp-mimari-web-site": {
     "tetikler": ["tanıtım sitesi", "landing", "seo odaklı", "statik site", "lead formu", "kurumsal site", "yayına alma"],
     "olumsuzTetikler": ["oturumlu panel", "panel modülü", "react spa", "vite", "masaüstü"],
-    "composes": [{ "skill": "sp-dizayn-web-site", "mode": "required" }]
-  },
-  "sp-dizayn-web-site": {
-    "tetikler": ["tanıtım sitesi tasarla", "landing tasarla", "portfolyo sitesi", "sinematik scroll", "scrollytelling", "webgl sahne", "site tasarımı"],
-    "olumsuzTetikler": ["panel arayüzü", "masaüstü pencere", "react spa kurulumu"],
     "composes": []
   },
   "sp-mimari-web-uygulama": {

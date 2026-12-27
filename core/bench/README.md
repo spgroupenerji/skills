@@ -1,6 +1,6 @@
 # Bench kayıtları
 
-Ölçüm: `node core/sp-core.mjs bench [--gate]` — `cases.json` (53 vaka: skill başına 3 dev + 2 heldout
+Ölçüm: `node core/sp-core.mjs bench [--gate]` — `cases.json` (48 vaka: skill başına 3 dev + 2 heldout
 olumlu, 6 olumsuz, 2 sınır). Sayım: hit = beklenen skill birincil top-5 içinde; `composes`
 pointer'ları nötr; beklenti dışı birincil öneri yanlış tetiktir. Baz çizgisi: 3×(ad token) +
 1×(açıklama token) örtüşmesi, puan > 0 kapısı, en çok 5.
@@ -41,3 +41,15 @@ ikincil anahtar ve çıplak `panel` tetiği sonrası yeniden ölçüm — dev %1
 (baz aynı); hüküm yine **seviye 1**. Çıplak panel tetiği belirsiz panel isteklerini çözülebilir
 yaptı; panel vakalarında çift öneri arttığı için dev yanlış %16→%39, heldout yanlış %14→%27 oldu
 (tavan %35'in altında).
+
+## sp-dizayn-web-site silimi sonrası yeniden ölçüm — 2026-12-27
+
+`sp-dizayn-web-site` kaldırıldı: 5 olumlu vaka çıkarıldı, `sinir-2` beklediği beceri `sp-mimari-web-site`
+oldu (8 skill, 48 vaka). Tetik ve açıklamalarda ayar yapılmadı; heldout yalnız ölçümdedir:
+
+| Küme | Resolver doğru@5 | Resolver yanlış | Baz doğru@5 | Baz yanlış |
+| --- | --- | --- | --- | --- |
+| dev (n=28) | %100 | %36 | %100 | %68 |
+| heldout (n=20) | %65 | %25 | %100 | %70 |
+
+Hüküm: **seviye 1** — doğru@5 %65 ≥ %50 tabanı; yanlış tetik %25 ≤ %35 tavanı ve bazın (%70) altında.

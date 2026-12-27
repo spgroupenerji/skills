@@ -1,7 +1,7 @@
 ---
 name: sp-mimari-web-site
 description: "Statik/SEO tanıtım sitesi mimarisi: barındırma, PHP parçaları, Tailwind Standalone CLI, lead formu güvenliği. Kullan: tanıtım/landing kurulumunda, yayına almada. Kullanma: oturumlu panelde, yalnız tasarımda."
-version: "v202612150423"
+version: "v202612271827"
 ---
 
 # sp-mimari-web-site
@@ -32,7 +32,7 @@ Herkese açık, oturumsuz, statik öncelikli tanıtım sitesinin mimarisi. Amaç
 
 2.1. Site tek web kökünden yayınlanır; web kökü dışına çalışma zamanı dosyası yazılmaz. Yazılabilir tek alan veri/ ve log/ dizinleridir, ikisi de HTTP erişimine kapalıdır.
 2.2. Dizin düzeni sabittir: `assets/css/` (yalnız Standalone CLI derleme çıktısı), `assets/js/app.js`, `assets/img`, `assets/font`, `parcalar/`, `veri/`, `log/`; ortak HTML parçaları yalnız `include` ile kullanılır.
-2.3. Node, bundler, PostCSS ve CSS CDN'i yoktur: tüm stiller doğrudan şablonlarda Tailwind CSS sınıflarıyla yazılır ve Standalone CLI ile derlenir; elle yazılmış `site.css`, `:root` token dosyası ve serbest `<style>` bloğu kullanılmaz (yalnız müşteri marka rengi/fontu zorunluysa minimal `@theme` istisnası, `sp-dizayn-web-site`).
+2.3. Node, bundler, PostCSS ve CSS CDN'i yoktur: tüm stiller doğrudan şablonlarda Tailwind CSS sınıflarıyla yazılır ve Standalone CLI ile derlenir; elle yazılmış `site.css`, `:root` token dosyası ve serbest `<style>` bloğu kullanılmaz (yalnız müşteri marka rengi/fontu zorunluysa minimal `@theme` istisnası).
 2.4. İçerik sayfaları sunucuda tam HTML olarak üretilir; ana içerik istemcide JavaScript ile oluşturulmaz ve JS kapalıyken metin ile bağlantılar okunabilir kalır.
 2.5. Barındırıcı HTTPS, güncel HTTP sürümü, Brotli (yoksa gzip) ve önbellek başlıkları sunar; sürüm ve destek bilgisi çalışma anında barındırıcı belgesinden doğrulanır.
 2.6. Önbellek: hash'li varlık uzun ömürlü ve immutable, HTML kısa ömürlüdür; form tokenı veya CSP nonce'u taşıyan HTML paylaşımlı önbelleğe alınmaz.
@@ -42,7 +42,7 @@ Herkese açık, oturumsuz, statik öncelikli tanıtım sitesinin mimarisi. Amaç
 
 3.1. JavaScript vanilla ve defer ile yüklenir; framework, SPA yönlendirici ve üçüncü taraf betik CDN'i yoktur. Tek istisna zorunlu ikon yükleyicisidir: sürüm sabitlenir, SRI eklenir, CSP kaynak listesine yazılır; sürüm ve SRI çalışma anında resmî kaynaktan doğrulanır.
 3.2. Sayfa başına toplam JavaScript bütçesi 30 KB gzip'tir; bütçeyi aşan sürüm 3.2.1 istisnası olmadan kabul edilmez, ölçüm ağ panelindeki transfer toplamından alınır.
-3.2.1. Sinematik istisna: sp-dizayn-web-site sinematik katmanı proje kaydında onaylıysa, yalnız ilgili sayfa için JS bütçesi proje kaydında ayrı tanımlanır. Varsayılan 30 KB ve CDN yasağı korunur; kütüphaneler self-host edilir, üçüncü taraf lisansı doğrulanır, fallback ve reduced-motion zorunludur. İstisna sayfa bazlıdır, site geneline yayılmaz.
+3.2.1. Sinematik istisna: sayfada sinematik scroll/WebGL katmanı proje kaydında onaylıysa, yalnız ilgili sayfa için JS bütçesi proje kaydında ayrı tanımlanır. Varsayılan 30 KB ve CDN yasağı korunur; kütüphaneler self-host edilir, üçüncü taraf lisansı doğrulanır, fallback ve reduced-motion zorunludur. İstisna sayfa bazlıdır, site geneline yayılmaz.
 3.3. Tipografi varsayılan olarak sistem font yığınıdır; marka fontu zorunluysa yalnız self-host woff2 alt kümesi kullanılır, en fazla iki dosya yüklenir, her dosya preload ve font-display swap taşır; harici font CDN'i ve @import yasaktır.
 3.4. Görseller AVIF veya WebP sunulur, desteklemeyen tarayıcı için picture içinde geri dönüş biçimi bulunur; her img etiketinde width ve height zorunludur.
 3.5. LCP görseli fetchpriority ve preload ile yüklenir; katlanma altı görseller lazy taşır. Hero video poster ile başlar, preload none, muted ve playsinline olur; mobilde statik görsel sunulur ve duraklatma denetimi bulunur.
@@ -80,7 +80,7 @@ Herkese açık, oturumsuz, statik öncelikli tanıtım sitesinin mimarisi. Amaç
 
 ## 7. Sınır ve referanslar
 
-7.1. Sınır: panel ve oturum mimarisi, estetik dil ve görsel tasarım kuralları bu becerinin dışındadır; yalnız erişilebilirlik, Türkçe imlâ ve veri/güvenlik değişmezleri burada bağlayıcıdır. Sitenin yaratıcı yönü, Tailwind CSS tasarım ilkeleri (`## Arayüz ve Tailwind CSS İlkeleri`), metni ve medyası sp-dizayn-web-site alanındadır.
+7.1. Sınır: panel ve oturum mimarisi, estetik dil ve görsel tasarım kuralları bu becerinin dışındadır; yalnız erişilebilirlik, Türkçe imlâ ve veri/güvenlik değişmezleri burada bağlayıcıdır. Sitenin yaratıcı yönü, metni ve medyası bu becerinin dışındadır; estetik dil yalnız kullanıcı sp-zen-dizayn'ı istediğinde o becerinin alanındadır.
 7.2. Referanslar tetiklendiğinde tam okunur: varlik-ve-butce (barındırma, dizin, bütçe, önbellek), seo (indeksleme, yapısal veri, sitemap), form-guvenlik (form, CSRF, e-posta, sır, başlıklar), veri-tabani (opsiyonel MySQL, göç, KVKK), kabul-kapilari (release kapıları).
 7.3. Şüphede kalınan her sürüm, API veya davranış çalışma anında doğrulanır; doğrulanamayan bilgi "doğrulanmalı" etiketiyle teslim edilir.
 7.4. Teslimde hangi referansların okunduğu ve hangi kapıların çalıştığı komut ve özet çıktıyla kanıtlanır.

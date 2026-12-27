@@ -34,7 +34,7 @@ Bu dosya sp-mimari-web-site gövdesinin 2 ve 3. bölümlerini açar: dizin düze
 ## 4. Stil kaynağı
 
 4.1. Stil doğrudan HTML/PHP şablonlarında Tailwind CSS sınıflarıyla yazılır; üretim CSS çıktısı Node.js gerektirmeyen Tailwind Standalone CLI ile tek dosyada derlenir; PostCSS, CSS CDN'i (`@tailwindcss/browser` dahil) ve harici `@import` yoktur.
-4.2. Elle yazılmış `site.css`, `:root` değişken dosyası veya özel CSS sınıfı oluşturulmaz; yalnız müşteri brief'inde zorunlu marka rengi/fontu varsa derleme girişinde minimal `@theme` tanımlanır (`sp-dizayn-web-site`).
+4.2. Elle yazılmış `site.css`, `:root` değişken dosyası veya özel CSS sınıfı oluşturulmaz; yalnız müşteri brief'inde zorunlu marka rengi/fontu varsa derleme girişinde minimal `@theme` tanımlanır.
 4.3. Kullanılmayan sınıflar derleme sırasında otomatik elenir; serbest `<style>` bloğu ve `!important` kalıntısı release öncesi temizlenir.
 4.4. Varlık sürümlemesi dosya adındaki hash veya sürüm damgasıyla yapılır; Tailwind CLI `--minify` çıktısı statik olarak sunulur.
 

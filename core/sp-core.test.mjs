@@ -80,10 +80,10 @@ test('tokenEst karakter/4 tavan deger tahminidir', () => {
   assert.equal(tokenEst(''), 0)
 })
 
-test('indeksiKur 9 sp-* skillini deterministik uretir', () => {
+test('indeksiKur 8 sp-* skillini deterministik uretir', () => {
   const a = indeksiKur('.')
   const b = indeksiKur('.')
-  assert.equal(a.skilller.length, 9)
+  assert.equal(a.skilller.length, 8)
   assert.deepEqual(a, b)
   const spa = a.skilller.find((s) => s.id === 'sp-mimari-web-spa')
   assert.ok(spa.aciklamaKarakter <= 240, 'spa aciklamasi Gorev 9 ile 240 hedefi altinda')
@@ -235,11 +235,11 @@ test('doctor meta bilinmeyen hedefi ve donguyu yakalar', () => {
 
 test('seviye2 composes bagimliligini pointer olarak ekler, govde sizdirmaz', () => {
   const indeks = indeksiKur('.')
-  const r = yetenekCoz(indeks, 'tanıtım sitesi kurumsal landing sayfası', { seviye: 2 })
-  assert.ok(r.oneri.some((o) => o.id === 'sp-mimari-web-site'))
-  assert.ok(r.bagimliliklar.some((b) => b.id === 'sp-dizayn-web-site' && b.kimden === 'sp-mimari-web-site'))
-  assert.match(r.blok, /gerekir: sp-dizayn-web-site/)
-  const govdeSatiri = readFileSync('sp-mimari-web-site/SKILL.md', 'utf8')
+  const r = yetenekCoz(indeks, 'htmx ile yetki akışı katmanlarını çıkar', { seviye: 2 })
+  assert.ok(r.oneri.some((o) => o.id === 'sp-mimari-web-uygulama'))
+  assert.ok(r.bagimliliklar.some((b) => b.id === 'sp-dizayn-web-uygulama' && b.kimden === 'sp-mimari-web-uygulama'))
+  assert.match(r.blok, /gerekir: sp-dizayn-web-uygulama/)
+  const govdeSatiri = readFileSync('sp-mimari-web-uygulama/SKILL.md', 'utf8')
     .split('---').slice(2).join('---')
     .split('\n').map((s) => s.trim()).find((s) => s.length > 60)
   assert.ok(govdeSatiri && !r.blok.includes(govdeSatiri))
@@ -247,9 +247,9 @@ test('seviye2 composes bagimliligini pointer olarak ekler, govde sizdirmaz', () 
 
 test('seviye1 bagimlilik eklemez ama blok birincilleri tasir', () => {
   const indeks = indeksiKur('.')
-  const r = yetenekCoz(indeks, 'tanıtım sitesi kurumsal landing sayfası', { seviye: 1 })
+  const r = yetenekCoz(indeks, 'htmx ile yetki akışı katmanlarını çıkar', { seviye: 1 })
   assert.deepEqual(r.bagimliliklar, [])
-  assert.match(r.blok, /sp-mimari-web-site \(yol: sp-mimari-web-site\/SKILL\.md\)/)
+  assert.match(r.blok, /sp-mimari-web-uygulama \(yol: sp-mimari-web-uygulama\/SKILL\.md\)/)
   assert.doesNotMatch(r.blok, /gerekir:/)
 })
 
@@ -279,7 +279,9 @@ test('goruldu kümesindeki skill tekrar onerilmez', () => {
 
 test('blok butcesi bagimliligi dusurur, birincili dusurmez', () => {
   const indeks = indeksiKur('.')
-  const r = yetenekCoz(indeks, 'tanıtım sitesi kurumsal landing sayfası', { seviye: 2, blokUst: 10 })
+  const metin = 'htmx ile yetki akışı katmanlarını çıkar'
+  assert.equal(yetenekCoz(indeks, metin, { seviye: 2 }).bagimliliklar.length, 1)
+  const r = yetenekCoz(indeks, metin, { seviye: 2, blokUst: 10 })
   assert.deepEqual(r.bagimliliklar, [])
   assert.ok(r.oneri.length > 0)
   assert.match(r.blok, /ilgili-yetenekler/)
@@ -322,6 +324,10 @@ test('cases.json semasi ve dagilimi plana uygun', () => {
   const idler = new Set(vakalar.map((v) => v.id))
   assert.equal(idler.size, vakalar.length, 'vaka idleri tekil olmali')
   const indeks = indeksiKur('.')
+  const skillIdleri = new Set(indeks.skilller.map((s) => s.id))
+  for (const v of vakalar) {
+    assert.ok(v.expect.every((e) => skillIdleri.has(e)), `${v.id}: bilinmeyen skill ${v.expect.join(',')}`)
+  }
   for (const s of indeks.skilller) {
     const dev = vakalar.filter((v) => v.kumesi === 'dev' && v.kind === 'positive' && v.expect.includes(s.id))
     const held = vakalar.filter((v) => v.kumesi === 'heldout' && v.kind === 'positive' && v.expect.includes(s.id))
@@ -492,10 +498,10 @@ test('plugin profilsiz yuklenmez, nesne doner ve tek satir uyari basar', async (
   assert.match(uyarilar[0], /^UYARI sp-core: .*sp-skills install --harness opencode --hook çalıştırın$/)
 })
 
-test('kurCalistir copy modunda 9 skill ve coreu kurar', () => {
+test('kurCalistir copy modunda 8 skill ve coreu kurar', () => {
   const dest = mkdtempSync(join(tmpdir(), 'spcore-dest-'))
   const r = kurCalistir({ kok: '.', harness: 'dsh', hedef: dest, mod: 'copy' })
-  assert.equal(r.kurulan.filter((x) => x.startsWith('sp-')).length, 9)
+  assert.equal(r.kurulan.filter((x) => x.startsWith('sp-')).length, 8)
   assert.ok(r.kurulan.includes('core'))
   assert.ok(existsSync(join(dest, 'sp-gorsel-tedarik', 'SKILL.md')))
   assert.ok(existsSync(join(dest, 'core', 'sp-core.mjs')))
@@ -880,7 +886,7 @@ test('anaGirisMi kucuk surucu harfli junction yolunda true doner', { skip: proce
 test('kok varsayilani modul koku: baska dizinden resolve oneri verir', () => {
   const r = spawnSync(process.execPath, [join(depokoku, 'core', 'sp-core.mjs'), 'resolve', '--text', 'tanitim sitesi tasarla'], { encoding: 'utf8', cwd: tmpdir() })
   assert.equal(r.status, 0)
-  assert.match(r.stdout, /sp-dizayn-web-site/)
+  assert.match(r.stdout, /sp-mimari-web-site/)
 })
 
 test('package.json sp-skills komutunu gosterir ve ozeldir', () => {

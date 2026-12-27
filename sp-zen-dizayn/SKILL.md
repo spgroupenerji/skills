@@ -1,7 +1,7 @@
 ---
 name: sp-zen-dizayn
 description: "Yalnız kullanıcı manuel tetiklerse yükle: Apple'ın klasik iPhone dönemi sakin renk, cömert boşluk, sade tasarım hissi. Kullan: zen/minimal estetik, sade ama sıcak, az çok denildiğinde. Kullanma: bileşen/kod uygulaması işinde."
-version: "v202612150423"
+version: "v202612271827"
 ---
 
 # sp-zen-dizayn
@@ -64,7 +64,7 @@ Tasarım kararsız kaldığında bu sorular yön verir:
 - Erişilebilirlik, güvenlik, veri bütünlüğü ve performans bu felsefenin üstündedir; estetik gerekçe onları esnetmez. Hareket, reduced-motion tercihine saygı duyar.
 - Somut ölçü, renk kodu, süre ve eğri dayatılmaz; platform becerisi kendi değerini çalışma anında doğrular.
 - UI metni tam Türkçe imlâ ile yazılır (ğ, ü, ş, ı, ö, ç); doğrulanamayan yetenek "doğrulanmalı" etiketiyle ele alınır.
-- Web sitesi sp-dizayn-web-site, panel sp-dizayn-web-uygulama, masaüstü sp-dizayn-masaustu alanındadır; mobil/yerel uygulama yapısal uygulaması da platform becerilerinin alanındadır. Bu beceri onlara yön verir, uygulamayı üstlenmez.
+- Panel sp-dizayn-web-uygulama, masaüstü sp-dizayn-masaustu alanındadır; web sitesi sp-mimari-web-site (yalnız mimari), mobil/yerel uygulama yapısal uygulaması ise platform becerilerinin alanındadır. Bu beceri onlara yön verir, uygulamayı üstlenmez.
 
 ## Kapanış testi
 
