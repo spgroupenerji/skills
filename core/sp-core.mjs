@@ -697,18 +697,8 @@ export function kurCalistir(secenek = {}) {
     } else if (harness === 'opencode') {
       const pluginHedef = secenek.pluginHedef ?? join(homedir(), '.config', 'opencode', 'plugins')
       mkdirSync(pluginHedef, { recursive: true })
-      const yedekleKopyala = (kaynak, dest) => {
-        if (existsSync(dest)) {
-          const eski = readFileSync(dest)
-          const yeni = readFileSync(kaynak)
-          if (!eski.equals(yeni)) writeFileSync(`${dest}.sp-core.bak`, eski)
-        }
-        cpSync(kaynak, dest)
-      }
-      yedekleKopyala(join(kaynakKok, 'core', 'sp-core.mjs'), join(pluginHedef, 'sp-core.mjs'))
-      yedekleKopyala(join(kaynakKok, 'core', 'index.json'), join(pluginHedef, 'index.json'))
+      // eklenti çekirdeği ve düzeyi kurulum profilinden okur; yanına çekirdek ve dizin kopyası taşınmaz, kaynak metni değiştirilmez
       const pluginMetin = readFileSync(join(kaynakKok, 'core', 'opencode', 'sp-core.plugin.mjs'), 'utf8')
-        .replace(/^const SEVIYE = \d+/m, `const SEVIYE = ${seviye}`)
       const pluginDest = join(pluginHedef, 'sp-core.plugin.mjs')
       if (existsSync(pluginDest) && readFileSync(pluginDest, 'utf8') !== pluginMetin) {
         writeFileSync(`${pluginDest}.sp-core.bak`, readFileSync(pluginDest))

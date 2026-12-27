@@ -421,20 +421,33 @@ test('baglamOlayiniIsle kullanici metni yoksa null doner', () => {
   assert.equal(baglamOlayiniIsle({}, durum, () => null), null)
 })
 
+// eklenti çekirdeği profildeki kökten yüklediği için testler profili geçici ev dizininde kurar
+function pluginEvKur(kok = depokoku, seviye = 1) {
+  const ev = mkdtempSync(join(tmpdir(), 'sp-ev-'))
+  mkdirSync(join(ev, '.sp-core'), { recursive: true })
+  writeFileSync(profilYolu(ev), JSON.stringify({ surum: 1, kok, profiler: [{ harness: 'opencode', hook: true, seviye }] }), 'utf8')
+  return ev
+}
+
+// V2 context hook'unu kaydeden sahte ctx; kaydedilen geri çağırıcıyı tutar
+function v2CtxKur() {
+  const ctx = {}
+  ctx.session = { hook: async (ad, geri) => { ctx.ad = ad; ctx.geri = geri } }
+  return ctx
+}
+
 test('plugin V2 context hook kaydeder ve sisteme blok ekler', async () => {
-  let ad = null
-  let cb = null
-  const ctx = { session: { hook: async (a, f) => { ad = a; cb = f } } }
-  await SpCorePlugin(ctx)
-  assert.equal(ad, 'context')
+  const ctx = v2CtxKur()
+  await SpCorePlugin(ctx, { evDizini: pluginEvKur() })
+  assert.equal(ctx.ad, 'context')
   const olay = { system: [], messages: [{ role: 'user', content: 'oturumlu panel modülü kur' }], sessionID: 'px1' }
-  cb(olay)
+  ctx.geri(olay)
   assert.equal(olay.system.length, 1)
   assert.match(olay.system[0].text, /sp-mimari-web-uygulama/)
 })
 
 test('plugin V1 dususunde transform hook nesnesi doner', async () => {
-  const donus = await SpCorePlugin({})
+  const donus = await SpCorePlugin({}, { evDizini: pluginEvKur() })
   const fn = donus['experimental.chat.system.transform']
   assert.equal(typeof fn, 'function')
   const cikti = { system: [] }
@@ -444,8 +457,39 @@ test('plugin V1 dususunde transform hook nesnesi doner', async () => {
 })
 
 test('plugin bozuk ctx ile patlamadan yalnizca nesne doner', async () => {
-  const donus = await SpCorePlugin(null)
+  const donus = await SpCorePlugin(null, { evDizini: pluginEvKur() })
   assert.ok(donus && typeof donus === 'object')
+})
+
+test('plugin duzeyi opencode profil kaydindan okur, kayit yoksa 1 kullanir', async () => {
+  const cozucuKur = (profiler) => {
+    const kok = mkdtempSync(join(tmpdir(), 'spcore-kok-')); mkdirSync(join(kok, 'core'), { recursive: true })
+    writeFileSync(join(kok, 'core', 'sp-core.mjs'), [
+      'export const yetenekCoz = (indeks, metin, secenek) => { globalThis.__spCoreSeviye = secenek.seviye; return { oneri: [], blok: "" } }',
+      `export const profilOku = () => (${JSON.stringify({ profiler })})`,
+      'export const indeksiKur = () => ({ skilller: [] })',
+    ].join('\n'), 'utf8')
+    return kok
+  }
+  const duzey = async (profiler) => {
+    const ctx = v2CtxKur()
+    await SpCorePlugin(ctx, { evDizini: pluginEvKur(cozucuKur(profiler)) })
+    ctx.geri({ system: [], messages: [{ role: 'user', content: 'oturumlu panel modülü kur' }], sessionID: 'p1' })
+    return globalThis.__spCoreSeviye
+  }
+  assert.equal(await duzey([{ harness: 'opencode', seviye: 2 }]), 2)
+  assert.equal(await duzey([{ harness: 'claude', seviye: 2 }]), 1)
+})
+
+test('plugin profilsiz yuklenmez, nesne doner ve tek satir uyari basar', async () => {
+  const ev = mkdtempSync(join(tmpdir(), 'sp-ev-')); const uyarilar = []
+  const eskiHata = console.error
+  console.error = (satir) => uyarilar.push(satir)
+  try {
+    assert.deepEqual(await SpCorePlugin({}, { evDizini: ev }), {})
+  } finally { console.error = eskiHata }
+  assert.equal(uyarilar.length, 1)
+  assert.match(uyarilar[0], /^UYARI sp-core: .*sp-skills install --harness opencode --hook çalıştırın$/)
 })
 
 test('kurCalistir copy modunda 9 skill ve coreu kurar', () => {
@@ -475,14 +519,15 @@ test('kurCalistir ikinci kosuda ayni dosyalarini atlar', () => {
   assert.equal(ikinci.kurulan.length, 0)
 })
 
-test('kurCalistir opencode hook ile plugin dosyalarini kurar', () => {
+test('kurCalistir opencode hook ile yalniz plugin dosyasini kurar', () => {
   const dest = mkdtempSync(join(tmpdir(), 'spcore-dest-'))
   const pluginHedef = mkdtempSync(join(tmpdir(), 'spcore-plugin-'))
   const r = kurCalistir({ kok: '.', harness: 'opencode', hedef: dest, mod: 'copy', hookMu: true, pluginHedef, seviye: 1 })
   assert.match(r.hookNotu, /plugin kuruldu/)
-  assert.ok(existsSync(join(pluginHedef, 'sp-core.plugin.mjs')))
-  assert.ok(existsSync(join(pluginHedef, 'sp-core.mjs')))
-  assert.ok(existsSync(join(pluginHedef, 'index.json')))
+  // eklenti kaynağıyla bayt bayt aynı kurulur; çekirdeği profildeki kökten yüklediği için yanına kopya taşınmaz
+  assert.equal(readFileSync(join(pluginHedef, 'sp-core.plugin.mjs'), 'utf8'), readFileSync('core/opencode/sp-core.plugin.mjs', 'utf8'))
+  assert.equal(existsSync(join(pluginHedef, 'sp-core.mjs')), false)
+  assert.equal(existsSync(join(pluginHedef, 'index.json')), false)
 })
 
 test('kurCalistir claude hookunu yabanciyi koruyarak ve yedekle ekler', () => {
@@ -719,11 +764,13 @@ test('kurCalistir copy modunda engellenen yazma KURULUM hatasina cevrilir', () =
     (e) => e.code === 'KURULUM' && /kopya güncellenemedi/.test(e.message))
 })
 
-test('opencode plugin secilmis seviyeyi gomulu kurar', () => {
+test('opencode plugin metni duzeyden bagimsiz kaynakla bayt bayt aynidir', () => {
   const dest = mkdtempSync(join(tmpdir(), 'spcore-dest-'))
   const pluginHedef = mkdtempSync(join(tmpdir(), 'spcore-plugin-'))
   kurCalistir({ kok: '.', harness: 'opencode', hedef: dest, mod: 'copy', hookMu: true, pluginHedef, seviye: 2 })
-  assert.match(readFileSync(join(pluginHedef, 'sp-core.plugin.mjs'), 'utf8'), /const SEVIYE = 2/)
+  const metin = readFileSync(join(pluginHedef, 'sp-core.plugin.mjs'), 'utf8')
+  assert.equal(metin, readFileSync('core/opencode/sp-core.plugin.mjs', 'utf8'))
+  assert.doesNotMatch(metin, /SEVIYE/)
 })
 
 test('opencode plugin yabanci dosyayi yedekleyerek kurar', () => {
@@ -1198,6 +1245,11 @@ async function taklitSunucuKur({ girdiler = [], damga, commit, bozukYol, asiliYo
   }
 }
 
+// yalnız GitHub API istekleri; arşiv indirme ve yönlendirme istekleri dışarıda kalır
+function apiIstekleri(sunucu) {
+  return sunucu.istekler.filter((yol) => yol === '/tags' || yol.startsWith('/git/'))
+}
+
 test('tarCoz kok onekini dusurur, pax global basligini atlar', () => {
   const b = ustarUret([{ yol: 'pax_global_header', tip: 'g', icerik: Buffer.from('52 comment=abc\n') }, { yol: 'skills-202601020000/', tip: '5' }, { yol: 'skills-202601020000/README.md', icerik: Buffer.from('x') }])
   assert.deepEqual([...tarCoz(b).keys()], ['README.md'])
@@ -1244,11 +1296,6 @@ test('tarCoz saglama toplami uymayan basligi reddeder', () => {
   b[0] ^= 0xff // ad alaninda bir bayt boz; saklanan saglama toplami artik uymaz
   assert.throws(() => tarCoz(b), { code: 'ARSIV-BOZUK' })
 })
-
-// yalnız GitHub API istekleri; arşiv indirme ve yönlendirme istekleri dışarıda kalır
-function apiIstekleri(sunucu) {
-  return sunucu.istekler.filter((yol) => yol === '/tags' || yol.startsWith('/git/'))
-}
 
 // boy alani bozuk basliklar saglama toplami gecerli olarak yeniden imzalanir
 function boyAlaniniBoz(boyAlani) {
@@ -1372,6 +1419,8 @@ test('arsivIcerigiGetir --surum ile tek API istegi yapar, agac etiket adina cozu
     // etiket listesi, referans ve imzalı etiket nesnesi istenmez; yalın ve imzalı etiket aynı yoldan çözülür
     assert.deepEqual(apiIstekleri(sunucu), ['/git/trees/v202601020000'])
     assert.equal(readFileSync(join(kok, 'README.md'), 'utf8'), '# x\n')
+    // commit yalnız git taşıyıcısına aittir; arşiv yolunda profil boş taşır
+    assert.equal(profilOku(sunucu.tmp).commit, null)
   } finally { await sunucu.kapat() }
 })
 
@@ -1419,8 +1468,6 @@ test('indir boyut ust sinirinda INDIRME-HATASI verir', async () => {
   const sunucu = await taklitSunucuKur({ damga: 'v202601020000', commit: 'c'.repeat(40), girdiler: [{ yol: 'README.md', icerik: Buffer.alloc(4096) }] })
   try {
     await assert.rejects(indir(`${sunucu.taban.arsiv}/v202601020000.tar.gz`, { enCokBayt: 512 }), { code: 'INDIRME-HATASI' })
-    // commit yalnız git taşıyıcısına aittir; arşiv yolunda profil boş taşır
-    assert.equal(profilOku(sunucu.tmp).commit, null)
   } finally { await sunucu.kapat() }
 })
 
@@ -1540,6 +1587,35 @@ test('sync CLI git yolu: SENKRON satiri, profil, kirik baglanti temizligi', asyn
   assert.match(b.stdout, /^SENKRON kaynak=git damga=v202601020000 onceki=v202601010000 commit=[0-9a-f]+ dal=main$/m)
 })
 
+test('sync arşiv yolu: senkronlanan icerikten kurulum ve commit=yok ozet satiri', async () => {
+  // arşiv gerçek depo ağacıyla kurulur; kurulum ve doctor alt süreçleri senkronlanan içeriğin çekirdeğiyle koşar
+  // arşiv yalnız doctor ve install'ın gerektirdiği ağacı taşır: katalog, core ve yetenek dizinleri; indeksin dışında tuttukları hariç
+  const disinda = new Set(['node_modules', '__pycache__', '.git'])
+  const girdiler = [{ yol: 'README.md', icerik: readFileSync(join(depokoku, 'README.md')) }]
+  const gez = (dizin, yol) => {
+    for (const g of readdirSync(dizin, { withFileTypes: true })) {
+      if (disinda.has(g.name) || g.name.startsWith('.') || /\.(pyc|pyo)$/.test(g.name)) continue
+      const tam = join(dizin, g.name); const goreceli = `${yol}/${g.name}`
+      if (g.isDirectory()) gez(tam, goreceli)
+      else if (goreceli !== 'core/sp-core.test.mjs') girdiler.push({ yol: goreceli, icerik: readFileSync(tam) })
+    }
+  }
+  for (const g of readdirSync(depokoku, { withFileTypes: true })) {
+    if (g.isDirectory() && (g.name === 'core' || g.name.startsWith('sp-'))) gez(join(depokoku, g.name), g.name)
+  }
+  const sunucu = await taklitSunucuKur({ damga: 'v202601020000', commit: 'c'.repeat(40), girdiler })
+  try {
+    const ev = mkdtempSync(join(tmpdir(), 'sp-ev-')); const satirlar = []
+    const r = await syncCalistir({ root: join(sunucu.tmp, 'sp-skills'), kaynak: 'arsiv', surum: 'v202601020000', taban: sunucu.taban, harness: 'dsh', dest: join(ev, 'hedef'), evDizini: ev, ortam: process.env, cikti: (s) => satirlar.push(s) })
+    assert.equal(r, 0, satirlar.join('\n'))
+    assert.ok(satirlar.includes('SENKRON kaynak=arsiv damga=v202601020000 onceki=yok commit=yok dal=yok'), satirlar.join('\n'))
+    assert.deepEqual(apiIstekleri(sunucu), ['/git/trees/v202601020000'])
+    assert.ok(satirlar.includes('dogrulama=tamam'), satirlar.join('\n'))
+    assert.equal(existsSync(join(ev, 'hedef', 'sp-zen-dizayn', 'SKILL.md')), true)
+    assert.equal(profilOku(ev).kaynak, 'arsiv')
+  } finally { await sunucu.kapat() }
+})
+
 test('sync profili yazamazsa PROFIL-YAZILAMADI ile durur', async () => {
   const t = taklitUzakKur(); const klon = tuketiciKlonla(t)
   const ev = mkdtempSync(join(tmpdir(), 'sp-ev-')); mkdirSync(join(ev, '.sp-core'), { recursive: true }); mkdirSync(profilYolu(ev))
@@ -1587,35 +1663,6 @@ test('sync CLI girdi dogrulamasi 2 ile cikar ve ev dizinine dokunmaz', () => {
   assert.equal(hatali.status, 2, hatali.stdout + hatali.stderr)
   assert.match(hatali.stderr, /kullanim/)
   assert.equal(kos('--level', '5').status, 2)
-test('sync arşiv yolu: senkronlanan icerikten kurulum ve commit=yok ozet satiri', async () => {
-  // arşiv gerçek depo ağacıyla kurulur; kurulum ve doctor alt süreçleri senkronlanan içeriğin çekirdeğiyle koşar
-  // arşiv yalnız doctor ve install'ın gerektirdiği ağacı taşır: katalog, core ve yetenek dizinleri; indeksin dışında tuttukları hariç
-  const disinda = new Set(['node_modules', '__pycache__', '.git'])
-  const girdiler = [{ yol: 'README.md', icerik: readFileSync(join(depokoku, 'README.md')) }]
-  const gez = (dizin, yol) => {
-    for (const g of readdirSync(dizin, { withFileTypes: true })) {
-      if (disinda.has(g.name) || g.name.startsWith('.') || /\.(pyc|pyo)$/.test(g.name)) continue
-      const tam = join(dizin, g.name); const goreceli = `${yol}/${g.name}`
-      if (g.isDirectory()) gez(tam, goreceli)
-      else if (goreceli !== 'core/sp-core.test.mjs') girdiler.push({ yol: goreceli, icerik: readFileSync(tam) })
-    }
-  }
-  for (const g of readdirSync(depokoku, { withFileTypes: true })) {
-    if (g.isDirectory() && (g.name === 'core' || g.name.startsWith('sp-'))) gez(join(depokoku, g.name), g.name)
-  }
-  const sunucu = await taklitSunucuKur({ damga: 'v202601020000', commit: 'c'.repeat(40), girdiler })
-  try {
-    const ev = mkdtempSync(join(tmpdir(), 'sp-ev-')); const satirlar = []
-    const r = await syncCalistir({ root: join(sunucu.tmp, 'sp-skills'), kaynak: 'arsiv', surum: 'v202601020000', taban: sunucu.taban, harness: 'dsh', dest: join(ev, 'hedef'), evDizini: ev, ortam: process.env, cikti: (s) => satirlar.push(s) })
-    assert.equal(r, 0, satirlar.join('\n'))
-    assert.ok(satirlar.includes('SENKRON kaynak=arsiv damga=v202601020000 onceki=yok commit=yok dal=yok'), satirlar.join('\n'))
-    assert.deepEqual(apiIstekleri(sunucu), ['/git/trees/v202601020000'])
-    assert.ok(satirlar.includes('dogrulama=tamam'), satirlar.join('\n'))
-    assert.equal(existsSync(join(ev, 'hedef', 'sp-zen-dizayn', 'SKILL.md')), true)
-    assert.equal(profilOku(ev).kaynak, 'arsiv')
-  } finally { await sunucu.kapat() }
-})
-
   assert.equal(kos('--level', 'x').status, 2)
   assert.equal(kos('--surum', '202601010000').status, 2)
   assert.equal(kos('--harness', 'yokOyle').status, 2)

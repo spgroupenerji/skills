@@ -135,6 +135,7 @@ sp-skills sync --surum <önceki-damga>
 | `HATA API-LIMIT` | GitHub API oran sınırı (kimliksiz saatte 60 istek/IP): sonra yeniden deneyin; arşiv yolu `--surum`'suz koşuda 2 API isteği yapar (etiket listesi + ağaç), `--surum <damga>` ile 1 (yalnız ağaç; etiket adı doğrudan ağaçta çözülür); git klonuyla `--kaynak git` kullanınca GitHub API hiç çağrılmaz |
 | `HATA SENKRON-SURUYOR` | Başka bir `sync` sürüyor ya da kilit bayat: kilit dosyası `~/.sp-core/sync.lock`'tur; kilitteki süreç artık yoksa bir sonraki koşu dosyayı kendisi silip sürer, süreç hâlâ çalışıyorsa bitmesini bekleyin (kilit içeriği okunamıyorsa ya da geçerli bir süreç numarası değilse dosyayı elle silin) |
 | `HATA ICERIK-DEGISTIRILEMEDI` | İçerik dizinindeki bir dosya başka bir programda açık: dosyayı kullanan programı kapatın ve `sync`'i yeniden çalıştırın |
+| OpenCode'da beceri öneri bloğu çıkmıyor | Eklenti çekirdeği `~/.sp-core/kurulum.json` profilindeki içerik kökünden yüklenir; profil ya da `core/sp-core.mjs` yoksa yüklenmez: `sp-skills install --harness opencode --hook` yeniden çalıştırın. Eski kurulumların `~/.config/opencode/plugins/` içine bıraktığı `sp-core.mjs`, `index.json` ve `*.sp-core.bak` dosyaları artık kullanılmaz; elle silinebilir |
 
 ## Kullanım
 
@@ -213,7 +214,7 @@ Seviyeler: `0` yalnız CLI/dizin (hook yok), `1` pointer-only öneri bloğu (var
 
 | Harness | Yol | Doğrulama durumu |
 | --- | --- | --- |
-| OpenCode | Plugin (V2 context hook) + doğal description listesi | Plugin API Context7 ile doğrulandı (2026-12-15); kurulu sürüm yoklaması fail-open |
+| OpenCode | Plugin (V2 context hook) + doğal description listesi; eklenti çekirdeği ve düzeyi `~/.sp-core/kurulum.json` profilinden okur | Plugin API Context7 ile doğrulandı (2026-12-15); kurulu sürüm yoklaması fail-open; profil ya da çekirdek yoksa eklenti yüklenmez |
 | Claude Code | `UserPromptSubmit` hook, JSON `additionalContext` zarfı | Biçim Context7 (Claude Code tipleri) ile doğrulandı (2026-12-15) |
 | Codex | CLI + hook komutu basılır | Hook biçimi ve `~/.codex/skills` yolu doğrulanmalı |
 | DSH ve diğerleri | CLI + ajan yönergesi snippet'i | DSH davranışı bu README'deki mevcut kurala göre; resmî dokümandan doğrulanmalı |

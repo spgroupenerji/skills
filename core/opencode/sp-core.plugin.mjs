@@ -3,9 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
-
-const SEVIYE = 1
+import { pathToFileURL } from 'node:url'
 
 export function oturumDurumuYarat() {
   return new Map()
@@ -44,47 +42,34 @@ function sistemeEkle(sistem, blok) {
   else sistem.push({ type: 'text', text: blok })
 }
 
-async function cekirdegiYukle() {
-  const dizin = fileURLToPath(new URL('.', import.meta.url))
-  const adayModuller = [
-    join(dizin, 'sp-core.mjs'),
-    join(dizin, '..', 'sp-core.mjs'),
-    join(homedir(), '.sp-core', 'sp-core.mjs'),
-  ]
-  let modul = null
-  for (const yol of adayModuller) {
-    if (existsSync(yol)) {
-      modul = await import(pathToFileURL(yol).href)
-      break
-    }
-  }
-  if (!modul) return null
-  const adayIndeksler = [
-    join(dizin, 'index.json'),
-    join(dizin, '..', 'index.json'),
-    join(homedir(), '.sp-core', 'index.json'),
-  ]
+async function cekirdegiYukle(evDizini = homedir()) {
+  // çekirdek ve düzey kurulum profilinden okunur: kok içerik kökünü, opencode kaydı düzeyi taşır; profil ya da çekirdek yoksa yüklenmez
+  let kok
+  try { kok = JSON.parse(readFileSync(join(evDizini, '.sp-core', 'kurulum.json'), 'utf8'))?.kok } catch { return null }
+  if (typeof kok !== 'string' || !kok) return null
+  const modulYolu = join(kok, 'core', 'sp-core.mjs')
+  if (!existsSync(modulYolu)) return null
+  const modul = await import(pathToFileURL(modulYolu).href)
   let indeks = null
-  for (const yol of adayIndeksler) {
-    try { indeks = JSON.parse(readFileSync(yol, 'utf8')); break } catch { /* siradaki aday */ }
+  try { indeks = JSON.parse(readFileSync(join(kok, 'core', 'index.json'), 'utf8')) } catch { /* dizin yoksa taze üretilir */ }
+  if (!indeks?.skilller?.length) {
+    try { indeks = modul.indeksiKur(kok) } catch { /* üretilemezse boş dizinle sürer */ }
   }
-  if (!indeks) {
-    for (const kok of [join(dizin, '..'), dizin]) {
-      try {
-        const deneme = modul.indeksiKur(kok)
-        if (deneme?.skilller?.length) { indeks = deneme; break }
-      } catch { /* siradaki aday */ }
-    }
-  }
-  return { modul, indeks: indeks ?? { skilller: [] } }
+  return { modul, indeks: indeks ?? { skilller: [] }, evDizini }
 }
 
-export default async function SpCorePlugin(ctx) {
+export default async function SpCorePlugin(ctx, { evDizini } = {}) {
   try {
-    const yuk = await cekirdegiYukle()
-    if (!yuk) return {}
+    const yuk = await cekirdegiYukle(evDizini)
+    // profil ya da çekirdek yoksa OpenCode olduğu gibi çalışır; nedeni tek satırla söylenir
+    if (!yuk) {
+      console.error('UYARI sp-core: kurulum profili ya da çekirdeği bulunamadı; sp-skills install --harness opencode --hook çalıştırın')
+      return {}
+    }
     const durum = oturumDurumuYarat()
-    const coz = (metin, goruldu) => yuk.modul.yetenekCoz(yuk.indeks, metin, { seviye: SEVIYE, goruldu })
+    // düzey opencode kurulum kaydından okunur; kayıt yoksa 1
+    const seviye = yuk.modul.profilOku(yuk.evDizini).profiler.find((p) => p?.harness === 'opencode')?.seviye ?? 1
+    const coz = (metin, goruldu) => yuk.modul.yetenekCoz(yuk.indeks, metin, { seviye, goruldu })
     if (typeof ctx?.session?.hook === 'function') {
       await ctx.session.hook('context', (olay) => {
         try {
