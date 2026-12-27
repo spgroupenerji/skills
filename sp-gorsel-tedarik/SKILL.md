@@ -1,7 +1,7 @@
 ---
 name: sp-gorsel-tedarik
 description: "Ticari güvenli görsel tedariki: lisanslı kaynaklar, DevTools yakalama, piksel büyütme, credits.json denetimi. Kullan: görsel bul/indir, stok fotoğraf, görseli büyüt denildiğinde. Kullanma: AI üretimi, kazıma."
-version: "v202612150423"
+version: "v202612280156"
 ---
 # sp-gorsel-tedarik
 

@@ -3,7 +3,7 @@
   "kaynakOzetleri": {
     "sp-dizayn-masaustu": "ad4f32697eacd96118ed517bf5c9f82a3918dbd4755bafc968584733935f6ad1",
     "sp-dizayn-web-uygulama": "8fde028cd463dc229d8c77b98e8664a33a669abad857d88d1913fe6313c94128",
-    "sp-gorsel-tedarik": "4fdc64bc2521f3c6b909da20adad35c0c07adc651ce1be693ed28f7d559a28c7",
+    "sp-gorsel-tedarik": "2efd4f7b25f8aef89204d631407493b9e09399fc1d079b5540d30ff5ec917554",
     "sp-mimari-masaustu": "6dd918a43c3c5861c94275763f3cf4ecf45ca4ceed104b7b3935ff18a3b72f35",
     "sp-mimari-web-site": "ae5249bd2ec7aaea31c9c8ca71c34f6a2e6bc669bf8eccce3a898b132774f4ae",
     "sp-mimari-web-spa": "1b517820b92d1baa4cfd93cca4154172ba9436ac0caccaefae2d49328fd8198e",
@@ -96,7 +96,7 @@
       "id": "sp-gorsel-tedarik",
       "ad": "sp-gorsel-tedarik",
       "aciklama": "Ticari güvenli görsel tedariki: lisanslı kaynaklar, DevTools yakalama, piksel büyütme, credits.json denetimi. Kullan: görsel bul/indir, stok fotoğraf, görseli büyüt denildiğinde. Kullanma: AI üretimi, kazıma.",
-      "surum": "v202612150423",
+      "surum": "v202612280156",
       "yol": "sp-gorsel-tedarik/SKILL.md",
       "aciklamaKarakter": 208,
       "govde": {
