@@ -1,12 +1,12 @@
 ---
 name: sp-mimari-web-site
-description: "Statik/SEO tanıtım sitesi mimarisi: barındırma, PHP parçaları, Tailwind Standalone CLI, lead formu güvenliği. Kullan: tanıtım/landing kurulumunda, yayına almada. Kullanma: oturumlu panelde, yalnız tasarımda."
-version: "v202612271827"
+description: "Kurumsal tanıtım sitesi mimarisi: PHP tek girişli rota + PJAX, yönetim paneli, SQLite talep deposu, çok dilli sözlük katmanı, npm ile Tailwind derlemesi, self-host JS/font, SEO ve AI keşif, PWA, git tabanlı dağıtım. Kullan: kurumsal/tanıtım sitesi kurulumunda, yayına almada. Kullanma: tam panel uygulamasında, SPA'da, yalnız tasarımda."
+version: "v202612280150"
 ---
 
 # sp-mimari-web-site
 
-Herkese açık, oturumsuz, statik öncelikli tanıtım sitesinin mimarisi. Amaç hızlı, indekslenebilir ve güvenli bir site; panel, oturum ve uygulama kabuğu bu becerinin dışındadır.
+Herkese açık kurumsal tanıtım sitesinin PHP mimarisi: tek giriş noktası, sunucuda üretilen içerik, hafif yönetim paneli, çok dil katmanı ve SEO keşif yüzeyi. Canlı referans uygulamanın güncel yapı haritası `references/yapi.md` dosyasındadır; kaynak kod tek doğruluk kaynağıdır, belgeyle çelişirse kod geçerlidir.
 
 ## 0. Ortak çalışma ilkeleri (kaynak: anayasa; bilinçli kopya)
 
@@ -19,68 +19,93 @@ Herkese açık, oturumsuz, statik öncelikli tanıtım sitesinin mimarisi. Amaç
 0.7. Yayın anında: push et; canlı çıktıyı/controller'ı Chrome DevTools ile gerçekten kontrol et; deploy ve webhook yapısı kodu çekmeli, çekmiyorsa yayın kapanmaz.
 0.8. Kimlik: deploy sonrası verilen kalıcı giriş bilgisi yalnız yerel secret deposunda (.env / işletim sistemi kimlik kasası) tutulur; kalıcı bellekte yalnız referansı saklanır; depoya, kitaba, uzağa ve loga yazılmaz; sonraki oturumda tekrar sorulmaz.
 
-## 1. Kapsam ve seçim
+## 1. Kapsam ve yığın
 
-1.1. Kapsam: herkese açık, oturumsuz, SEO ve satış odaklı tanıtım siteleri; PHP yalnız ortak parça dahil etme ve form uçları için kullanılır.
-1.2. Kapsam dışı: oturum, panel, SCADA, e-ticaret sepeti, SPA ve Node tabanlı derleme; bunlar ayrı beceri veya ayrı anayasa konusudur.
-1.3. Varsayılan yığın: statik/PHP şablonlarında Tailwind CSS yardımcı sınıfları (Standalone CLI ile derlenen tek stil çıktısı) + küçük vanilla JS; Node/npm bağımlılığı yoktur; veritabanı yalnız form veya lead zorunluluğunda açılır.
-1.4. Karar sırası: önce statik çözüm, sonra PHP include, en son form ve veritabanı; her ek katman gerekçelenir.
-1.5. Yeni projede ilk adım kapsam ve sürüm doğrulamasıdır; pinlenen sürüm ve destek takvimi proje kaydına yazılır, doğrulanmamış sürüm kullanılmaz.
+1.1. Kapsam: herkese açık kurumsal/tanıtım sitesi; sunucuda üretilen sayfalar, talep formu, hafif yönetim paneli, çok dillilik, SEO ve AI keşif, PWA ve git tabanlı dağıtım dahildir.
+1.2. Kapsam dışı: SPA (sp-mimari-web-spa), oturumlu tam panel uygulaması (sp-mimari-web-uygulama), e-ticaret sepeti ve Node çalışma zamanı servisleri; Node yalnız derleme aracıdır, sitede çalışmaz.
+1.3. Varsayılan yığın: framework'süz PHP + tek girişli rota; Tailwind sınıfları şablonlarda, derleme package.json'daki sabit devDependencies ile `npm run build:css`; vanilla JS ve self-host kütüphaneler; talep deposu SQLite.
+1.4. Karar sırası: içerik verisi PHP dosyasında tek kaynakta tutulur; etkileşim önce HTML/CSS ile çözülür, JS sayfa bazlı eklenir; veritabanı yalnız talep/lead verisi içindir.
+1.5. Yeni projede ilk adım kapsam ve sürüm doğrulamasıdır: PHP dalı ve Tailwind sürümü proje kaydına yazılır, doğrulanmamış sürüm kullanılmaz.
 1.6. Gövde karar verir, ayrıntı referanstadır: yalnız ilgili referans dosyası tetiklendiğinde bütünüyle okunur.
 
-## 2. Barındırma, statik önce ve varlık dizinleri
+## 2. Giriş noktaları, rotalar ve dizin düzeni
 
-2.1. Site tek web kökünden yayınlanır; web kökü dışına çalışma zamanı dosyası yazılmaz. Yazılabilir tek alan veri/ ve log/ dizinleridir, ikisi de HTTP erişimine kapalıdır.
-2.2. Dizin düzeni sabittir: `assets/css/` (yalnız Standalone CLI derleme çıktısı), `assets/js/app.js`, `assets/img`, `assets/font`, `parcalar/`, `veri/`, `log/`; ortak HTML parçaları yalnız `include` ile kullanılır.
-2.3. Node, bundler, PostCSS ve CSS CDN'i yoktur: tüm stiller doğrudan şablonlarda Tailwind CSS sınıflarıyla yazılır ve Standalone CLI ile derlenir; elle yazılmış `site.css`, `:root` token dosyası ve serbest `<style>` bloğu kullanılmaz (yalnız müşteri marka rengi/fontu zorunluysa minimal `@theme` istisnası).
-2.4. İçerik sayfaları sunucuda tam HTML olarak üretilir; ana içerik istemcide JavaScript ile oluşturulmaz ve JS kapalıyken metin ile bağlantılar okunabilir kalır.
-2.5. Barındırıcı HTTPS, güncel HTTP sürümü, Brotli (yoksa gzip) ve önbellek başlıkları sunar; sürüm ve destek bilgisi çalışma anında barındırıcı belgesinden doğrulanır.
-2.6. Önbellek: hash'li varlık uzun ömürlü ve immutable, HTML kısa ömürlüdür; form tokenı veya CSP nonce'u taşıyan HTML paylaşımlı önbelleğe alınmaz.
-2.7. Dizin erişimi ve başlık kuralları .htaccess ile yapılandırılır; release'te doğrudan istek testiyle kanıtlanır.
+2.1. Tek web girişi `index.php`'dir: rota çözümü, `<head>`, header/footer kabuğu, mobil alt bar, PJAX, ETag ve `X-SP-Surum` başlığı burada üretilir; sayfa içerikleri `sayfa/` altından yüklenir.
+2.2. Diğer uçlar: `merkez.php` (panel ve `?action=admin` JSON API), `api.php` (`csrf` GET, `iletisim` POST; `/api/<action>` rewrite), `dil/degistir.php` (yalnız POST, 303), `seo/sitemap-generator.php`, `seo/ai-discovery.php`, `seo/rss.php`, `deploy/deploy.php`, `deploy/log_dosya.php`.
+2.3. Sabit rota haritası girişte tanımlanır; dinamik sayfalar (uygulama-detay, blog-detay) slug'ı veri dosyasından çözer; büyük harfli sayfa parametresi 301 ile küçültülür.
+2.4. Eski adresler 301 haritasıyla tek atlamada korunur; `.htaccess` HTTPS, www → apex, sondaki `/` ve `/index.php` → `/` kanonik yönlendirmelerini ve `/blog/<slug>`, `/uygulama/<slug>`, `/hizmet/<slug>` biçimlerini rota parametrelerine çevirir.
+2.5. Dizin düzeni: `sayfa/`, `destek/`, `dil/`, `css/`, `js/`, `webfonts/`, `seo/`, `deploy/`, `veri/`, `log/`, `cache/`, `uploads/`, `docs/`; `docs/` yalnız geliştirici içindir ve web'e kapalıdır; `veri/`, `cache/`, `log/`, `uploads/` çalışma zamanı dizinleridir, sürüme yalnız web koruma dosyaları girer.
 
-## 3. JavaScript, font ve görsel bütçesi
+## 3. İçerik ve veri kaynakları
 
-3.1. JavaScript vanilla ve defer ile yüklenir; framework, SPA yönlendirici ve üçüncü taraf betik CDN'i yoktur. Tek istisna zorunlu ikon yükleyicisidir: sürüm sabitlenir, SRI eklenir, CSP kaynak listesine yazılır; sürüm ve SRI çalışma anında resmî kaynaktan doğrulanır.
-3.2. Sayfa başına toplam JavaScript bütçesi 30 KB gzip'tir; bütçeyi aşan sürüm 3.2.1 istisnası olmadan kabul edilmez, ölçüm ağ panelindeki transfer toplamından alınır.
-3.2.1. Sinematik istisna: sayfada sinematik scroll/WebGL katmanı proje kaydında onaylıysa, yalnız ilgili sayfa için JS bütçesi proje kaydında ayrı tanımlanır. Varsayılan 30 KB ve CDN yasağı korunur; kütüphaneler self-host edilir, üçüncü taraf lisansı doğrulanır, fallback ve reduced-motion zorunludur. İstisna sayfa bazlıdır, site geneline yayılmaz.
-3.3. Tipografi varsayılan olarak sistem font yığınıdır; marka fontu zorunluysa yalnız self-host woff2 alt kümesi kullanılır, en fazla iki dosya yüklenir, her dosya preload ve font-display swap taşır; harici font CDN'i ve @import yasaktır.
-3.4. Görseller AVIF veya WebP sunulur, desteklemeyen tarayıcı için picture içinde geri dönüş biçimi bulunur; her img etiketinde width ve height zorunludur.
-3.5. LCP görseli fetchpriority ve preload ile yüklenir; katlanma altı görseller lazy taşır. Hero video poster ile başlar, preload none, muted ve playsinline olur; mobilde statik görsel sunulur ve duraklatma denetimi bulunur.
-3.6. Bütçe ölçümü geliştirmede ağ paneliyle yapılır; release eşiği ve CWV kanıtı kabul kapılarındadır (references/kabul-kapilari.md).
-3.7. Varlık, barındırma ve bütçe ayrıntısı: references/varlik-ve-butce.md.
+3.1. Kategori/hizmet metni tek veri dosyasında tutulur; menü, footer, blog etiketleri ve haritalar oradan türetilir; yeni hizmette tek dosya düzenlenir.
+3.2. Blog ve ürün verisi ayrı veri dosyalarındadır; ortak bileşenler (hero, SSS, kapanış CTA, dil seçici) yardımcı üreticilerden gelir, sayfalara kopyalanmaz.
+3.3. Sosyal akış ve OAuth uçları `destek/` altındaki servis dosyasıyla yönetilir; günlük senkron cron betiğiyle yapılır, akış verisi önbelleğe alınır.
+3.4. Çalışma zamanı dosyaları (SQLite deposu, SEO ayar deposu, önbellek, günlük, yüklemeler) sunucuda üretilir ve sürüm kontrolüne girmez.
 
-## 4. SEO ve indeksleme
+## 4. Stil, font ve varlık katmanı
 
-4.1. Her sayfa semantik HTML ile sunulur; başlık hiyerarşisi atlanmaz, sayfada tam olarak bir h1 bulunur ve içerik sunucudan gelir.
-4.2. Canonical, Open Graph, Twitter Card ve meta etiket seti tek ortak parçadan üretilir; sayfalarda elle çoğaltılmaz, zorunlu alanlar boş bırakılmaz.
-4.3. JSON-LD zorunludur: Organization ve WebSite her sitede, BreadcrumbList iç sayfalarda, Product veya FAQPage yalnız uygun sayfalarda; uydurma veri yazılmaz.
-4.4. robots.txt kökte bulunur ve sitemap adresini bildirir; sitemap.xml dağıtım sırasında üretilir, sürüm kontrolüne ve commit'e girmez.
-4.5. Kalıcı adres değişikliği 301 haritasıyla yapılır; 302 ve zincirleme yönlendirme yoktur, çok dilli sitede hreflang karşılıklıdır.
-4.6. SEO ayrıntısı ve doğrulama: references/seo.md.
+4.1. Stiller şablonlarda Tailwind sınıflarıyla yazılır; derleme girişi `css/tailwind-kaynak.css` (kabuk, özel bileşen ve alan stilleriyle), çıktı `npm run build:css` ile sıkıştırılmış tek `css/site.css`; sunucuda derleme yapılmaz, CSS kaynağı değişince derleme zorunludur.
+4.2. Elle yazılmış `site.css`, `:root` token dosyası ve serbest `<style>` bloğu kullanılmaz; CSS CDN'i ve harici `@import` yoktur, ek stiller (ikon, bildirim, dil seçici, panel fontu) yerel dosyalardan gelir.
+4.3. `<head>` yükleme sırası sabittir: ikon → bildirim → site.css → dil.css; sıra değişirse özgüllük dengesi bozulur.
+4.4. Yazı tipleri `webfonts/` altından yerel servis edilir; aile seti alan bazındadır (site geneli, dijital alan, yalnız panel); her dosya preload ve font-display swap taşır.
+4.5. Statik varlıklar `filemtime` tabanlı `?v=` damgasıyla yüklenir; `X-SP-Surum` başlığı istemciye sürüm bildirir.
+4.6. Görsel ve medya bütçesi (AVIF/WebP, width/height, LCP preload, lazy, hero video kuralları) references/varlik-ve-butce.md dosyasındadır.
 
-## 5. Form, lead, e-posta, sır, log ve güvenlik başlıkları
+## 5. İstemci katmanı
 
-5.1. Form yalnız amaca gerekli alanları toplar; özel nitelikli kişisel veri ve kart bilgisi tanıtım formunda toplanmaz, POST ile sunucu ucuna gönderilir, istemci doğrulaması sunucu doğrulamasının yerine geçmez.
-5.2. Her form ucu CSRF belirteci, hız sınırı, honeypot ve sunucu tarafı alan doğrulaması içerir; hata mesajı Türkçe ve alanın yanındadır, iç ayrıntı istemciye sızmaz.
-5.3. Sırlar yalnız .env veya secret manager'dadır; .env sürüm kontrolüne ve web erişimine kapalıdır, loglarda parola, token ve kişisel veri maskelenir, form gövdesi ve e-posta içeriği loglanmaz.
-5.4. E-posta gönderimi SPF, DKIM ve DMARC ile kimlik doğrulanmış olur; gönderim veritabanı transaction'ı dışında ve commit sonrası yapılır.
-5.5. Üretimde tüm HTML yanıtları CSP (nonce veya hash tabanlı), HSTS, nosniff, Referrer-Policy ve Permissions-Policy taşır; unsafe-inline ve unsafe-eval kullanılmaz, üretimde HTTPS zorunludur.
-5.6. Lead verisi için amaç, hukuki sebep ve saklama süresi aydınlatma metninde belgelenir; süre sonunda kayıt silinir veya anonimleştirilir; veritabanı erişimi yalnız veri erişim katmanındandır.
-5.7. Form güvenliği ayrıntısı: references/form-guvenlik.md; veri katmanı: references/veri-tabani.md.
+5.1. JavaScript vanilla ve defer ile yüklenir; framework ve SPA yönlendirici yoktur; yardımcı kütüphaneler (WebGL, konumlandırma, bildirim, ikon, sayaç) `js/` altına self-host edilir, üçüncü taraf betik CDN'i kullanılmaz.
+5.2. Kabuk davranışı tek betiktedir: menü, aktif bağlantı, form, geçiş perdesi, PJAX, bildirim ve açılır panel konumlandırma; her sayfa yalnız kendi betiğini yükler.
+5.3. PJAX yalnız gezinmeyi güçlendirir; ana içerik sunucuda üretilir, JS kapalıyken metin ve bağlantılar okunur kalır.
+5.4. Sinematik/WebGL katmanı proje kaydında onaylıysa yalnız ilgili sayfada açılır; reduced-motion fallback zorunludur ve istisna site geneline yayılmaz.
+5.5. Normal sayfalarda JS bütçesi 30 KB gzip'tir; sinematik sayfalarda bütçe sayfa bazında proje kaydında tanımlanır; ölçüm ağ panelindeki transfer toplamıdır (references/varlik-ve-butce.md).
 
-## 6. Mod sözleşmesi (geliştirme / release)
+## 6. Çok dillilik
 
-6.1. Geliştirme varsayılandır: şablonlarda saf Tailwind sınıfları yazılır (`tailwindcss --watch` Standalone CLI), Node/npm yoktur, localhost HTTP üzerinde çalışılır ve her mikro değişiklikte tam release testi çalıştırılmaz; doğrulama `php -l` ve tarayıcı kontrolüdür.
-6.2. Geliştirmede form ucu iskeleti CSRF, honeypot ve sunucu doğrulamasıyla birlikte kurulur; gerçek gönderim testi zararsız test adresi ve test veritabanıyla yapılır.
-6.3. Release/prod kapıları yalnız risk sınıfı veya açık yayın isteğiyle açılır; kapı listesi references/kabul-kapilari.md dosyasındadır.
-6.4. Release kapsamı: HTTPS/HSTS, CSP ve SRI, gzip/Brotli bütçesi, lab CWV ölçümü ve varsa alan verisi, robots/sitemap, dizin erişim testi, yedek ve geri dönüş adımı, sürüm/API doğrulaması.
-6.5. Yeni sitede alan verisi henüz yoktur: yayın öncesi lab ölçümü zorunlu, alan verisi yayın sonrası izlenir; eşiği aşan sürüm geri alınır.
-6.6. Ortamlar ayrıdır: dev, staging ve prod farklı yapılandırma kullanır; prod'da debug kapalıdır ve hata sunucu loguna yazılır.
-6.7. Sürüm damgası `vYYYYMMDDHHMM` biçimindedir: küçük v öneki ve on iki haneli yıl-ay-gün-saat-dakika; nokta, tire, alt çizgi, iki nokta ve boşluk kullanılmaz. Damga dağıtım betiğinde yayın anında bir kez üretilir, çalışma anında hesaplanmaz, elle yazılmaz ve düzeltilmez. Bilgi/hakkında sayfasındaki sürüm satırı, release kaydı ve aynı adlı tag birebir aynı değeri taşır; farklıysa yayın kabul edilmez.
+6.1. Sözlükler `dil/<kod>/<küme>.json`; kayıt defteri `dil/diller.json`; kaynak dil Türkçedir, eksik anahtar Türkçeye düşer.
+6.2. Yükleyici tek yardımcıdır: metin yazma, veri çevirisi, zengin metin, seçici HTML ve istemci betiği üretimi tek dosyadan yapılır.
+6.3. Dil seçimi çerez/oturumla yapılır; değişim yalnız POST ucundan 303 yönlendirmeyle olur; URL dil taşımaz, dolayısıyla hreflang üretilmez.
+6.4. Veri çevirileri `veri-<küme>.<yol>` anahtarlarıyla eşlenir; veri dizisinin yol ve alan adları çeviri sözleşmesidir, değiştirilirse sözlükler güncellenir.
+6.5. Sözlük bütünlüğü CLI denetimiyle kanıtlanır: `php destek/dil_kontrol.php` çıkış 0 döner; `--dil`, `--kume` ve `--kaynak` filtreleri desteklenir.
 
-## 7. Sınır ve referanslar
+## 7. SEO ve keşif
 
-7.1. Sınır: panel ve oturum mimarisi, estetik dil ve görsel tasarım kuralları bu becerinin dışındadır; yalnız erişilebilirlik, Türkçe imlâ ve veri/güvenlik değişmezleri burada bağlayıcıdır. Sitenin yaratıcı yönü, metni ve medyası bu becerinin dışındadır; estetik dil yalnız kullanıcı sp-zen-dizayn'ı istediğinde o becerinin alanındadır.
-7.2. Referanslar tetiklendiğinde tam okunur: varlik-ve-butce (barındırma, dizin, bütçe, önbellek), seo (indeksleme, yapısal veri, sitemap), form-guvenlik (form, CSRF, e-posta, sır, başlıklar), veri-tabani (opsiyonel MySQL, göç, KVKK), kabul-kapilari (release kapıları).
-7.3. Şüphede kalınan her sürüm, API veya davranış çalışma anında doğrulanır; doğrulanamayan bilgi "doğrulanmalı" etiketiyle teslim edilir.
-7.4. Teslimde hangi referansların okunduğu ve hangi kapıların çalıştığı komut ve özet çıktıyla kanıtlanır.
+7.1. Meta/JSON-LD üretimi veri katmanı ve markup katmanı olmak üzere iki dosyada yapılır; ayar zinciri panel deposundan (git dışı) okunur, panelde düzenlenmemiş kayıtlar git'teki yedek anlık görüntüden gelir.
+7.2. Sitemap uç betimi 24 saat + kaynak dosya mtime önbelleğiyle üretir; sitemap sürüme girmez.
+7.3. AI keşif yüzeyi: statik özet (llms.txt), üretilen tam katalog (llms-full.txt), `/.well-known/ai.txt`, `/ai/*.json` ve `.md` karşılıkları; robots.txt sistem dizinlerini ve `.php` isteklerini kapatır, kamusal sayfaları, varlık dizinlerini ve keşif uçlarını açar.
+7.4. Arama motoru doğrulama dosyaları kökte statiktir; RSS akışı ayrı uç betiminden gelir.
+7.5. Ayrıntılar ve doğrulama: references/seo.md; release kapıları references/kabul-kapilari.md.
+
+## 8. Panel, form, veri ve güvenlik
+
+8.1. Panel tek dosyadadır: oturum, talep listesi/detay/durum/silme/toplu silme/CSV, SEO ayarları, sitemap üretimi, sosyal akış senkronu ve manuel paylaşım; `?action=admin` JSON API oturum + CSRF ister.
+8.2. Yönetici girişi bcrypt (cost 12) hash ile `password_verify()` üzerinden doğrulanır ve giriş denemeleri hız sınırlanır; kimlik `.env`'den okunur, düz metin parola saklanmaz.
+8.3. Form uçları CSRF, hız sınırı ve sunucu doğrulaması taşır; genel API ucu `csrf` GET ve `iletisim` POST'u sunar; hata mesajı Türkçe ve iç ayrıntısızdır.
+8.4. Talep deposu SQLite'tır (`sqlite3`; yoksa `pdo_sqlite` yedeği), çalışma zamanında üretilir ve sürüme girmez; erişim tek bağlantı yardımcısı ve veri katmanından yapılır.
+8.5. `config.php` tek yapılandırma girişidir: .env yükleyici, bağlantı, `e()` kaçışı, CSRF üretimi/doğrulaması, oturum ve ömrü, günlük; mbstring yedeği ayrı uyumluluk dosyasındadır.
+8.6. `.htaccess` sırları, dotfile'ları ve hassas uzantıları kapatır; dahili dizinlere yalnız beyaz listeli uçlar açıktır; CSP, HSTS, nosniff, X-Frame-Options, Referrer-Policy, Permissions-Policy ve COOP/CORP başlıklarını basar.
+8.7. Ayrıntılar: references/form-guvenlik.md ve references/veri-tabani.md.
+
+## 9. PWA ve dağıtım
+
+9.1. PWA kabuğu üç dosyadır: `manifest.json`, servis işçisi (gezinmede ağ-önceli, çevrimdışıyken çevrimdışı sayfası) ve çevrimdışı sayfa.
+9.2. Dağıtım git tabanlıdır: panel oturumu + POST + CSRF ile tetiklenir; GitHub kancası HMAC-SHA256 imzasıyla doğrulanır; CLI modu durum/önizle/güncelle/geri-al komutlarını sunar.
+9.3. Dağıtım betiği kodu çeker; kanca kodu çekmiyorsa yayın kapanmaz (0.7); sunucu log görüntüleme geçidi yönetici oturumu ister.
+9.4. Yayın anında canlı çıktı gerçek tarayıcıyla kontrol edilir (0.7); deploy sonrası kimlik 0.8'e göre saklanır.
+
+## 10. Doğrulama ve mod sözleşmesi
+
+10.1. Geliştirme varsayılandır: `npm run build:css`, `php -l` ve tarayıcı kontrolü; yerel önizleme `php -S 127.0.0.1:8099 -t .` ile `/?page=<rota>` üzerinden yapılır; her mikro değişiklikte tam release testi çalıştırılmaz.
+10.2. PHP birim test koşucusu varsayılan değildir; doğrulama sözdizimi, sözlük denetimi ve sayfa duman testiyle yapılır; `test/` ve `cache/` sürüm dışıdır.
+10.3. Geliştirmede form ucu iskeleti CSRF ve sunucu doğrulamasıyla birlikte kurulur; gerçek gönderim testi zararsız test adresi ve test veritabanıyla yapılır.
+10.4. Release/prod kapıları yalnız risk sınıfı veya açık yayın isteğiyle açılır; kapı listesi references/kabul-kapilari.md dosyasındadır.
+10.5. Release kapsamı: HTTPS/HSTS, CSP, sıkıştırma, lab CWV ölçümü ve varsa alan verisi, robots/sitemap, dizin erişim testi, yedek ve geri dönüş adımı, sürüm/API doğrulaması.
+10.6. Ortamlar ayrıdır: dev, staging ve prod farklı yapılandırma kullanır; prod'da debug kapalıdır ve hata sunucu loguna yazılır.
+10.7. Sürüm damgası `vYYYYMMDDHHMM` biçimindedir: küçük v öneki ve on iki haneli yıl-ay-gün-saat-dakika; nokta, tire, alt çizgi, iki nokta ve boşluk kullanılmaz. Damga dağıtım betiğinde yayın anında bir kez üretilir, çalışma anında hesaplanmaz, elle yazılmaz ve düzeltilmez. Bilgi/hakkında sayfasındaki sürüm satırı, release kaydı ve aynı adlı tag birebir aynı değeri taşır; farklıysa yayın kabul edilmez.
+
+## 11. Sınır ve referanslar
+
+11.1. Sınır: oturumlu tam panel uygulaması mimarisi, SPA mimarisi ve estetik dil bu becerinin dışındadır; erişilebilirlik, Türkçe imlâ ve veri/güvenlik değişmezleri her durumda bağlayıcıdır. Sitenin yaratıcı yönü, metni ve medyası bu becerinin dışındadır; estetik dil yalnız kullanıcı sp-zen-dizayn'ı istediğinde o becerinin alanındadır.
+11.2. Referanslar tetiklendiğinde tam okunur: yapi (canlı referans uygulamanın güncel yapı haritası), varlik-ve-butce (barındırma, dizin, stil/JS/font/görsel bütçesi, önbellek), seo (indeksleme, yapısal veri, sitemap, AI keşif), form-guvenlik (form, CSRF, panel, e-posta, sır, başlıklar), veri-tabani (SQLite talep deposu, göç, KVKK), kabul-kapilari (release kapıları).
+11.3. Şüphede kalınan her sürüm, API veya davranış çalışma anında doğrulanır; doğrulanamayan bilgi "doğrulanmalı" etiketiyle teslim edilir.
+11.4. Teslimde hangi referansların okunduğu ve hangi kapıların çalıştığı komut ve özet çıktıyla kanıtlanır.

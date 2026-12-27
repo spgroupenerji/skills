@@ -5,7 +5,7 @@
     "sp-dizayn-web-uygulama": "8fde028cd463dc229d8c77b98e8664a33a669abad857d88d1913fe6313c94128",
     "sp-gorsel-tedarik": "4fdc64bc2521f3c6b909da20adad35c0c07adc651ce1be693ed28f7d559a28c7",
     "sp-mimari-masaustu": "6dd918a43c3c5861c94275763f3cf4ecf45ca4ceed104b7b3935ff18a3b72f35",
-    "sp-mimari-web-site": "799f706fe80dadd88d8a438a93ae10833cbcb3bbc225a9fdc447a09995e3f85d",
+    "sp-mimari-web-site": "ae5249bd2ec7aaea31c9c8ca71c34f6a2e6bc669bf8eccce3a898b132774f4ae",
     "sp-mimari-web-spa": "1b517820b92d1baa4cfd93cca4154172ba9436ac0caccaefae2d49328fd8198e",
     "sp-mimari-web-uygulama": "0e02291d209f9bda5a7a7e906003885afb2614184aaeea3d2c3c4cb3cb2878e0",
     "sp-zen-dizayn": "e60af8456a18e0ee25aa11ee79370c6306e8aa03dacd355e39b83d8530f0c06e"
@@ -122,6 +122,10 @@
           "bayt": 10263
         },
         {
+          "yol": "requirements.txt",
+          "bayt": 15
+        },
+        {
           "yol": "scripts/gorsel_tedarik.py",
           "bayt": 282
         },
@@ -220,6 +224,10 @@
         {
           "yol": "scripts/tedarik/sabitler.py",
           "bayt": 1873
+        },
+        {
+          "yol": "scripts/tedarik/yakalayici.py",
+          "bayt": 6310
         },
         {
           "yol": "scripts/tedarik/yonlendirme.py",
@@ -327,35 +335,39 @@
     {
       "id": "sp-mimari-web-site",
       "ad": "sp-mimari-web-site",
-      "aciklama": "Statik/SEO tanıtım sitesi mimarisi: barındırma, PHP parçaları, Tailwind Standalone CLI, lead formu güvenliği. Kullan: tanıtım/landing kurulumunda, yayına almada. Kullanma: oturumlu panelde, yalnız tasarımda.",
-      "surum": "v202612271827",
+      "aciklama": "Kurumsal tanıtım sitesi mimarisi: PHP tek girişli rota + PJAX, yönetim paneli, SQLite talep deposu, çok dilli sözlük katmanı, npm ile Tailwind derlemesi, self-host JS/font, SEO ve AI keşif, PWA, git tabanlı dağıtım. Kullan: kurumsal/tanıtım sitesi kurulumunda, yayına almada. Kullanma: tam panel uygulamasında, SPA'da, yalnız tasarımda.",
+      "surum": "v202612280150",
       "yol": "sp-mimari-web-site/SKILL.md",
-      "aciklamaKarakter": 207,
+      "aciklamaKarakter": 336,
       "govde": {
-        "satir": 81,
-        "karakter": 9728,
-        "tahminToken": 2432
+        "satir": 106,
+        "karakter": 12168,
+        "tahminToken": 3042
       },
       "referanslar": [
         {
           "yol": "references/form-guvenlik.md",
-          "bayt": 5512
+          "bayt": 6421
         },
         {
           "yol": "references/kabul-kapilari.md",
-          "bayt": 5605
+          "bayt": 6551
         },
         {
           "yol": "references/seo.md",
-          "bayt": 4560
+          "bayt": 5140
         },
         {
           "yol": "references/varlik-ve-butce.md",
-          "bayt": 7435
+          "bayt": 8367
         },
         {
           "yol": "references/veri-tabani.md",
-          "bayt": 5139
+          "bayt": 5220
+        },
+        {
+          "yol": "references/yapi.md",
+          "bayt": 10880
         }
       ],
       "tetikler": [

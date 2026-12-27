@@ -1,6 +1,6 @@
 # Form, Lead ve Güvenlik
 
-Bu dosya sp-mimari-web-site gövdesinin 5. bölümünü açar: form akışı, sunucu doğrulaması, CSRF ve otomasyon koruması, veri saklama, e-posta, sır/log ve güvenlik başlıkları. Her sürüm ve API davranışı çalışma anında doğrulanır.
+Bu dosya sp-mimari-web-site gövdesinin "Panel, form, veri ve güvenlik" bölümünü açar: form akışı, sunucu doğrulaması, CSRF ve otomasyon koruması, panel ve API uçları, veri saklama, e-posta, sır/log ve güvenlik başlıkları. Her sürüm ve API davranışı çalışma anında doğrulanır.
 
 ## 1. Form akışı
 
@@ -20,10 +20,10 @@ Bu dosya sp-mimari-web-site gövdesinin 5. bölümünü açar: form akışı, su
 
 ## 3. CSRF ve otomasyon koruması
 
-3.1. Durum değiştiren her POST CSRF belirteci taşır; belirteç sunucuda üretilir, süre ve tek kullanım denetlenir.
+3.1. Durum değiştiren her POST CSRF belirteci taşır; belirteç sunucuda üretilir, süre ve tek kullanım denetlenir; üretim ve doğrulama tek yardımcı fonksiyon setinde tanımlanır.
 3.2. Belirteç taşıyan HTML paylaşımlı önbelleğe alınmaz; token istek anında üretiliyorsa önbellek no-store olur.
 3.3. Honeypot alanı ve zaman tuzağı kullanılır; doldurulmuş veya insan dışı gönderim reddedilir, kullanıcıya genel hata döner.
-3.4. Hız sınırı IP ve form anahtarına göre uygulanır; aşımda 429 ve Türkçe mesaj döner, sessiz yutma yapılmaz.
+3.4. Hız sınırı IP bazlı uygulanır; gerekiyorsa form anahtarı eklenir. Aşımda 429 ve Türkçe mesaj döner, sessiz yutma yapılmaz.
 3.5. Üçüncü taraf CAPTCHA varsayılan değildir; zorunluysa gizlilik etkisi, CSP ve SRI sonuçları gerekçelenir.
 
 ## 4. Veri saklama ve erişim katmanı
@@ -45,7 +45,7 @@ Bu dosya sp-mimari-web-site gövdesinin 5. bölümünü açar: form akışı, su
 
 6.1. Sırlar yalnız .env veya secret manager'da tutulur; .env sürüm kontrolüne ve web erişimine kapalıdır, dosya izni kısıtlıdır.
 6.2. Loglarda parola, token, kart verisi ve kişisel veri maskelenir; form gövdesi ve e-posta içeriği loga yazılmaz.
-6.3. Log dosyaları web'den erişilemez; rotasyon ve saklama süresi tanımlıdır.
+6.3. Log dosyaları web'den erişilemez; rotasyon ve saklama süresi tanımlıdır; sunucu log görüntüleme geçidi yalnız yönetici oturumuyla açılır.
 6.4. Debug modu üretimde kapalıdır; hata ayrıntısı yalnız sunucu loguna gider.
 
 ## 7. Güvenlik başlıkları
@@ -57,16 +57,23 @@ Bu dosya sp-mimari-web-site gövdesinin 5. bölümünü açar: form akışı, su
 7.5. nosniff, Referrer-Policy ve Permissions-Policy her yanıtta bulunur; sunucu imza başlıkları üretimde kapalıdır.
 7.6. SRI yalnız zorunlu istisnada kullanılır; sürüm ve SRI değeri çalışma anında resmî kaynaktan doğrulanır, elle tahmin edilmez.
 
-## 8. Dosya yükleme
+## 8. Panel ve API uçları
 
-8.1. Lead formunda dosya alanı varsayılan olarak yoktur; gerekiyorsa uzantı, MIME ve boyut doğrulanır.
-8.2. İstemci dosya adına güvenilmez; ad sunucuda üretilir ve dosya web kökü dışında saklanır.
-8.3. Yüklenen içerik çalıştırılmaz; indirme Content-Disposition ile yapılır.
+8.1. Panel tek dosyada toplanır; `?action=admin` JSON API modu oturum + CSRF ister; işlem yapılmayan istek reddedilir.
+8.2. Yönetici girişi bcrypt (cost 12) hash ile `password_verify()` üzerinden doğrulanır; kimlik .env'den okunur, düz metin parola saklanmaz, giriş denemeleri hız sınırlanır.
+8.3. Genel API ucu `csrf` GET ve `iletisim` POST uçlarını sunar; uçlar IP bazlı hız sınırına tabidir ve işlem yalnız POST ile yapılır.
+8.4. Dil değiştirme ve dağıtım tetikleme uçları yalnız POST çalışır; GET ve kaynak dışı istekler reddedilir, kalıcı yönlendirme 303 ile yapılır.
 
-## 9. Doğrulama
+## 9. Dosya yükleme
 
-9.1. Başlık kontrolü canlı yanıtta yapılır: HTTPS yönlendirmesi, HSTS, CSP, nosniff, Referrer-Policy ve Permissions-Policy görünür.
-9.2. CSRF'siz istek, honeypot doldurulmuş istek ve geçersiz alan reddedilir; yanıtlar Türkçe ve iç ayrıntısızdır.
-9.3. Veritabanı erişiminde hazırlanmış deyim ve PDO bayrakları kanıtlanır; loglarda kişisel veri bulunmaz.
-9.4. SPF, DKIM ve DMARC kayıtları DNS'te doğrulanır; test gönderimi ulaşır.
-9.5. Form ucu, başlıklar ve CSP davranışı çalışma anında doğrulanır; varsayım yapılmaz.
+9.1. Lead formunda dosya alanı varsayılan olarak yoktur; gerekiyorsa uzantı, MIME ve boyut doğrulanır.
+9.2. İstemci dosya adına güvenilmez; ad sunucuda üretilir ve dosya web kökü dışında saklanır.
+9.3. Yüklenen içerik çalıştırılmaz; indirme Content-Disposition ile yapılır.
+
+## 10. Doğrulama
+
+10.1. Başlık kontrolü canlı yanıtta yapılır: HTTPS yönlendirmesi, HSTS, CSP, nosniff, Referrer-Policy ve Permissions-Policy görünür.
+10.2. CSRF'siz istek, honeypot doldurulmuş istek ve geçersiz alan reddedilir; yanıtlar Türkçe ve iç ayrıntısızdır.
+10.3. Veri erişiminde hazırlanmış deyimler kanıtlanır; SQLite depo dosyası web erişimine kapalıdır; loglarda kişisel veri bulunmaz.
+10.4. SPF, DKIM ve DMARC kayıtları DNS'te doğrulanır; test gönderimi ulaşır.
+10.5. Form ucu, panel API'si, başlıklar ve CSP davranışı çalışma anında doğrulanır; varsayım yapılmaz.

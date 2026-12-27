@@ -1,6 +1,6 @@
 # SEO ve İndeksleme
 
-Bu dosya sp-mimari-web-site gövdesinin 4. bölümünü açar: semantik HTML, meta parçası, yapısal veri, robots/sitemap, URL politikası ve doğrulama. Arama motoru davranışı ve sürüm iddiaları varsayılmaz; resmî kaynaktan doğrulanır.
+Bu dosya sp-mimari-web-site gövdesinin "SEO ve keşif" bölümünü açar: semantik HTML, meta parçası, yapısal veri, robots/sitemap, AI keşif yüzeyi, URL politikası ve doğrulama. Arama motoru davranışı ve sürüm iddiaları varsayılmaz; resmî kaynaktan doğrulanır.
 
 ## 1. Semantik HTML
 
@@ -12,7 +12,7 @@ Bu dosya sp-mimari-web-site gövdesinin 4. bölümünü açar: semantik HTML, me
 
 ## 2. Ortak meta parçası
 
-2.1. title, description, canonical, robots, Open Graph ve Twitter Card etiketleri tek ortak parçadan üretilir; sayfalarda elle çoğaltılmaz.
+2.1. title, description, canonical, robots, Open Graph ve Twitter Card etiketleri veri katmanı ve markup katmanı olmak üzere iki dosyadan üretilir; sayfalarda elle çoğaltılmaz. Ayar zinciri panel SEO deposundan (git dışı) okunur; panelde düzenlenmemiş kayıtlar git'teki yedek anlık görüntüden gelir.
 2.2. Canonical mutlaktır ve sayfanın kalıcı adresini gösterir; sorgu parametreleri canonical'a yazılmaz.
 2.3. Open Graph ve Twitter alanları boş bırakılmaz; başlık, açıklama ve görsel her sayfada doludur.
 2.4. robots meta yalnız gerektiğinde kullanılır; noindex sayfa sitemap'e girmez ve canonical çelişkisi üretilmez.
@@ -26,15 +26,15 @@ Bu dosya sp-mimari-web-site gövdesinin 4. bölümünü açar: semantik HTML, me
 3.4. JSON-LD betiği sayfa sonunda veya head içinde tek blok halinde durur; CSP hash/nonce politikasına uyar.
 3.5. Doğrulama resmî yapısal veri doğrulayıcısıyla ve zengin sonuç testiyle yapılır; araç davranışı çalışma anında teyit edilir.
 
-## 4. robots.txt ve sitemap.xml
+## 4. robots.txt, sitemap.xml ve AI keşif
 
 4.1. robots.txt kökte bulunur, 200 döner ve sitemap adresini bildirir.
-4.2. robots.txt ile veri/log/parcalar dizinlerini ayrıca kapatmak gerekmez; bu dizinler zaten HTTP erişimine kapalıdır.
-4.3. sitemap.xml dağıtım sırasında üretilir; sürüm kontrolüne eklenmez ve elle commit edilmez.
+4.2. robots.txt ile veri/log/sayfa dizinlerini ayrıca kapatmak gerekmez; bu dizinler zaten HTTP erişimine kapalıdır.
+4.3. sitemap.xml uç betimiyle üretilir: 24 saat + kaynak dosya mtime önbelleğiyle çalışır; sürüm kontrolüne eklenmez ve elle commit edilmez.
 4.4. sitemap yalnız 200 dönen kalıcı adresleri içerir; noindex ve yönlendirme hedefleri sitemap'e girmez.
 4.5. lastmod gerçek içerik değişiklik tarihini taşır; uydurma veya her dağıtımda değişen tarih yazılmaz.
-4.6. Üretim yöntemi tek bir betik veya komut olarak proje kaydında tanımlanır; dağıtım adımıyla birlikte çalışır.
-4.7. llms.txt isteğe bağlıdır; kullanılıyorsa kökte durur ve aynı üretim kaynağından beslenir.
+4.6. Sitemap üretim betiği seo/ altındadır ve panel tekniğiyle tetiklenir; önbellek kaynak dosya değişiminde tazelenir.
+4.7. AI keşif yüzeyi tek üretim kaynağından beslenir: llms.txt (statik özet), llms-full.txt (üretilen tam katalog), `/.well-known/ai.txt` ve `/ai/*.json` ile `.md` karşılıkları.
 
 ## 5. URL ve yönlendirme
 
@@ -42,7 +42,7 @@ Bu dosya sp-mimari-web-site gövdesinin 4. bölümünü açar: semantik HTML, me
 5.2. Adres değişikliği 301 haritasıyla tek atlamada yapılır; 302 ve zincirleme yönlendirme kabul edilmez.
 5.3. Eski adresten yeni adrese eşleme tablosu sürüm kontrolünde tutulur ve dağıtımda uygulanır.
 5.4. Sondaki eğik çizgi politikası tekildir; aynı içerik iki farklı URL biçiminde 200 dönmez.
-5.5. Çok dilli sitede hreflang bağlantıları karşılıklıdır; eksik veya tek yönlü hreflang yayına alınmaz.
+5.5. Dil seçimi çerez temelliyse URL dil taşımaz ve hreflang üretilmez; URL temelli çok dillilikte hreflang bağlantıları karşılıklıdır, eksik veya tek yönlü hreflang yayına alınmaz.
 
 ## 6. Performans ve indeksleme ilişkisi
 
@@ -58,6 +58,6 @@ Bu dosya sp-mimari-web-site gövdesinin 4. bölümünü açar: semantik HTML, me
 7.2. robots.txt 200 döner ve sitemap satırı içerir; sitemap 200 döner ve tüm URL'ler 200'dür.
 7.3. Her sayfada tek h1 vardır; başlık sırası bozulmamıştır.
 7.4. 301 haritası test edilir; her eski adres tek atlamada yeni adrese ulaşır.
-7.5. hreflang çift yönlüdür; hedef URL'ler 200 döner.
+7.5. Dil çerez temelliyse hreflang yoktur; URL temelli çok dillilikte hreflang karşılıklıdır ve hedef URL'ler 200 döner.
 7.6. Yapısal veri doğrulayıcısında hata yoktur; görünen içerikle çelişen alan bulunmaz.
-7.7. git ls-files sitemap.xml boştur; sitemap dağıtımda üretilmiştir.
+7.7. git ls-files sitemap.xml boştur; sitemap uç betimiyle üretilmiştir. AI keşif uçları (llms-full.txt, `/.well-known/ai.txt`, `/ai/*.json`) 200 döner.
