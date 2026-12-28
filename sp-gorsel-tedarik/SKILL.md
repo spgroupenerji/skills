@@ -63,7 +63,7 @@ Ayrıntılı adımlar, JavaScript örnekleri ve denetim listesi: `references/tar
 | `doku-3b` | Yüzey dokusu, stüdyo arka planı, 3B sahne | polyhaven → openverse |
 | `tarih` | Tarihî, belgesel, nadir arşiv | wikimedia → flickr → openverse → smithsonian |
 
-Sıfır telif riski gerekiyorsa yalnız `kamu-mali` kaynaklarını kullan. Kaynak bazlı lisans sınırları ve risk matrisi için `references/ticari-guvenlik.md`, API sözleşmesi için `references/kaynak-api-sozlesmesi.md`, yeni kaynak kararları için `references/ek-api-envanteri.md` okunur.
+Sıfır telif riski gerekiyorsa yalnız `kamu-mali` kaynaklarını kullan. Kaynak bazlı lisans sınırları ve risk matrisi için `references/ticari-guvenlik.md`, API sözleşmesi için `references/kaynak-api-sozlesmesi.md`,
 
 ## 4. İş akışı (çoklu aday ve onay)
 
