@@ -13,16 +13,18 @@ Her şey diğerinde `kosullu` olarak sınıflandırılır ve **el edilir**.
 | --- | --- | --- |
 | Pexels (PEXELS_API_KEY) | serbest-ticari | HD/4K MP4, atıfsız ticari |
 | Pixabay (PIXABAY_API_KEY) | serbest-ticari | `video_type=film\|animation` |
-| Vimeo CC0 (VIMEO_ACCESS_TOKEN) | kamu-mali | Sadece `filter=CC0`, download dizisi açık |
-| Flickr CC0 (FLICKR_API_KEY) | kamu-mali | `media=videos`, `license=9,10` |
-| DVIDS (DVIDS_API_KEY) | kamu-mali | Askeri personel/arma içeren kareler elenir |
-| Coverr (COVERR_API_KEY) | serbest-ticari | Sadece `COVERR_PRO=true` |
-| Coverr web (tarayıcı) | serbest-ticari | Ücretsiz katman webinden atıfsız |
-| NASA | kamu-mali | Anahtarsız, collection.json ~orig.mp4 |
+| Vimeo CC0 (VIMEO_ACCESS_TOKEN) | kamu-mali | `filter=CC0`; `download`/`play` linkleri 24 saatte sona erer, kalıcı sayfa URL'si kaydedilir |
+| Flickr CC0 (FLICKR_API_KEY) | kamu-mali | Yalnız `FLICKR_COMMERCIAL_KEY=true`; `media=videos`, `license=9,10`; error 22/4 → devre dışı |
+| DVIDS (DVIDS_API_KEY) | kamu-mali | `--feragatname-kabul` zorunlu; DoW feragatnamesi + askerî işaret gizleme; `zorunlu_feragatname: true` |
+| Coverr (COVERR_API_KEY) | serbest-ticari | Sadece `COVERR_PRO=true`; AI videolar `is_ai_generated:false` |
+| Coverr web (tarayıcı) | serbest-ticari | Ücretsiz katman webinden atıfsız; Premium/filigranlı elenir |
+| NASA | kamu-mali | Anahtarsız, collection.json ~orig.mp4; insignia/logo ve astronot yüzü ticari materyalde kullanılamaz |
 | Wikimedia | kamu-mali | Sadece CC0 / Public domain, .webm/.ogv |
-| LoC | kamu-mali | Anahtarsız, sadece temiz rights_advisory MP4 |
-| Internet Archive | kamu-mali | `mediatype:movies` + publicdomain/zero/1.0 |
-| Mixkit, ISO Republic, FOCA, SplitShire, Life of Vids, Free Nature Stock | serbest-ticari | Tarayıcı yedek havuzu |
+| LoC | kamu-mali | Anahtarsız, temiz rights_advisory MP4; backoff/jitter + `fa=online-format:video` |
+| Internet Archive | kamu-mali | `mediatype:movies` + publicdomain/zero/1.0; öğe bazında licenseurl doğrulanır (Prelinger yetim eser riski) |
+| Mixkit (Free License) | serbest-ticari | Yalnız Stock Video Free License sayfaları |
+| Mixkit (Restricted License) | kosullu | Yalnız kişisel/eğitim; ticari yasak → elenir (videoRestricted) |
+| ISO Republic, FOCA, SplitShire, Life of Vids, Free Nature Stock | serbest-ticari | Tarayıcı yedek havuzu |
 | Coverr ücretsiz API (Demo) | kosullu | `"Videos by Coverr (coverr.co)"` atfı zorunlu |
 | Dareful, ESO | kosullu | CC BY 4.0, zorunlu atıf |
 | Videvo, Videezy, Vidsplay | kosullu | Karışık lisans / zorunlu backlink |
@@ -37,6 +39,8 @@ Aşağıdaki her biri `ticari_durum` alanını `engelli` / `manuel_dogrulama_ger
 - Telifli sanat eseri / ekran arayüzü / oyun arayüzü.
 - Özel mülk / hassas içerik (asker, silah, tıbbi, politik, din, ciddi olay).
 - Gömülü kanal logosu, abone ol / kanal filigranı, altyazı (burned-in), tarayıcı oynatıcı arayüzü kalıntısı.
+- NASA insignia/logotype/mührü ve aktif NASA çalışanı/astronot yüzü tanıtım/ticari materyalde kullanılamaz (NASA logosu kamu malı değildir; NASA onayı ima edilmez). Prelinger/Internet Archive öğelerinde koleksiyon adına güvenilmez; yetim/telifli eser riski öğe bazlı `licenseurl` ile kontrol edilir.
+- AI üretimi videolar (`is_ai_generated: true`, "AI generated" etiketleri) varsayılan olarak dışlanır; indirilen stok videolar AI eğitimi/fine-tune veri setine sokulamaz (Pexels/Pixabay/Coverr koşulları).
 
 ## 3. Ses (Audio) Güvenliği
 
@@ -44,6 +48,7 @@ Aşağıdaki her biri `ticari_durum` alanını `engelli` / `manuel_dogrulama_ger
 - Sesli kullanım istenirse sadece `kamu-mali` veya ses lisansı doğrulanmış kaynak.
 - Arka planda radyo / müzik / insan diyaloğu duyulan stok klip ticari projeye sokulmaz.
 - Telifli müzik izi bulunan video `ticari_durum: reddedildi` ile işaretlenir.
+- `denetle`, `credits.json` içindeki `sessiz: true` bayrağına güvenmez; `ffprobe -select_streams a` ile gerçek ses akışı kalmadığını doğrular ve dosya `sha256` özetini onayla karşılaştırır; uyuşmazsa onayı geçersiz sayar.
 
 ## 4. Lisans Tuzakları ve Red Örnekleri
 
@@ -55,6 +60,11 @@ Aşağıdaki her biri `ticari_durum` alanını `engelli` / `manuel_dogrulama_ger
 | Videvo / Videezy / Vidsplay | Karışık lisans, zorumlu backlink | `kosullu` → elenir |
 | Wikimedia | .webm / .ogv, embedded telifli ses riski | `kamu-mali`, ffmpeg ile .mp4'ye çevrilir, ses çıkarılır |
 | Shutterstock / Adobe / Getty / Artgrid | Sponsorlu önizleme, filigranlı | Kaynak olarak kabul edilmez |
+| Mixkit Restricted License | Ticari kullanım kesinlikle yasak | `kosullu` → elenir (Çıkış 8) |
+| DVIDS | Ticari kullanımda DoW feragatnamesi + askerî işaret gizleme | `--feragatname-kabul` yoksa kapalı |
+| Coverr / Pixabay / Pexels AI içerik | AI üretimi video + AI eğitimi yasağı | `--ai-haric` varsayılan; AI eğitimi kuralı |
+| NASA | İnsignia/logo kamu malı değil; astronot/çalışan yüzü | Ticari materyalde kullanılamaz |
+| Prelinger / Archive.org | Yetim eser / telifli film | Öğe bazlı licenseurl doğrulaması |
 
 ## 5. credits.json Risk Alanı
 

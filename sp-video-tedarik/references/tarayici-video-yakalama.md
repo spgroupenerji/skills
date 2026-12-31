@@ -12,12 +12,13 @@ Tarayıcı yolu yalnız şu durumlarda kullanılır:
 
 ## 2. Adım Adım Yakalama Akışı
 
-1. **Lisansı ve sponsor ayrımını doğrula:** Birçok ücretsiz video sitesi arama sonuçlarının üstüne/arasına Shutterstock veya iStock sponsorlu kutuları yerleştirir. URL'nin ve lisans metninin gerçekten platformun kendi ücretsiz ticari lisansına veya CC0'a ait olduğunu sayfada doğrula; sayfa ve lisans URL'sini kaydet.
+1. **Lisansı ve sponsor ayrımını doğrula:** Birçok ücretsiz video sitesi arama sonuçlarının üstüne/arasına Shutterstock veya iStock sponsorlu kutuları yerleştirir. URL'nin ve lisans metninin gerçekten platformun kendi ücretsiz ticari lisansına veya CC0'a ait olduğunu sayfada doğrula; sayfa ve lisans URL'sini kaydet. Mixkit'te sayfadaki lisans bağlantısında `videoRestricted` / `Restricted License` geçiyorsa adayı hemen ele (Çıkış 8) — bu videolar yalnız kişisel/eğitim kullanımına açıktır, reklam/sosyal medya pazarlaması ve ticari kullanım yasaktır.
 2. **Sayfayı aç:** Chrome DevTools MCP ile `new_page` / `navigate_page` çalıştır.
 3. **Özgün video URL'sini bul:** `evaluate_script` ile şu sırayla dene:
    - Sayfadaki resmi "Download Free / HD / 4K" düğmesinin `href` bağlantısını oku.
    - Yoksa `<video>` ve `<source>` etiketlerindeki `currentSrc` / `src` adreslerini ve `videoWidth` / `videoHeight` değerlerini oku. Önizleme düşük çözünürlüklü (`_preview.mp4`, `_small.mp4`) ise indirme bağlantısındaki tam çözünürlüklü `.mp4` varlığını tercih et.
    - Gerekirse `list_network_requests` ile `media` / `.mp4` isteklerini kontrol et.
+   - Sayfa/DOM kara listesi: `premium`, `watermark`, `sponsored`, `istockphoto`, `shutterstock`, `plus` (`Premium`/`Plus` plan etiketi), `_preview`/`_small` düşük çözünürlük, HLS/DASH (`m3u8`/`mpd`) içeren URL veya DOM sınıfları; bunlardan herhangi biri varsa adayı atla.
 4. **Özgün dosyayı indir:** `kaydet --url <video-url> --referer <sayfa-url> --sayfa-url <sayfa-url> --lisans "<lisans>" --lisans-sinifi <kamu-mali|serbest-ticari> --ad <seo-ad> --sessiz`.
    - `--referer` yalnız tarayıcının doğal gönderdiği sayfa adresidir; sahte başlık veya DRM / token atlatma kullanılmaz.
 5. **Tarayıcı indirmesiyle geldiyse:** Dosya tarayıcı üzerinden diske indiyse `kaydet --dosya <yerel-yol> --sayfa-url <sayfa-url> --varlik-url <video-url> --lisans "<lisans>" --lisans-sinifi <sınıf> --yontem tarayici --ad <seo-ad> --sessiz` ile arşive al; araç otomatik olarak `ffprobe` doğrulamasını, poster üretimini ve 5 karelik denetim tablosunu çıkarır.
@@ -51,6 +52,9 @@ Aşağıdaki durumlar tespit edilirse o aday **atlanır**, sonraki kaynağa geç
 - Video önizlemesinde filigran, stok önizleme katmanı veya kanal logosu varsa.
 - Lisans metni `CC BY`, `CC BY-SA`, `CC-ND`, "attribution required", "editorial use only" veya "all rights reserved" içeriyorsa.
 - İndirme URL'si HLS / DASH (`.m3u8` / `.mpd`) veya DRM korumalıysa.
+- Mixkit sayfasında lisans bağlantısı `videoRestricted` / `Restricted License` ise (yalnız kişisel/eğitim).
+- Sayfa/URL `premium`, `plus`, `watermark`, `sponsored`, `istockphoto`, `shutterstock` sınıf veya etiketlerinden birini taşıyorsa.
+- Coverr'da Premium/Plus plan etiketi veya filigranlı önizleme varsa; `is_ai_generated` işaretli video varsa (varsayılan `--ai-haric`).
 
 ## 5. Denetim Listesi (Kurucu)
 
@@ -61,14 +65,17 @@ Aşağıdaki durumlar tespit edilirse o aday **atlanır**, sonraki kaynağa geç
 - [ ] `--referer` sadece sayfanın kendi adresi; sahte başlık yok.
 - [ ] HLS / DRM akışı yok.
 - [ ] `kaydet --sessiz` ile ses kanalı çıkarıldı.
-- [ ] `read_image` ile 5 karelik denetim tabele incelemesi yapıldı ve onay alındı.
+- [ ] Lisans bağlantısında `videoRestricted`/`Restricted License` yok (Mixkit).
+- [ ] Premium / watermark / sponsored / istockphoto / shutterstock kara listesi temiz.
+- [ ] AI üretimi video değil (varsayılan `--ai-haric`).
+- [ ] `read_image` ile hibrit denetim karesi (baş+son+sahne kesmeleri, ≤12) incelendi ve onay alındı.
 
 ## 6. Kaynak Özel Notları
 
 | Kaynak | Lisans | Özel Kural |
 | --- | --- | --- |
-| mixkit.co | serbest-ticari | Atıfsız, sponsorlu kutular ele |
-| coverr.co (web) | serbest-ticari | Ücretsiz API katmanı atıf zorunludur; web yolu atıfsız |
+| mixkit.co | serbest-ticari | Yalnız Stock Video Free License; `videoRestricted`/Restricted License → ele (Çıkış 8), sponsorlu kutular ele |
+| coverr.co (web) | serbest-ticari | Ücretsiz API katmanı atıf zorunludur; web yolu atıfsız; Premium/filigranlı ele, AI videolar `--ai-haric` |
 | isorepublic.com | serbest-ticari | CC0 benzeri, atıfsız |
 | freenaturestock.com | CC0 | Kamu mülkü, atıfsız |
 | focastock.com | serbest-ticari | Atıfsız ticari |

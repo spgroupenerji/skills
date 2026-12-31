@@ -60,9 +60,10 @@ Her kaynak, `ara` çağrısı sonucu aşağıdaki alanları içeren liste dönd�
 ### 2.5 Library of Congress (`loc`) — kamu-mali, anahtarsız
 
 - Uç nokta: `https://loc.gov/books/?fo=json&at=results,results.concurrent`
-- Sorgular: `q`, `c=100`, `sp=1`
+- Sorgular: `q`, `c=100`, `sp=1`, `fa=online-format:video`
 - Filtre: `rights_advisory` temiz, açık erişimli/telifsiz MP4 varlıkları.
 - Yalnızca MP4 varlıklı kayıtlar döndürülür.
+- Hız limiti: istekler arasına backoff/jitter; 429/5xx'te yeniden dene; `fa=online-format:video` katalog dışı etkinlik kayıtlarını eler.
 
 ### 2.6 Internet Archive (`internet_archive`) — kamu-mali, anahtarsız
 
@@ -70,32 +71,43 @@ Her kaynak, `ara` çağrısı sonucu aşağıdaki alanları içeren liste dönd�
 - Sorgular: `q`, `fl[]`, `rows`, `output=json`
 - Filtre: `mediatype:movies` AND `licenseurl:(*publicdomain* OR *zero/1.0*)`
 - Dosya çekme: `https://archive.org/metadata/<id>` üzerinden `.mp4` dosyası bulunur ve indirilir.
+- Öğe bazında `metadata.licenseurl` doğrulanır (publicdomain/zero-1.0 değilse elenir); Prelinger gibi koleksiyonlarda yetim/telifli eser riski nedeniyle koleksiyon adına güvenilmez.
 
 ### 2.7 Vimeo CC0 (`vimeo_cc0`) — kamu-mali, anahtarlı
 
 - Uç nokta: `https://api.vimeo.com/videos`
 - Kimlik doğrulama: `Authorization: bearer VIMEO_ACCESS_TOKEN`
 - Filtre: `filter=CC0` (Public Domain Dedication), `download` dizisi açık olan klipler.
-- Yalnızca CC0 lisanslı ve indirilebilir klipler alınır.
+- `download` dizisi `video_files` kapsamı ve yükseltilmiş hesap gerektirir; `download`/`play` linkleri 24 saatte sona erer (TTL).
+- `credits.json`'a kalıcı `vimeo.com/<id>` sayfa URL'si yazılır; dosya anında yerel diske indirilir, geçici CDN linki kalıcı sanılmaz.
 
 ### 2.8 Flickr CC0 (`flickr_cc0`) — kamu-mali, anahtarlı
 
 - Uç nokta: `https://api.flickr.com/services/rest/`
-- Yöntem: `flickr.photos.search`
+- Yöntem: `flickr.photos.search`, `flickr.photos.getSizes`
+- Erişim: Aralık 2026 itibarıyla yalnız ücretli Pro/ticari anahtar bonusları; `FLICKR_COMMERCIAL_KEY=true` yoksa çağrılmaz. Kişisel anahtarlar başka üyelerin içeriğini arayamaz: error 22 (`This API key can only search the calling user's own photos`) veya getInfo error 4 döner; bu hata `AracHatasi` ile yakalanır ve auto_ara sonraki kaynağa düşer.
 - Filtre: `media=videos`, `license=9,10` (CC0 ve Public Domain Mark)
-- Boyut: `flickr.photos.getPhotos` / `flickr.photos.getSizes` içinde `Site MP4` / `HD MP4` alınır.
+- Boyut: `flickr.photos.getSizes` içinde `Site MP4` / `HD MP4` alınır; ücretsiz hesaplarda orijinaller/1024px üstü kısıtlıdır.
 
 ### 2.9 DVIDS (`dvids`) — kamu-mali, anahtarlı
 
 - Uç nokta: `https://www.dvidshub.net/api/`
 - Kimlik doğrulama: `DVIDS_API_KEY`
 - İçerik: mühendislik, havacılık, denizcilik, afet lojistiği ham çekimleri.
+- Ticari kullanımda DoW feragatnamesi (`The appearance of U.S. Department of War (DoW) visual information does not imply or constitute DoW endorsement.`) ve ayırt edici askerî işaretlerin (kuyruk/tekne numarası, birlik arması, servis adı) gizlenmesi gerekir; `--feragatname-kabul` olmadan indirme kapalıdır, kabul edilince `zorunlu_feragatname: true` yazılır.
 - Askeri personel / silah içeren kareler kurumsal uygunlukta elenir; kurum onayı ima edilmez.
 
 ### 2.10 Coverr (`coverr`) — serbest-ticari, koşullu
 
 - API: yalnız `COVERR_PRO=true` ortam değişkeni tanımlıysa açılır.
 - Aksi halde `coverr.co` web sitesi tarayıcı yoluyla (DevTools) kullanılır; atıfsız `serbest-ticari`.
+- AI içerik: `is_ai_generated: true` olan videolar varsayılan `--ai-haric` filtresiyle dışlanır (API sorgusunda `filter=is_ai_generated:false`).
+- Premium/Plus video önizlemeleri (filigranlı) ve sponsorlu kutular tarayıcı yakalayıcısında kara listededir.
+
+## 2.11 AI İçeriği ve Eğitim Yasağı
+
+- Pexels, Pixabay ve Coverr AI üretimi videolar yayınlayabilir; arama sonuçları `"AI generated"`/`is_ai_generated` işaretine göre `--ai-haric` (varsayılan) filtresiyle dışlanır, istenirse `--ai-dahil` kullanılır.
+- İndirilen stok videolar (Pexels/Pixabay/Coverr) hiçbir AI/ML veri seti oluşturma veya model eğitimi/fine-tune boru hattında kullanılamaz; bu platform koşullarında açıkça yasaktır.
 
 ## 3. Openverse Notu
 

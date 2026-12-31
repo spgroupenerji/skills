@@ -27,6 +27,7 @@ SP GROUP projelerinde kullanılan ajan yeteneklerinin (skill) tek deposu. Her ye
 | [`sp-dizayn-masaustu`](sp-dizayn-masaustu/SKILL.md) | v202612150423 | GPUI masaüstü yapısal tasarımı: tema/token, ölçü, bileşen/ikon, pencere ve durumlar, hareket, erişilebilirlik |
 | [`sp-zen-dizayn`](sp-zen-dizayn/SKILL.md) | v202612271827 | Apple klasik/ilk iPhone dönemi tasarım felsefesi: sakinlik, az-çok, aktif boşluk, doğal hareket, içeriği öne çıkaran his; yalnız kullanıcı manuel tetiklediğinde yüklenir |
 | [`sp-gorsel-tedarik`](sp-gorsel-tedarik/SKILL.md) | v202612280156 | Ticari güvenli görsel tedariki: pexels/pixabay/unsplash + anahtarsız openverse/wikimedia, tarayıcı yolu (kaydet --yakala DPR yakalama), Pillow ile WebP + çoklu genişlik + Lanczos büyütme, HTML aday galerisi, lisans ve onay kapısı, srcset, credits.json denetimi |
+| [`sp-video-tedarik`](sp-video-tedarik/SKILL.md) | v202612311700 | Ticari güvenli video tedariki: pexels/pixabay/vimeo/dvids + anahtarsız nasa/wikimedia/loc/internet_archive, tarayıcılı küratörlü kaynaklar (mixkit/coverr), FFmpeg ile sessiz/HDR/deinterlace/faststart kodlama, poster + hibrit sahne kesmeli 12 karelik denetim, AI filtresi, Flickr/DVIDS/Mixkit lisans kapıları, sha256 bütünlük ve ses akışı denetimi, credits.json |
 
 Yeni yetenek eklendiğinde bu tabloya satır eklenir; sabit bir beceri sayısı varsayılmaz. Tablo, depodaki `SKILL.md` dizinlerinden türetilen canlı katalogdur; kurulum ve doğrulama sayıyı çalışma anında okur.
 
@@ -161,6 +162,7 @@ Kullanıcı skill adını açıkça yazarsa öneri aralığına bakmadan o skill
 - `sp-mimari-web-spa` + `sp-dizayn-web-uygulama`: Vite + React SPA + PHP API hedefinde mimari ve yapısal tasarımı ayırır; SSR panel hedefiyle karıştırılmaz.
 - `sp-zen-dizayn`: yalnız kullanıcı manuel tetiklediğinde yüklenir; Apple'ın klasik dönem hissini felsefe olarak yükler, tasarımı bu yöne çeker, yaratıcılığı kısıtlamaz. Yapısal/teknik uygulama istendiğinde platform becerileri kullanılır. Ayrıntı [SKILL.md](sp-zen-dizayn/SKILL.md) dosyasındadır.
 - `sp-gorsel-tedarik`: site/uygulama/video için ticari kullanımı güvenli görseli lisanslı kaynaklardan (pexels, pixabay, unsplash, openverse, wikimedia) veya tarayıcı yolundan seçer, Pillow ile WebP/çoklu genişlik/Lanczos büyütme ve DPR'lı ekran görüntüsü üretir, aday galerisi ve renk/WCAG analizi sunar, lisans/onay kaydını credits.json'da tutar; site/uygulama işleriyle birlikte yüklenir. Ayrıntı [SKILL.md](sp-gorsel-tedarik/SKILL.md) dosyasındadır.
+- `sp-video-tedarik`: stok/arşiv videoyu ticari güvenli lisans kapılarıyla (kamu-mali/serbest-ticari; AI üretimi, Mixkit Restricted, DVIDS feragatnamesi, Flickr ticari anahtar) arar, indirir, FFmpeg ile sessize alır/optimize eder (HDR tonemap, deinterlace, even-scale, faststart), poster ve hibrit sahne-kesmeli denetim karesi üretir, sha256 ve gerçek ses akışı doğrulamasıyla onaylar; credits.json tutar. Ayrıntı [SKILL.md](sp-video-tedarik/SKILL.md) dosyasındadır.
 
 ## Yeni Yetenek Ekleme
 

@@ -194,6 +194,52 @@ class TestOnayVeDenetle(unittest.TestCase):
             self.assertEqual(ctx.exception.kod, vt.CIKIS_BULUNAMADI)
 
 
+class TestYeniKapilar(unittest.TestCase):
+    def test_ai_icerik_tespiti(self):
+        self.assertTrue(vt.ai_icerik_mi("AI generated forest"))
+        self.assertFalse(vt.ai_icerik_mi("ocean waves"))
+
+    def test_flickr_ticari_anahtar_yoksa_kapali(self):
+        os.environ.pop("FLICKR_COMMERCIAL_KEY", None)
+        os.environ["FLICKR_API_KEY"] = "x"
+        with self.assertRaises(vt.AracHatasi) as ctx:
+            vt.kaynaktan_ara("flickr_cc0", "test", 2)
+        self.assertEqual(ctx.exception.kod, vt.CIKIS_API)
+
+    def test_dvids_feragatname_kapisi(self):
+        with tempfile.TemporaryDirectory() as td:
+            klasor = Path(td)
+            manifest, _ = vt.manifest_oku(klasor)
+            vt.kayit_ekle(manifest, {"kaynak": "dvids", "kimlik": "d1", "ad": "dvids-v", "indirme_url": "https://example.com/v.mp4", "sayfa_url": "https://www.dvidshub.net/video/d1", "lisans_adi": "DVIDS", "lisans_sinifi": vt.LISANS_KAMU_MALI})
+            vt.manifest_yaz(klasor, manifest)
+            args = argparse_namespace(kaynak="dvids", id="d1", ad=None, klasor=str(klasor))
+            args.feragatname_kabul = False
+            with self.assertRaises(vt.AracHatasi) as ctx:
+                vt.cmd_indir(args)
+            self.assertEqual(ctx.exception.kod, vt.CIKIS_TICARI)
+
+    def test_mixkit_restricted_kaydet_reddedilir(self):
+        args = argparse_namespace(url=None, dosya="yok.mp4", sayfa_url="https://mixkit.co/free-stock-video/x/", lisans="Stock Video Restricted License")
+        with self.assertRaises(vt.AracHatasi) as ctx:
+            vt.cmd_kaydet(args)
+        self.assertEqual(ctx.exception.kod, vt.CIKIS_TICARI)
+
+    def test_denetle_sha256_uyusmazsa_onay_gecersiz(self):
+        with tempfile.TemporaryDirectory() as td:
+            klasor = Path(td)
+            dosya = klasor / "v.mp4"
+            dosya.write_bytes(b"gercek-icerik")
+            kayit = {"kaynak": "pexels", "kimlik": "p1", "ad": "v", "poster": "p", "denetim": "d", "sessiz": True, "ticari_durum": "onaylandi", "ticari_onay": {"karar": "uygun"},
+                     "dosyalar": [{"yol": str(dosya), "sha256": "0" * 64}]}
+            manifest = vt.bos_manifest()
+            manifest["kayitlar"] = [kayit]
+            vt.manifest_yaz(klasor, manifest)
+            rc = vt.cmd_denetle(argparse_namespace(klasor=str(klasor)))
+            self.assertEqual(rc, vt.CIKIS_BASARILI)
+            manifest2, _ = vt.manifest_oku(klasor)
+            self.assertEqual(manifest2["kayitlar"][0]["ticari_durum"], vt.ONAY_BEKLIYOR)
+
+
 @unittest.skipIf(not FFMPEG, "ffmpeg bulunamadı; FFmpeg entegrasyon testi atlanıyor")
 class TestFfmpegEntegrasyon(unittest.TestCase):
     def test_sentetik_klip_islenir(self):
@@ -231,6 +277,25 @@ class TestFfmpegEntegrasyon(unittest.TestCase):
             vt.temas_sayfasi_olustur([(1.0, kare), (2.0, kare), (3.0, kare), (4.0, kare), (5.0, kare)], denetim)
             self.assertTrue(denetim.is_file())
 
+    def test_gercek_ses_akisi_ve_sha256(self):
+        with tempfile.TemporaryDirectory() as td:
+            klasor = Path(td)
+            kaynak = klasor / "sesli.mp4"
+            subprocess.run(
+                ["ffmpeg", "-y", "-f", "lavfi", "-i", "testsrc=duration=3:size=320x240:rate=30",
+                 "-f", "lavfi", "-i", "sine=frequency=440:duration=3",
+                 "-c:v", "libx264", "-c:a", "aac", "-shortest", str(kaynak)],
+                capture_output=True, check=True, timeout=120,
+            )
+            self.assertTrue(vt._ses_akisi_var(kaynak))
+            cikti = klasor / "sessiz.mp4"
+            vt.sessi_ve_kodla(kaynak, cikti)
+            self.assertFalse(vt._ses_akisi_var(cikti))
+            self.assertRegex(vt._dosya_sha256(cikti), r"^[0-9a-f]{64}$")
+            sn = vt.denetim_saniyeleri(cikti, 3.0)
+            self.assertIn(0.5, sn)
+            self.assertLessEqual(len(sn), 12)
+
 
 def argparse_namespace(**kwargs):
     defaults = {
@@ -241,6 +306,7 @@ def argparse_namespace(**kwargs):
         "format": "mp4,webm", "sessiz": True, "klasor": "videos",
         "url": None, "sayfa_url": None, "lisans": None, "lisans_sinifi": vt.LISANS_SERBEST_TICARI,
         "yontem": "api", "karar": "uygun", "onaylayan": "Test", "not_metni": "",
+        "ai_dahil": False, "max_boyut_mb": vt.AZAMI_BOYUT_MB, "feragatname_kabul": False,
     }
     defaults.update(kwargs)
     return type("NS", (), defaults)()
