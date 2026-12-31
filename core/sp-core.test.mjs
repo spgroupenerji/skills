@@ -80,10 +80,11 @@ test('tokenEst karakter/4 tavan deger tahminidir', () => {
   assert.equal(tokenEst(''), 0)
 })
 
-test('indeksiKur 8 sp-* skillini deterministik uretir', () => {
+test('indeksiKur tum sp-* skillerini deterministik uretir', () => {
   const a = indeksiKur('.')
   const b = indeksiKur('.')
-  assert.equal(a.skilller.length, 8)
+  const beklenen = readdirSync('.', { withFileTypes: true }).filter((g) => g.isDirectory() && g.name.startsWith('sp-')).length
+  assert.equal(a.skilller.length, beklenen)
   assert.deepEqual(a, b)
   const spa = a.skilller.find((s) => s.id === 'sp-mimari-web-spa')
   assert.ok(spa.aciklamaKarakter <= 240, 'spa aciklamasi Gorev 9 ile 240 hedefi altinda')
@@ -498,10 +499,11 @@ test('plugin profilsiz yuklenmez, nesne doner ve tek satir uyari basar', async (
   assert.match(uyarilar[0], /^UYARI sp-core: .*sp-skills install --harness opencode --hook çalıştırın$/)
 })
 
-test('kurCalistir copy modunda 8 skill ve coreu kurar', () => {
+test('kurCalistir copy modunda tum skilleri ve coreu kurar', () => {
   const dest = mkdtempSync(join(tmpdir(), 'spcore-dest-'))
   const r = kurCalistir({ kok: '.', harness: 'dsh', hedef: dest, mod: 'copy' })
-  assert.equal(r.kurulan.filter((x) => x.startsWith('sp-')).length, 8)
+  const beklenen = readdirSync('.', { withFileTypes: true }).filter((g) => g.isDirectory() && g.name.startsWith('sp-')).length
+  assert.equal(r.kurulan.filter((x) => x.startsWith('sp-')).length, beklenen)
   assert.ok(r.kurulan.includes('core'))
   assert.ok(existsSync(join(dest, 'sp-gorsel-tedarik', 'SKILL.md')))
   assert.ok(existsSync(join(dest, 'core', 'sp-core.mjs')))

@@ -28,6 +28,7 @@ SP GROUP projelerinde kullanılan ajan yeteneklerinin (skill) tek deposu. Her ye
 | [`sp-zen-dizayn`](sp-zen-dizayn/SKILL.md) | v202612271827 | Apple klasik/ilk iPhone dönemi tasarım felsefesi: sakinlik, az-çok, aktif boşluk, doğal hareket, içeriği öne çıkaran his; yalnız kullanıcı manuel tetiklediğinde yüklenir |
 | [`sp-gorsel-tedarik`](sp-gorsel-tedarik/SKILL.md) | v202612280156 | Ticari güvenli görsel tedariki: pexels/pixabay/unsplash + anahtarsız openverse/wikimedia, tarayıcı yolu (kaydet --yakala DPR yakalama), Pillow ile WebP + çoklu genişlik + Lanczos büyütme, HTML aday galerisi, lisans ve onay kapısı, srcset, credits.json denetimi |
 | [`sp-video-tedarik`](sp-video-tedarik/SKILL.md) | v202612311800 | Ticari güvenli video tedariki: pexels/pixabay/vimeo/dvids + anahtarsız nasa/wikimedia/loc/internet_archive, tarayıcılı küratörlü kaynaklar (mixkit/coverr), FFmpeg ile sessiz/HDR/deinterlace/faststart kodlama, poster + hibrit sahne kesmeli 12 karelik denetim, AI filtresi, Flickr/DVIDS/Mixkit lisans kapıları, sha256 bütünlük ve ses akışı denetimi, credits.json |
+| [`sp-google-web-ai`](sp-google-web-ai/SKILL.md) | v202612311811 | Google Web AI (AI Modu) ile tarayıcı araştırması: yeni sohbette Carbon (dosya ekliyken Helium) model seçimi, hazır sinyali bekleme, yanıt kabı ve kaynak bağlantılarının çıkarılması, agent-browser + chrome-devtools-mcp rol paylaşımı |
 
 Yeni yetenek eklendiğinde bu tabloya satır eklenir; sabit bir beceri sayısı varsayılmaz. Tablo, depodaki `SKILL.md` dizinlerinden türetilen canlı katalogdur; kurulum ve doğrulama sayıyı çalışma anında okur.
 
@@ -163,6 +164,7 @@ Kullanıcı skill adını açıkça yazarsa öneri aralığına bakmadan o skill
 - `sp-zen-dizayn`: yalnız kullanıcı manuel tetiklediğinde yüklenir; Apple'ın klasik dönem hissini felsefe olarak yükler, tasarımı bu yöne çeker, yaratıcılığı kısıtlamaz. Yapısal/teknik uygulama istendiğinde platform becerileri kullanılır. Ayrıntı [SKILL.md](sp-zen-dizayn/SKILL.md) dosyasındadır.
 - `sp-gorsel-tedarik`: site/uygulama/video için ticari kullanımı güvenli görseli lisanslı kaynaklardan (pexels, pixabay, unsplash, openverse, wikimedia) veya tarayıcı yolundan seçer, Pillow ile WebP/çoklu genişlik/Lanczos büyütme ve DPR'lı ekran görüntüsü üretir, aday galerisi ve renk/WCAG analizi sunar, lisans/onay kaydını credits.json'da tutar; site/uygulama işleriyle birlikte yüklenir. Ayrıntı [SKILL.md](sp-gorsel-tedarik/SKILL.md) dosyasındadır.
 - `sp-video-tedarik`: stok/arşiv videoyu ticari güvenli lisans kapılarıyla (kamu-mali/serbest-ticari; AI üretimi, Mixkit Restricted, DVIDS feragatnamesi, Flickr ticari anahtar) arar, indirir, FFmpeg ile sessize alır/optimize eder (HDR tonemap, deinterlace, even-scale, faststart), poster ve hibrit sahne-kesmeli denetim karesi üretir, sha256 ve gerçek ses akışı doğrulamasıyla onaylar; credits.json tutar. Ayrıntı [SKILL.md](sp-video-tedarik/SKILL.md) dosyasındadır.
+- `sp-google-web-ai`: kullanıcı "Google Web AI ile araştır" dediğinde oturumlu tarayıcıda AI Modu'nu açar; Carbon (dosya ekliyken Helium) ile sorar, yanıtı ve kaynakları getirir. Ayrıntı [SKILL.md](sp-google-web-ai/SKILL.md) dosyasındadır.
 
 ## Yeni Yetenek Ekleme
 
@@ -220,7 +222,7 @@ Seviyeler: `0` yalnız CLI/dizin (hook yok), `1` pointer-only öneri bloğu (var
 | Codex | CLI + hook komutu basılır | Hook biçimi ve `~/.codex/skills` yolu doğrulanmalı |
 | DSH ve diğerleri | CLI + ajan yönergesi snippet'i | DSH davranışı bu README'deki mevcut kurala göre; resmî dokümandan doğrulanmalı |
 
-Ölçüm özeti (tahmini token, karakter/4): başlangıç açıklama toplamı 1.043 → 425. Bench: dev %100 doğru/%36 yanlış, heldout %65/%25 (baz çizgisi %100/%70); hüküm seviye 1. Ayrıntı ve yöntem: [core/bench/README.md](core/bench/README.md). Tasarım belgesi depoya girmez; yerelde `md/superpowers/specs/` altında tutulur.
+Ölçüm özeti (tahmini token, karakter/4): başlangıç açıklama toplamı 1.043 → 602. Bench: dev %100 doğru/%32 yanlış, heldout %71/%25 (baz çizgisi dev %100/%76, heldout %100/%79); hüküm seviye 1. Ayrıntı ve yöntem: [core/bench/README.md](core/bench/README.md). Tasarım belgesi depoya girmez; yerelde `md/superpowers/specs/` altında tutulur.
 
 ## Güvenlik
 

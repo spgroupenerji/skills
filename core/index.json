@@ -3,11 +3,13 @@
   "kaynakOzetleri": {
     "sp-dizayn-masaustu": "ad4f32697eacd96118ed517bf5c9f82a3918dbd4755bafc968584733935f6ad1",
     "sp-dizayn-web-uygulama": "8fde028cd463dc229d8c77b98e8664a33a669abad857d88d1913fe6313c94128",
-    "sp-gorsel-tedarik": "2efd4f7b25f8aef89204d631407493b9e09399fc1d079b5540d30ff5ec917554",
+    "sp-google-web-ai": "f7b2ae6212cf398580e172766056248d0d7b27b64f785e2b9d2a8aefe82e4bd6",
+    "sp-gorsel-tedarik": "69c0491139d9fb8aef3321427175083177d9b41dddb65ccda4ea20d0a7b4a84a",
     "sp-mimari-masaustu": "6dd918a43c3c5861c94275763f3cf4ecf45ca4ceed104b7b3935ff18a3b72f35",
     "sp-mimari-web-site": "ae5249bd2ec7aaea31c9c8ca71c34f6a2e6bc669bf8eccce3a898b132774f4ae",
     "sp-mimari-web-spa": "1b517820b92d1baa4cfd93cca4154172ba9436ac0caccaefae2d49328fd8198e",
     "sp-mimari-web-uygulama": "0e02291d209f9bda5a7a7e906003885afb2614184aaeea3d2c3c4cb3cb2878e0",
+    "sp-video-tedarik": "d7a46dfbd8ab0269753dedef1a7d97b57f18e473257d2f1b060f08f7c6a9b3ea",
     "sp-zen-dizayn": "e60af8456a18e0ee25aa11ee79370c6306e8aa03dacd355e39b83d8530f0c06e"
   },
   "skilller": [
@@ -93,6 +95,33 @@
       "elIle": false
     },
     {
+      "id": "sp-google-web-ai",
+      "ad": "sp-google-web-ai",
+      "aciklama": "Google Web AI (AI Modu) ile tarayıcıdan araştırma: Carbon ile sorar, dosyada Helium'a geçer, yanıt ve kaynakları getirir. Kullan: Google Web AI ile araştır, sp google web ai, AI Modu ara. Kullanma: Gemini sohbeti, arama API'si, kazıma.",
+      "surum": "v202612311811",
+      "yol": "sp-google-web-ai/SKILL.md",
+      "aciklamaKarakter": 235,
+      "govde": {
+        "satir": 77,
+        "karakter": 7411,
+        "tahminToken": 1853
+      },
+      "referanslar": [],
+      "tetikler": [
+        "google web ai",
+        "sp google web ai",
+        "web ai",
+        "ai modu",
+        "google ai mode"
+      ],
+      "olumsuzTetikler": [
+        "gemini sohbeti",
+        "arama api"
+      ],
+      "composes": [],
+      "elIle": false
+    },
+    {
       "id": "sp-gorsel-tedarik",
       "ad": "sp-gorsel-tedarik",
       "aciklama": "Ticari güvenli görsel tedariki: lisanslı kaynaklar, DevTools yakalama, piksel büyütme, credits.json denetimi. Kullan: görsel bul/indir, stok fotoğraf, görseli büyüt denildiğinde. Kullanma: AI üretimi, kazıma.",
@@ -101,14 +130,10 @@
       "aciklamaKarakter": 208,
       "govde": {
         "satir": 94,
-        "karakter": 9462,
-        "tahminToken": 2366
+        "karakter": 9394,
+        "tahminToken": 2349
       },
       "referanslar": [
-        {
-          "yol": "references/ek-api-envanteri.md",
-          "bayt": 5482
-        },
         {
           "yol": "references/kaynak-api-sozlesmesi.md",
           "bayt": 15367
@@ -158,26 +183,6 @@
           "bayt": 4787
         },
         {
-          "yol": "scripts/tedarik/kaynaklar/artic.py",
-          "bayt": 4104
-        },
-        {
-          "yol": "scripts/tedarik/kaynaklar/cooperhewitt.py",
-          "bayt": 4985
-        },
-        {
-          "yol": "scripts/tedarik/kaynaklar/flickr.py",
-          "bayt": 5610
-        },
-        {
-          "yol": "scripts/tedarik/kaynaklar/met.py",
-          "bayt": 3713
-        },
-        {
-          "yol": "scripts/tedarik/kaynaklar/nasa.py",
-          "bayt": 5281
-        },
-        {
           "yol": "scripts/tedarik/kaynaklar/openverse.py",
           "bayt": 4248
         },
@@ -188,14 +193,6 @@
         {
           "yol": "scripts/tedarik/kaynaklar/pixabay.py",
           "bayt": 3806
-        },
-        {
-          "yol": "scripts/tedarik/kaynaklar/polyhaven.py",
-          "bayt": 3274
-        },
-        {
-          "yol": "scripts/tedarik/kaynaklar/smithsonian.py",
-          "bayt": 4987
         },
         {
           "yol": "scripts/tedarik/kaynaklar/unsplash.py",
@@ -228,10 +225,6 @@
         {
           "yol": "scripts/tedarik/yakalayici.py",
           "bayt": 6310
-        },
-        {
-          "yol": "scripts/tedarik/yonlendirme.py",
-          "bayt": 1083
         },
         {
           "yol": "scripts/test_gorsel_tedarik.py",
@@ -522,6 +515,49 @@
           "mode": "required"
         }
       ],
+      "elIle": false
+    },
+    {
+      "id": "sp-video-tedarik",
+      "ad": "sp-video-tedarik",
+      "aciklama": "Ticari güvenli video tedariki: çoklu API ve açık arşivler, DevTools medya yakalama, FFmpeg ses temizliği/dönüştürme/poster çıkarma, çok kareli denetim ve credits.json kaydı. Kullan: stok video bul/indir, arka plan videosu, B-roll, videoyu kırp/optimize et denildiğinde. Kullanma: AI video üretimi, HLS/DRM kazıma, YouTube/sosyal medya indirme.",
+      "surum": "v202612311800",
+      "yol": "sp-video-tedarik/SKILL.md",
+      "aciklamaKarakter": 343,
+      "govde": {
+        "satir": 173,
+        "karakter": 23262,
+        "tahminToken": 5816
+      },
+      "referanslar": [
+        {
+          "yol": "references/tarayici-video-yakalama.md",
+          "bayt": 6548
+        },
+        {
+          "yol": "references/ticari-guvenlik-video.md",
+          "bayt": 6134
+        },
+        {
+          "yol": "references/video-api-sozlesmesi.md",
+          "bayt": 9751
+        },
+        {
+          "yol": "requirements.txt",
+          "bayt": 15
+        },
+        {
+          "yol": "scripts/test_video_tedarik.py",
+          "bayt": 14877
+        },
+        {
+          "yol": "scripts/video_tedarik.py",
+          "bayt": 69546
+        }
+      ],
+      "tetikler": [],
+      "olumsuzTetikler": [],
+      "composes": [],
       "elIle": false
     },
     {

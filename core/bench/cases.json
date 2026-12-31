@@ -47,6 +47,18 @@
   { "id": "sp-zen-dizayn-held1", "text": "sp-zen-dizayn ile sakin ve insani bir arayüz dili tarif et", "expect": ["sp-zen-dizayn"], "kind": "positive", "kumesi": "heldout" },
   { "id": "sp-zen-dizayn-held2", "text": "sp-zen-dizayn çağır, minimal estetik tarafını yükle", "expect": ["sp-zen-dizayn"], "kind": "positive", "kumesi": "heldout" },
 
+  { "id": "sp-google-web-ai-dev1", "text": "google web ai ile araştır: 2026 yenilenebilir enerji yatırımları ne durumda?", "expect": ["sp-google-web-ai"], "kind": "positive", "kumesi": "dev" },
+  { "id": "sp-google-web-ai-dev2", "text": "sp google web ai ile araştır ve kaynaklarıyla özetle: Türkiye elektrik tüketimi", "expect": ["sp-google-web-ai"], "kind": "positive", "kumesi": "dev" },
+  { "id": "sp-google-web-ai-dev3", "text": "Google Web AI'da AI Modu ile yapay zekâ düzenlemesinin son durumunu araştır", "expect": ["sp-google-web-ai"], "kind": "positive", "kumesi": "dev" },
+  { "id": "sp-google-web-ai-held1", "text": "bu konuyu web ai ile araştır: küresel güneş paneli kurulu gücü 2026", "expect": ["sp-google-web-ai"], "kind": "positive", "kumesi": "heldout" },
+  { "id": "sp-google-web-ai-held2", "text": "AI Modu'nu kullanıp güncel enflasyon verilerini araştırır mısın", "expect": ["sp-google-web-ai"], "kind": "positive", "kumesi": "heldout" },
+
+  { "id": "sp-video-tedarik-dev1", "text": "stok video tedarik et: arka plan için sessiz, filigransız klip indir", "expect": ["sp-video-tedarik"], "kind": "positive", "kumesi": "dev" },
+  { "id": "sp-video-tedarik-dev2", "text": "video tedarik için ffmpeg ile kırpma, poster ve optimize adımlarını uygula", "expect": ["sp-video-tedarik"], "kind": "positive", "kumesi": "dev" },
+  { "id": "sp-video-tedarik-dev3", "text": "ticari güvenli stok video tedarik et, lisans kaydını credits.json yap", "expect": ["sp-video-tedarik"], "kind": "positive", "kumesi": "dev" },
+  { "id": "sp-video-tedarik-held1", "text": "arka plan videosu için stok video tedarik edip sessize alalım", "expect": ["sp-video-tedarik"], "kind": "positive", "kumesi": "heldout" },
+  { "id": "sp-video-tedarik-held2", "text": "proje için filigransız video tedarik edelim, kaynağını ve lisansını kaydet", "expect": ["sp-video-tedarik"], "kind": "positive", "kumesi": "heldout" },
+
   { "id": "neg-dev1", "text": "teşekkürler, bugünlük bu kadar", "expect": [], "kind": "negative", "kumesi": "dev" },
   { "id": "neg-dev2", "text": "yarın hava nasıl olacak, piknik planı yapalım", "expect": [], "kind": "negative", "kumesi": "dev" },
   { "id": "neg-dev3", "text": "akşam yemeği için mantı tarifi verir misin", "expect": [], "kind": "negative", "kumesi": "dev" },

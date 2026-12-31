@@ -53,3 +53,16 @@ oldu (8 skill, 48 vaka). Tetik ve açıklamalarda ayar yapılmadı; heldout yaln
 | heldout (n=20) | %65 | %25 | %100 | %70 |
 
 Hüküm: **seviye 1** — doğru@5 %65 ≥ %50 tabanı; yanlış tetik %25 ≤ %35 tavanı ve bazın (%70) altında.
+
+## sp-google-web-ai ve sp-video-tedarik vakaları — 2026-12-31
+
+`sp-video-tedarik` ve `sp-google-web-ai` için 5'er vaka (3 dev + 2 heldout olumlu) eklendi;
+`sp-core.test.mjs` sabit 8 skill sayısı yerine dizindeki `sp-*` sayısını okur (10 skill, 58 vaka).
+`sp-google-web-ai` tetikleri `core/meta.json`'da tanımlıdır.
+
+| Küme | Resolver doğru@5 | Resolver yanlış | Baz doğru@5 | Baz yanlış |
+| --- | --- | --- | --- | --- |
+| dev (n=34) | %100 | %32 | %100 | %76 |
+| heldout (n=24) | %71 | %25 | %100 | %79 |
+
+Hüküm: **seviye 1** — doğru@5 %71 ≥ %50 tabanı; yanlış tetik %25 ≤ %35 tavanı ve bazın (%79) altında.

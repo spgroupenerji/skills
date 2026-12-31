@@ -39,5 +39,10 @@
     "olumsuzTetikler": [],
     "composes": [],
     "elIle": true
+  },
+  "sp-google-web-ai": {
+    "tetikler": ["google web ai", "sp google web ai", "web ai", "ai modu", "google ai mode"],
+    "olumsuzTetikler": ["gemini sohbeti", "arama api"],
+    "composes": []
   }
 }
