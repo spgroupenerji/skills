@@ -1,0 +1,250 @@
+#!/usr/bin/env python3
+"""sp-video-tedarik — ağsız ve anahtarsız çevrimdışı testler.
+
+Mock API yanıtları + (ffmpeg varsa) sentetik FFmpeg test klibi ile
+lisans filtresi, credits.json şeması ve denetle kapısını sınar.
+Tüm testler OK dönmeden değişiklik yayınlanmaz.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+# video_tedarik.py'yi import et
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import video_tedarik as vt  # noqa: E402
+
+FFMPEG = vt.ffmpeg_var()
+
+
+def _dummy_response(payladaki: dict) -> None:
+    """json_istek ve ikili_istek'i mock'layan yardımcı."""
+
+    def json_istek(url, ek_basliklar=None, hata_kodu=vt.CIKIS_API, azami_bayt=vt.AZAMI_JSON_BAYT):  # noqa: ARG001
+        return payladaki
+
+    def ikili_istek(url, azami_bayt=vt.AZAMI_VIDEO_BAYT):  # noqa: ARG001
+        return b"FAKE-VIDEO-BYTES"
+
+    vt.json_istek = json_istek
+    vt.ikili_istek = ikili_istek
+
+
+class TestSabitlerVeKomutlar(unittest.TestCase):
+    def test_kaynaklar_cikis_0(self):
+        rc = vt.cmd_kaynaklar(argparse_namespace())
+        self.assertEqual(rc, vt.CIKIS_BASARILI)
+
+    def test_manifest_okunur_bos_klasor(self):
+        with tempfile.TemporaryDirectory() as td:
+            manifest, uyari = vt.manifest_oku(Path(td))
+            self.assertEqual(manifest["surum"], vt.MANIFEST_SURUM)
+            self.assertEqual(manifest["kayitlar"], [])
+            self.assertIsNone(uyari)
+
+
+class TestKaynakAdaptorleri(unittest.TestCase):
+    def setUp(self):
+        os.environ["PEXELS_API_KEY"] = "test-anahtar"
+        self.pexels_payladaki = {
+            "videos": [
+                {
+                    "id": 123,
+                    "width": 1920,
+                    "height": 1080,
+                    "duration": 15.0,
+                    "url": "https://pexels.com/video/123",
+                    "image": "https://pexels.com/poster.jpg",
+                    "video_files": [
+                        {"file_type": "video/mp4", "width": 1920, "height": 1080, "url": "https://pexels.com/v.mp4"}
+                    ],
+                }
+            ]
+        }
+        _dummy_response(self.pexels_payladaki)
+
+    def test_pexels_ara_serbest_ticari(self):
+        sonuclar = vt.kaynaktan_ara("pexels", "ofis", 2, yon="landscape", min_genislik=1920)
+        self.assertEqual(len(sonuclar), 1)
+        s = sonuclar[0]
+        self.assertEqual(s["kaynak"], "pexels")
+        self.assertEqual(s["lisans_sinifi"], vt.LISANS_SERBEST_TICARI)
+        self.assertEqual(s["genislik"], 1920)
+        self.assertTrue(s["indirme_url"].endswith(".mp4"))
+
+    def test_auto_ara_iki_kaynak(self):
+        sonuclar = vt.auto_ara("doga", 4, "doga-cevre", min_genislik=1920)
+        self.assertGreaterEqual(len(sonuclar), 1)
+        for s in sonuclar:
+            self.assertIn(s["lisans_sinifi"], (vt.LISANS_KAMU_MALI, vt.LISANS_SERBEST_TICARI))
+
+
+class TestLisansFiltresi(unittest.TestCase):
+    def test_sinif_sabitleri_farkli(self):
+        self.assertEqual(vt.LISANS_KOSULLU, "kosullu")
+        self.assertNotEqual(vt.LISANS_KOSULLU, vt.LISANS_SERBEST_TICARI)
+        self.assertNotEqual(vt.LISANS_KOSULLU, vt.LISANS_KAMU_MALI)
+
+
+class TestCreditsJsonSchema(unittest.TestCase):
+    def test_kredi_kaydi_schema_alanlari(self):
+        with tempfile.TemporaryDirectory() as td:
+            klasor = Path(td)
+            manifest, _ = vt.manifest_oku(klasor)
+            kayit = {
+                "kaynak": "pexels",
+                "kimlik": "123",
+                "ad": "test-video",
+                "baslik": "Test video",
+                "lisans": "Pexels License",
+                "lisans_sinifi": vt.LISANS_SERBEST_TICARI,
+                "lisans_url": "",
+                "sayfa_url": "https://pexels.com/video/123",
+                "varlik_url": "https://pexels.com/v.mp4",
+                "fotografci": {"ad": "", "profil": ""},
+                "dosyalar": [{"yol": "videos/test-video-1920.mp4", "genislik": 1920, "yukseklik": 1080, "bayt": 1000, "bicim": "mp4"}],
+                "atif_html": "",
+                "ticari_degerlendirme": {"durum": "uygun", "riskler": [], "not": "denetim bekliyor"},
+                "ticari_durum": vt.ONAY_BEKLIYOR,
+                "ticari_onay": {},
+                "kayit_zamani": vt.simdi_iso(),
+                "poster": "",
+                "denetim": "",
+                "sure": 10.0,
+                "fps": 30,
+                "genislik": 1920,
+                "yukseklik": 1080,
+                "sessiz": True,
+                "buyutuldu": False,
+            }
+            vt.kayit_ekle(manifest, kayit)
+            vt.manifest_yaz(klasor, manifest)
+
+            manifest2, _ = vt.manifest_oku(klasor)
+            self.assertEqual(len(manifest2["kayitlar"]), 1)
+            k2 = manifest2["kayitlar"][0]
+            for alan in ("kaynak", "kimlik", "ad", "lisans_sinifi", "ticari_durum", "dosyalar", "kayit_zamani"):
+                self.assertIn(alan, k2)
+            self.assertEqual(k2["ticari_durum"], vt.ONAY_BEKLIYOR)
+            self.assertTrue(k2["sessiz"])
+
+
+class TestOnayVeDenetle(unittest.TestCase):
+    def test_onayla_uygun_ve_denetle(self):
+        with tempfile.TemporaryDirectory() as td:
+            klasor = Path(td)
+            manifest, _ = vt.manifest_oku(klasor)
+            kayit = {
+                "kaynak": "nasa",
+                "kimlik": "nasa-1",
+                "ad": "nasa-orbit",
+                "baslik": "NASA orbit",
+                "lisans": "NASA PD",
+                "lisans_sinifi": vt.LISANS_KAMU_MALI,
+                "lisans_url": "",
+                "sayfa_url": "https://nasa.gov/1",
+                "varlik_url": "https://nasa.gov/v.mp4",
+                "fotografci": {"ad": "", "profil": ""},
+                "dosyalar": [{"yol": "videos/nasa-orbit-1920.mp4", "genislik": 1920, "yukseklik": 1080, "bayt": 1000, "bicim": "mp4"}],
+                "atif_html": "",
+                "ticari_degerlendirme": {"durum": "uygun", "riskler": [], "not": ""},
+                "ticari_durum": vt.ONAY_BEKLIYOR,
+                "ticari_onay": {},
+                "kayit_zamani": vt.simdi_iso(),
+                "poster": "videos/nasa-orbit-poster.webp",
+                "denetim": "videos/nasa-orbit-denetim.webp",
+                "sure": 12.0,
+                "fps": 30,
+                "genislik": 1920,
+                "yukseklik": 1080,
+                "sessiz": True,
+                "buyutuldu": False,
+            }
+            vt.kayit_ekle(manifest, kayit)
+            vt.manifest_yaz(klasor, manifest)
+
+            # onayla
+            args = argparse_namespace(id="nasa-1", ad=None, karar="uygun", onaylayan="Test Denetçisi", not_metni="5 kare temiz", klasor=str(klasor))
+            rc = vt.cmd_onayla(args)
+            self.assertEqual(rc, vt.CIKIS_BASARILI)
+
+            manifest2, _ = vt.manifest_oku(klasor)
+            k2 = vt.kayit_bul(manifest2, "nasa", "nasa-1")
+            self.assertEqual(k2["ticari_durum"], "onaylandi")
+            self.assertEqual(k2["ticari_onay"]["karar"], "uygun")
+            self.assertEqual(k2["ticari_onay"]["onaylayan"], "Test Denetçisi")
+
+            # denetle -> onaysız kayıt kalmamalı
+            args2 = argparse_namespace(klasor=str(klasor))
+            rc2 = vt.cmd_denetle(args2)
+            self.assertEqual(rc2, vt.CIKIS_BASARILI)
+
+    def test_onayla_kayit_bulunamadi(self):
+        with tempfile.TemporaryDirectory() as td:
+            klasor = Path(td)
+            args = argparse_namespace(id="yok", ad=None, karar="uygun", onaylayan="X", not_metni="", klasor=str(klasor))
+            with self.assertRaises(vt.AracHatasi) as ctx:
+                vt.cmd_onayla(args)
+            self.assertEqual(ctx.exception.kod, vt.CIKIS_BULUNAMADI)
+
+
+@unittest.skipIf(not FFMPEG, "ffmpeg bulunamadı; FFmpeg entegrasyon testi atlanıyor")
+class TestFfmpegEntegrasyon(unittest.TestCase):
+    def test_sentetik_klip_islenir(self):
+        with tempfile.TemporaryDirectory() as td:
+            klasor = Path(td)
+            kaynak = klasor / "testsrc.mp4"
+            subprocess.run(
+                ["ffmpeg", "-y", "-f", "lavfi", "-i", "testsrc=duration=8:size=640x480:rate=30",
+                 "-c:v", "libx264", "-t", "8", str(kaynak)],
+                capture_output=True, check=True, timeout=120,
+            )
+            self.assertTrue(kaynak.is_file())
+            g, y, s, fps = vt.video_olcu(kaynak)
+            self.assertEqual(g, 640)
+            self.assertEqual(y, 480)
+            self.assertGreaterEqual(s, 7.0)
+            self.assertEqual(fps, 30)
+
+            cikti = klasor / "out.mp4"
+            vt.sessi_ve_kodla(kaynak, cikti, crf=24)
+            self.assertTrue(cikti.is_file())
+            g2, y2, s2, fps2 = vt.video_olcu(cikti)
+            self.assertEqual(g2, 640)
+            self.assertEqual(y2, 480)
+
+            poster = klasor / "poster.webp"
+            vt.poster_olustur(cikti, poster)
+            self.assertTrue(poster.is_file())
+
+            kare = klasor / "kare.webp"
+            vt.kare_cikar(cikti, 2.0, kare)
+            self.assertTrue(kare.is_file())
+
+            denetim = klasor / "denetim.webp"
+            vt.temas_sayfasi_olustur([(1.0, kare), (2.0, kare), (3.0, kare), (4.0, kare), (5.0, kare)], denetim)
+            self.assertTrue(denetim.is_file())
+
+
+def argparse_namespace(**kwargs):
+    defaults = {
+        "konu": "test", "kaynak": "auto", "kategori": "genel", "adet": 2,
+        "yon": None, "min_genislik": vt.VARSAYILAN_MIN_GENISLIK,
+        "plan": None, "dosya": None, "cikti": "onizle.html",
+        "id": None, "ad": None, "sure_kirp": None, "cozunurlukler": "1280,1920",
+        "format": "mp4,webm", "sessiz": True, "klasor": "videos",
+        "url": None, "sayfa_url": None, "lisans": None, "lisans_sinifi": vt.LISANS_SERBEST_TICARI,
+        "yontem": "api", "karar": "uygun", "onaylayan": "Test", "not_metni": "",
+    }
+    defaults.update(kwargs)
+    return type("NS", (), defaults)()
+
+
+if __name__ == "__main__":
+    unittest.main()
