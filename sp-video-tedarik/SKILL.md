@@ -1,7 +1,7 @@
 ---
 name: sp-video-tedarik
 description: "Ticari güvenli video tedariki: çoklu API ve açık arşivler, DevTools medya yakalama, FFmpeg ses temizliği/dönüştürme/poster çıkarma, çok kareli denetim ve credits.json kaydı. Kullan: stok video bul/indir, arka plan videosu, B-roll, videoyu kırp/optimize et denildiğinde. Kullanma: AI video üretimi, HLS/DRM kazıma, YouTube/sosyal medya indirme."
-version: "v202612311700"
+version: "v202612311800"
 ---
 
 # sp-video-tedarik
@@ -95,9 +95,10 @@ Tam lisans sınırları için `references/ticari-guvenlik-video.md`, uç nokta s
 2. **Çoklu aday ara:**
    `ara --konu "<İngilizce somut terim>" --kategori <kategori> --adet 6 --yon landscape --min-genislik 1920 --min-sure 5 --max-sure 30`
    Çoklu ihtiyaç için `toplu-ara --plan video_plan.json` (en fazla 8 kalem).
+   `ara` / `toplu-ara` sonuçları `arama.json` (veya `--cikti <yol>`) dosyasına yazar; `indir` adayı `credits.json`'da bulamazsa bu dosyadan (`--arama <yol>`) okur; `onizle` da aynı dosyayı kullanır.
 3. **Önizle ve seç:** Önce `kamu-mali` ve temiz ticari.durum, özgün ≥1080p çözünürlük, fps >= 24, sahne durağanlığı (metin binmesi için negatif alan) ve dosya boyutu dengesini gözet. `onizle` ile poster ve meta veri tablosunu oluştur.
 4. **İndir, normalize et ve kareleri denetle:**
-   `indir --kaynak <kaynak> --id <id> --ad "<seo-ad>" --sure-kirp 0,15 --cozunurlukler 1280,1920 --format mp4,webm --sessiz --max-boyut-mb 250` (DVIDS için `--feragatname-kabul` zorunlu)
+   `indir --kaynak <kaynak> --id <id> --ad "<seo-ad>" --sure-kirp 0,15 --cozunurlukler 1280,1920 --format mp4,webm --max-boyut-mb 250` (DVIDS için `--feragatname-kabul` zorunlu; sesli kullanım yalnız `--sesli` ve kamu-mali ile)
    Komut şunları üretir ve `credits.json`'a yazar:
    - Web için optimize edilmiş video(lar) (-movflags +faststart, varsayılan sessiz -an; `-pix_fmt yuv420p -profile:v high`, çift sayı scale; taramalıda `bwdif`, HDR'da bt709 tonemap),
    - Temsili/aydınlık kareden `thumbnail` filtresiyle LCP uyumlu `<ad>-poster.webp` görseli,
@@ -130,6 +131,7 @@ Tam lisans sınırları için `references/ticari-guvenlik-video.md`, uç nokta s
   - 8: Ticari lisans, koşullu atıf veya ses/hotlink riski
 - ffmpeg yoksa: indir/kaydet özgün .mp4 dosyasını olduğu gibi kaydeder ancak --sessiz, HDR/deinterlace, .webm→.mp4 dönüşümü (Wikimedia) ve hibrit denetim karesi üretilemeyeceği için çıkış 6 uyarısı verir; ticari onay öncesi ortamda ffmpeg bulunması zorunludur.
 - Arka plan videolarında hedef dosya boyutu kuralı: 10-15 saniyelik 1080p sessiz klip için CRF 23-26 ile ≤ 6-8 MB hedeflenir; daha ağır dosyalar LCP ve bant genişliğini bozar.
+- Bayrak özeti: `--sessiz` varsayılandır; `--sesli` yalnız kamu-mali + açık istek (aksi çıkış 8). `--sure-kirp 0,15` = 0-15 sn aralığı (tek sayı = ilk N sn). `--min-sure/--max-sure` süre filtresi; `--cikti` arama JSON yolu; `--arama` indir aday kaynağı; `--referer` tarayıcının doğal başlığı; `--varlik-url` özgün dosya URL'si. API anahtarları `.env` veya ortamdan okunur; `requirements.txt` Pillow ister, ffmpeg/ffprobe sistemde bulunmalıdır.
 
 ## 6. Test, bakım ve sınırlar
 

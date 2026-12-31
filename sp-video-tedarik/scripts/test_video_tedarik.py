@@ -49,25 +49,30 @@ class TestSabitlerVeKomutlar(unittest.TestCase):
             self.assertIsNone(uyari)
 
 
-class TestKaynakAdaptorleri(unittest.TestCase):
+PEXELS_PAYLADAKI = {
+    "videos": [
+        {
+            "id": 42,
+            "width": 1920,
+            "height": 1080,
+            "duration": 12.0,
+            "url": "https://pexels.com/video/42",
+            "image": "https://pexels.com/poster.jpg",
+            "video_files": [
+                {"file_type": "video/mp4", "width": 1920, "height": 1080, "url": "https://pexels.com/v.mp4"}
+            ],
+        }
+    ]
+}
+
+
+class _PexelsMock(unittest.TestCase):
     def setUp(self):
         os.environ["PEXELS_API_KEY"] = "test-anahtar"
-        self.pexels_payladaki = {
-            "videos": [
-                {
-                    "id": 123,
-                    "width": 1920,
-                    "height": 1080,
-                    "duration": 15.0,
-                    "url": "https://pexels.com/video/123",
-                    "image": "https://pexels.com/poster.jpg",
-                    "video_files": [
-                        {"file_type": "video/mp4", "width": 1920, "height": 1080, "url": "https://pexels.com/v.mp4"}
-                    ],
-                }
-            ]
-        }
-        _dummy_response(self.pexels_payladaki)
+        _dummy_response(PEXELS_PAYLADAKI)
+
+
+class TestKaynakAdaptorleri(_PexelsMock):
 
     def test_pexels_ara_serbest_ticari(self):
         sonuclar = vt.kaynaktan_ara("pexels", "ofis", 2, yon="landscape", min_genislik=1920)
@@ -194,6 +199,21 @@ class TestOnayVeDenetle(unittest.TestCase):
             self.assertEqual(ctx.exception.kod, vt.CIKIS_BULUNAMADI)
 
 
+class TestAramaAkisi(_PexelsMock):
+
+    def test_ara_json_yazar_ve_sure_araligi(self):
+        with tempfile.TemporaryDirectory() as td:
+            cikti = Path(td) / "arama.json"
+            args = argparse_namespace(konu="ofis", kaynak="pexels", cikti=str(cikti), min_sure=5, max_sure=30)
+            rc = vt.cmd_ara(args)
+            self.assertEqual(rc, vt.CIKIS_BASARILI)
+            self.assertTrue(cikti.is_file())
+            veri = json.loads(cikti.read_text(encoding="utf-8"))
+            self.assertEqual(veri["sonuclar"][0]["kimlik"], "42")
+        self.assertEqual(vt._sure_araligi("0,15"), (0.0, 15.0))
+        self.assertEqual(vt._sure_araligi("15"), (0.0, 15.0))
+
+
 class TestYeniKapilar(unittest.TestCase):
     def test_ai_icerik_tespiti(self):
         self.assertTrue(vt.ai_icerik_mi("AI generated forest"))
@@ -218,11 +238,16 @@ class TestYeniKapilar(unittest.TestCase):
                 vt.cmd_indir(args)
             self.assertEqual(ctx.exception.kod, vt.CIKIS_TICARI)
 
-    def test_mixkit_restricted_kaydet_reddedilir(self):
-        args = argparse_namespace(url=None, dosya="yok.mp4", sayfa_url="https://mixkit.co/free-stock-video/x/", lisans="Stock Video Restricted License")
-        with self.assertRaises(vt.AracHatasi) as ctx:
-            vt.cmd_kaydet(args)
-        self.assertEqual(ctx.exception.kod, vt.CIKIS_TICARI)
+    def test_kaydet_lisans_kapilari(self):
+        durumlar = [
+            {"sayfa_url": "https://mixkit.co/free-stock-video/x/", "lisans": "Stock Video Restricted License", "lisans_sinifi": vt.LISANS_SERBEST_TICARI},
+            {"lisans": "CC0", "lisans_sinifi": vt.LISANS_KOSULLU},
+        ]
+        for ek in durumlar:
+            args = argparse_namespace(url=None, dosya="yok.mp4", **ek)
+            with self.assertRaises(vt.AracHatasi) as ctx:
+                vt.cmd_kaydet(args)
+            self.assertEqual(ctx.exception.kod, vt.CIKIS_TICARI)
 
     def test_denetle_sha256_uyusmazsa_onay_gecersiz(self):
         with tempfile.TemporaryDirectory() as td:
@@ -259,7 +284,7 @@ class TestFfmpegEntegrasyon(unittest.TestCase):
             self.assertEqual(fps, 30)
 
             cikti = klasor / "out.mp4"
-            vt.sessi_ve_kodla(kaynak, cikti, crf=24)
+            vt.sessi_ve_kodla(kaynak, cikti, {"crf": 24})
             self.assertTrue(cikti.is_file())
             g2, y2, s2, fps2 = vt.video_olcu(cikti)
             self.assertEqual(g2, 640)
@@ -307,6 +332,8 @@ def argparse_namespace(**kwargs):
         "url": None, "sayfa_url": None, "lisans": None, "lisans_sinifi": vt.LISANS_SERBEST_TICARI,
         "yontem": "api", "karar": "uygun", "onaylayan": "Test", "not_metni": "",
         "ai_dahil": False, "max_boyut_mb": vt.AZAMI_BOYUT_MB, "feragatname_kabul": False,
+        "sesli": False, "cikti": vt.ARAMA_ADI, "min_sure": None, "max_sure": None,
+        "arama": vt.ARAMA_ADI, "referer": None, "varlik_url": None,
     }
     defaults.update(kwargs)
     return type("NS", (), defaults)()
