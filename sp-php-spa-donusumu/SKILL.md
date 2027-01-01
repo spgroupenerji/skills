@@ -1,7 +1,7 @@
 ---
 name: sp-php-spa-donusumu
 description: "Yalnız kullanıcı manuel tetiklerse yükle: PHP sayfa/API yapısını derlemeli SPA'ya dönüştür: rota eşleme, JSON API, oturum/CSRF, kesintisiz geçiş. Kullan: PHP'yi SPA'ya çevir. Kullanma: sıfırdan SPA, tasarım."
-version: "v202701020207"
+version: "v202701020241"
 ---
 
 # sp-php-spa-donusumu
@@ -70,5 +70,5 @@ Ayrıntı: [references/kabul-kapilari.md](references/kabul-kapilari.md).
 
 ## 6. Sınır ve references
 
-6.1. Sınır: sıfırdan SPA kurulumu ve hedef ağaç `sp-kod-dizin-yapisi`, yapısal UI `sp-dizayn-web-uygulama`, estetik dil `sp-zen-dizayn` alanındadır; bu beceri yalnız PHP yapısından dönüşümü bağlar.
+6.1. Sınır: sıfırdan SPA kurulumu ve hedef ağaç `sp-kod-dizin-yapisi`, yapısal UI `sp-dizayn-uygulama`, estetik dil `sp-zen-dizayn` alanındadır; bu beceri yalnız PHP yapısından dönüşümü bağlar.
 6.2. References: [donusum-adimlari](references/donusum-adimlari.md), [kabul-kapilari](references/kabul-kapilari.md).

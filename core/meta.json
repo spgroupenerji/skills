@@ -11,15 +11,9 @@
     "composes": [{ "skill": "sp-kod-dizin-yapisi", "mode": "required" }],
     "elIle": true
   },
-  "sp-dizayn-web-uygulama": {
-    "tetikler": ["panel", "panel arayüzü", "panel ekranı", "dashboard tasarımı", "scada", "bileşen tasarımı", "yapısal tasarımı"],
-    "olumsuzTetikler": ["tanıtım sitesi", "landing", "masaüstü", "statik site"],
-    "composes": [],
-    "elIle": true
-  },
-  "sp-dizayn-masaustu": {
-    "tetikler": ["gpui arayüzü", "masaüstü pencere", "masaüstü panel yerleşimi", "bileşen durumları"],
-    "olumsuzTetikler": ["yalnız estetik", "sadece rust mimarisi", "web sitesi", "panel arayüzü"],
+  "sp-dizayn-uygulama": {
+    "tetikler": ["panel", "panel arayüzü", "panel ekranı", "dashboard tasarımı", "scada", "bileşen tasarımı", "yapısal tasarımı", "gpui arayüzü", "masaüstü pencere", "masaüstü panel yerleşimi", "bileşen durumları"],
+    "olumsuzTetikler": ["tanıtım sitesi", "landing", "statik site", "salt estetik", "yalnız estetik", "sadece rust mimarisi"],
     "composes": [],
     "elIle": true
   },

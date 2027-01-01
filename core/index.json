@@ -1,78 +1,40 @@
 {
   "surum": 1,
   "kaynakOzetleri": {
-    "sp-dizayn-masaustu": "6b085453c8ede18bbd49db0cbf435dc0809adc2c17012a08ac2060a2f26f2669",
-    "sp-dizayn-web-uygulama": "6fb9dafcaf15a4390a0bce73e68848f7c4eb00be82225beb5b007abd29f7213d",
+    "sp-dizayn-uygulama": "86af1f680266a3aeef4314d837793964ea98511e8867459d622df53493ab29fc",
     "sp-google-web-ai": "e90c71dde189999c8d875497f10a4158406f4a14a2eb281dd5c6a664d0a64fd5",
     "sp-gorsel-tedarik": "ee7a87d21f17cf7bd40ba3871d36eed269a3ca268a70631c7be1c075bb630ba4",
-    "sp-kod-dizin-yapisi": "6e805a6cb14bacec5eba809ec5dc9764c1daf67c488238dc2481116f556bba25",
+    "sp-kod-dizin-yapisi": "e2b1e8c027a11978d3cc87e95f6cb8fdc6b4b814c3cf41eb07b98ed827e07ccd",
     "sp-kutuphane-ara": "82312108e069ddfcaebd304d59f1bde382786166167b3d8ecab5a81cb7a90d9e",
-    "sp-php-spa-donusumu": "f991baef388380cd2ba9700da0db803dfcc0e2ab29c4d5c92d50aa8636344062",
+    "sp-php-spa-donusumu": "8ee4562afd7bbc4b83b994544e62e4502361a2ccc162a6ec2b939be6598b25e1",
     "sp-video-tedarik": "5a8682ef0d37745cf3e2974b5737c6cd660bc43f131d0d31e42ec0517547ff84",
-    "sp-zen-dizayn": "41403f9e924916a8a890b1cd0cdeb970053a36a47fd8e00ab3d0e89d11440919"
+    "sp-zen-dizayn": "3d3a2524f57f6637a25a7666032984cd9b360286efa4a3492273898311b3ede5"
   },
   "skilller": [
     {
-      "id": "sp-dizayn-masaustu",
-      "ad": "sp-dizayn-masaustu",
-      "aciklama": "Yalnız kullanıcı manuel tetiklerse yükle: GPUI masaüstü arayüzünün yapısal tasarımı: tema tokenları, erişilebilirlik. Kullan: GPUI arayüzü, pencere yerleşimi, bileşen durumları. Kullanma: salt estetik, salt Rust mimarisi.",
-      "surum": "v202701020103",
-      "yol": "sp-dizayn-masaustu/SKILL.md",
-      "aciklamaKarakter": 221,
+      "id": "sp-dizayn-uygulama",
+      "ad": "sp-dizayn-uygulama",
+      "aciklama": "Yalnız kullanıcı manuel tetiklerse yükle: Web panel ve GPUI masaüstü yapısal tasarımı: Tailwind ölçeği, tek ikon sağlayıcı, tema tokenı, erişilebilirlik. Kullan: panel, dashboard, SCADA, GPUI pencere. Kullanma: tanıtım sitesi, salt estetik.",
+      "surum": "v202701020241",
+      "yol": "sp-dizayn-uygulama/SKILL.md",
+      "aciklamaKarakter": 240,
       "govde": {
-        "satir": 96,
-        "karakter": 7314,
-        "tahminToken": 1829
+        "satir": 64,
+        "karakter": 17412,
+        "tahminToken": 4353
       },
       "referanslar": [
         {
           "yol": "references/erisilebilirlik-hareket.md",
-          "bayt": 5376
+          "bayt": 9300
         },
         {
-          "yol": "references/tema-token.md",
-          "bayt": 6639
+          "yol": "references/masaustu.md",
+          "bayt": 11769
         },
         {
-          "yol": "references/yerlesim-pencere.md",
-          "bayt": 5536
-        }
-      ],
-      "tetikler": [
-        "gpui arayüzü",
-        "masaüstü pencere",
-        "masaüstü panel yerleşimi",
-        "bileşen durumları"
-      ],
-      "olumsuzTetikler": [
-        "yalnız estetik",
-        "sadece rust mimarisi",
-        "web sitesi",
-        "panel arayüzü"
-      ],
-      "composes": [],
-      "elIle": true
-    },
-    {
-      "id": "sp-dizayn-web-uygulama",
-      "ad": "sp-dizayn-web-uygulama",
-      "aciklama": "Yalnız kullanıcı manuel tetiklerse yükle: Oturumlu panel arayüzünün yapısal tasarımı: kabuk, yoğunluk, tipografi, durum renkleri, WCAG 2.2 AA. Kullan: panel ekranı, SCADA/dashboard. Kullanma: tanıtım sitesi, salt estetik.",
-      "surum": "v202701020207",
-      "yol": "sp-dizayn-web-uygulama/SKILL.md",
-      "aciklamaKarakter": 221,
-      "govde": {
-        "satir": 123,
-        "karakter": 12661,
-        "tahminToken": 3166
-      },
-      "referanslar": [
-        {
-          "yol": "references/erisilebilirlik-hareket.md",
-          "bayt": 6239
-        },
-        {
-          "yol": "references/token-bilesenler.md",
-          "bayt": 12539
+          "yol": "references/web-bilesenler.md",
+          "bayt": 13231
         }
       ],
       "tetikler": [
@@ -82,13 +44,19 @@
         "dashboard tasarımı",
         "scada",
         "bileşen tasarımı",
-        "yapısal tasarımı"
+        "yapısal tasarımı",
+        "gpui arayüzü",
+        "masaüstü pencere",
+        "masaüstü panel yerleşimi",
+        "bileşen durumları"
       ],
       "olumsuzTetikler": [
         "tanıtım sitesi",
         "landing",
-        "masaüstü",
-        "statik site"
+        "statik site",
+        "salt estetik",
+        "yalnız estetik",
+        "sadece rust mimarisi"
       ],
       "composes": [],
       "elIle": true
@@ -265,13 +233,13 @@
       "id": "sp-kod-dizin-yapisi",
       "ad": "sp-kod-dizin-yapisi",
       "aciklama": "Yalnız kullanıcı manuel tetiklerse yükle: PHP site, PHP+Python panel, derlemeli SPA (Node yalnız derlemede) ve masaüstü için kod dizin yapısı. Kullan: dizin yapısı, proje iskeleti, dosya düzeni. Kullanma: tasarım, API ayrıntısı.",
-      "surum": "v202701020207",
+      "surum": "v202701020241",
       "yol": "sp-kod-dizin-yapisi/SKILL.md",
       "aciklamaKarakter": 228,
       "govde": {
         "satir": 174,
-        "karakter": 14900,
-        "tahminToken": 3725
+        "karakter": 14873,
+        "tahminToken": 3719
       },
       "referanslar": [
         {
@@ -354,13 +322,13 @@
       "id": "sp-php-spa-donusumu",
       "ad": "sp-php-spa-donusumu",
       "aciklama": "Yalnız kullanıcı manuel tetiklerse yükle: PHP sayfa/API yapısını derlemeli SPA'ya dönüştür: rota eşleme, JSON API, oturum/CSRF, kesintisiz geçiş. Kullan: PHP'yi SPA'ya çevir. Kullanma: sıfırdan SPA, tasarım.",
-      "surum": "v202701020207",
+      "surum": "v202701020241",
       "yol": "sp-php-spa-donusumu/SKILL.md",
       "aciklamaKarakter": 207,
       "govde": {
         "satir": 69,
-        "karakter": 7178,
-        "tahminToken": 1795
+        "karakter": 7174,
+        "tahminToken": 1794
       },
       "referanslar": [
         {
@@ -455,13 +423,13 @@
       "id": "sp-zen-dizayn",
       "ad": "sp-zen-dizayn",
       "aciklama": "Yalnız kullanıcı manuel tetiklerse yükle: Apple'ın klasik iPhone dönemi sakin renk, cömert boşluk, sade tasarım hissi. Kullan: zen/minimal estetik, sade ama sıcak, az çok denildiğinde. Kullanma: bileşen/kod uygulaması işinde.",
-      "surum": "v202701020207",
+      "surum": "v202701020241",
       "yol": "sp-zen-dizayn/SKILL.md",
       "aciklamaKarakter": 225,
       "govde": {
         "satir": 73,
-        "karakter": 4613,
-        "tahminToken": 1154
+        "karakter": 4611,
+        "tahminToken": 1153
       },
       "referanslar": [],
       "tetikler": [

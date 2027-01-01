@@ -1,6 +1,6 @@
 # Bench kayıtları
 
-Ölçüm: `node core/sp-core.mjs bench [--gate]` — `cases.json` (55 vaka: skill başına 3 dev + 2 heldout
+Ölçüm: `node core/sp-core.mjs bench [--gate]` — `cases.json` (51 vaka: skill başına 3 dev + 2 heldout
 olumlu, 8 olumsuz, 2 sınır). Sayım: hit = beklenen skill birincil top-5 içinde; `composes`
 pointer'ları nötr; beklenti dışı birincil öneri yanlış tetiktir. Baz çizgisi: 3×(ad token) +
 1×(açıklama token) örtüşmesi, puan > 0 kapısı, en çok 5.
@@ -154,3 +154,16 @@ azaltıldı ve `sp-gorsel-tedarik-dev4` dev vakası eklendi — 9 skill, 56 vaka
 Hüküm: **seviye 1** — doğru@5 %100 ≥ %50 tabanı; yanlış tetik %0 ≤ %35 tavanı ve bazın (%82) altında.
 Önceki iki sapma (`heldout` `sp-gorsel-tedarik-held2` eksik; `dev` `sp-video-tedarik-dev3` çift öneri)
 bu turda kapandı; kalan sapma yok.
+
+## sp-dizayn-uygulama birleşimi — 2027-01-02
+
+`sp-dizayn-web-uygulama` ve `sp-dizayn-masaustu` tek beceride (`sp-dizayn-uygulama`) birleştirildi;
+web ve masaüstü vakaları birleşik beceriye 3 dev + 2 heldout olarak taşındı (8 skill, 51 vaka).
+Açıklama toplamı 499 → 447 token; tetik ve açıklamalarda ek ayar yapılmadı:
+
+| Küme | Resolver doğru@5 | Resolver yanlış | Baz doğru@5 | Baz yanlış |
+| --- | --- | --- | --- | --- |
+| dev (n=31) | %100 | %0 | %100 | %87 |
+| heldout (n=20) | %100 | %0 | %100 | %80 |
+
+Hüküm: **seviye 1** — doğru@5 %100 ≥ %50 tabanı; yanlış tetik %0 ≤ %35 tavanı ve bazın (%87/%80) altında.

@@ -1,7 +1,7 @@
 ---
 name: sp-kod-dizin-yapisi
 description: "Yalnız kullanıcı manuel tetiklerse yükle: PHP site, PHP+Python panel, derlemeli SPA (Node yalnız derlemede) ve masaüstü için kod dizin yapısı. Kullan: dizin yapısı, proje iskeleti, dosya düzeni. Kullanma: tasarım, API ayrıntısı."
-version: "v202701020207"
+version: "v202701020241"
 ---
 
 # sp-kod-dizin-yapisi
@@ -18,7 +18,7 @@ Kodun hangi dizinde ve dosyada yaşayacağını tek desenle belirler. Dört yap�
 0.2. Değişmezler: güvenlik, veri bütünlüğü, sır yönetimi ve Türkçe imlâ her modda korunur; dizin düzeni bu kuralları gevşetmez.
 0.3. Bilgi: sürüm, API ve davranış varsayılmaz; çalışma anında doğrulanır, doğrulanamayan bilgi "doğrulanmalı" etiketiyle verilir.
 0.4. Yeni proje bu iskeletle açılır; mevcut proje bu ağaca göre denetlenir, bilinçli fark gerekçesiyle kayda geçer.
-0.5. Bu beceri dizin yerleşimi ve dosya adı sözleşmesini bağlar; görsel tasarım `sp-dizayn-web-uygulama` / `sp-dizayn-masaustu`, estetik dil `sp-zen-dizayn`, PHP'den SPA'ya geçiş `sp-php-spa-donusumu` alanındadır.
+0.5. Bu beceri dizin yerleşimi ve dosya adı sözleşmesini bağlar; görsel tasarım `sp-dizayn-uygulama`, estetik dil `sp-zen-dizayn`, PHP'den SPA'ya geçiş `sp-php-spa-donusumu` alanındadır.
 
 ## 1. Ortak omurga (web yapıları)
 

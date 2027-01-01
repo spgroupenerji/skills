@@ -1,11 +1,11 @@
 # Token ve Bileşen Spesifikasyonları
 
-> `sp-dizayn-web-uygulama` becerisinin eki. Boşluk, tipografi, renk ve yoğunluk ölçeklerini; buton, form, tablo, modal, panel ve durum bileşenlerinin saf Tailwind sınıf spec'lerini taşır. Çelişkide beceri gövdesi kazanır.
+> `sp-dizayn-uygulama` becerisinin web kolu eki. Boşluk, tipografi, renk ve yoğunluk ölçeklerini; buton, form, tablo, modal, panel ve durum bileşenlerinin saf Tailwind sınıf spec'lerini taşır. Çelişkide beceri gövdesi kazanır.
 > Doğrulama: güncel Tailwind CSS sözdizimi ve Standalone CLI kullanımı çalışma anında Context7 veya resmî dokümandan doğrulanır; beceriye gömülü sürüm, SRI veya tarih taşınmaz.
 
 ## 1. Teslim bloğu
 
-Stil doğrudan şablon dosyalarında Tailwind CSS yerleşik sınıflarıyla yazılır; üretim CSS dosyası Node gerektirmeyen Tailwind Standalone CLI tarafından tek giriş (`@import "tailwindcss";`) üzerinden derlenir. Elle yazılmış CSS dosyası, `:root` tokenları ve özel `@theme` yarıçap/renk tanımları yoktur.
+Stil doğrudan şablon dosyalarında Tailwind CSS yerleşik sınıflarıyla yazılır; üretim CSS dosyası Node gerektirmeyen Tailwind Standalone CLI tarafından tek giriş (`@import "tailwindcss";`) üzerinden derlenir. Elle yazılmış CSS dosyası, `:root` tokenları ve özel `@theme` yarıçap/renk tanımları yoktur. Üretim CSS çıktısı yalnız kullanıcı açıkça istediğinde veya teslim/yayın adımında derlenir; geliştirme sırasında her değişiklikten sonra derleme çalıştırılmaz.
 
 ```html
 <link rel="stylesheet" href="/assets/css/tailwind.css">
@@ -13,8 +13,9 @@ Stil doğrudan şablon dosyalarında Tailwind CSS yerleşik sınıflarıyla yaz�
 <!-- @{dogrulanmis-surum} ve @{sri}: çalışma anında resmî kaynaktan doğrulanan sabit değerler; beceriye gömülmez. -->
 ```
 
-- Yalnız yerleşik Tailwind ölçeği kullanılır: `rounded-lg` (`0.5rem`) ve `rounded-xl` (`0.75rem`) yerleşik sınıflardır; özel `rounded-kutu` / `rounded-panel` tokenları üretilmez.
+- Yalnız yerleşik Tailwind ölçeği kullanılır: `rounded-lg` (`0.5rem`), `rounded-xl` (`0.75rem`) ve rozet için `rounded-full` yerleşik sınıflardır; özel `rounded-kutu` / `rounded-panel` tokenları üretilmez.
 - Renk `--color-*` altında yeniden tanımlanmaz; doğrudan Tailwind paletinden seçilir.
+- Kırılımlar yalnız Tailwind varsayılan ekran ölçeğinden (`sm`, `md`, `lg`, `xl`, `2xl`) seçilir; özel kırılım veya keyfi genişlik değeri yazılmaz.
 - `@tailwindcss/browser` (Play CDN) resmî dokümanlara göre yalnız yerel geliştirme içindir; üretimde kullanılmaz.
 - Sürümler sabittir; release kapısında harici `<script>` etiketi `integrity` (SRI) ve `crossorigin="anonymous"` taşır; satır içi olay özniteliği kullanılmaz.
 
@@ -24,6 +25,7 @@ Stil doğrudan şablon dosyalarında Tailwind CSS yerleşik sınıflarıyla yaz�
 | --- | --- | --- |
 | `p-1`, `gap-1` | 4px | ikon-metin arası, rozet içi |
 | `p-2`, `gap-2` | 8px | buton içi, form içi |
+| `p-3`, `gap-3` | 12px | kompakt grup, form alanları arası |
 | `p-4`, `gap-4` | 16px | kart içi, hücre dikey dolgusu |
 | `p-6`, `gap-6` | 24px | panel içi |
 | `p-8`, `gap-8` | 32px | bölüm arası |
@@ -55,7 +57,7 @@ Stil doğrudan şablon dosyalarında Tailwind CSS yerleşik sınıflarıyla yaz�
 | --- | --- | --- |
 | Sayfa zemini | `bg-slate-50` | `<main>` |
 | Yüzey | `bg-white` | panel, tablo, form |
-| Kenar | `border-slate-200` | panel ve ayırıcı |
+| Kenar | `border-slate-200` | dekoratif panel ve ayırıcı |
 | Ana metin | `text-slate-900` | gövde |
 | İkincil metin | `text-slate-600` | AA; `slate-400/500` yalnız dekoratif |
 | Primary CTA | `bg-slate-900 text-white hover:bg-slate-800` | tek vurgu yüzeyi |
@@ -64,7 +66,7 @@ Stil doğrudan şablon dosyalarında Tailwind CSS yerleşik sınıflarıyla yaz�
 | Hata | `bg-rose-50 text-rose-800 border-rose-200` | rozet |
 | Bilgi | `bg-sky-50 text-sky-800 border-sky-200` | rozet |
 
-- Tablo başlangıç noktasıdır; her çift ölçülür: metin ≥4,5:1, büyük metin ≥3:1, bileşen kenarı ve odak ≥3:1.
+- Tablo başlangıç noktasıdır; her çift ölçülür: metin ≥4,5:1, büyük metin ≥3:1, etkileşimli bileşen kenarı ve odak ≥3:1 (dekoratif panel/ayırıcı çizgisi bu kapsam dışıdır).
 - Eşiği geçmeyen çift bir koyu adıma taşınır (`text-*-700` → `text-*-800`).
 - Yüzeyin en az %90'ı nötrdür; durum rengi sayfa bazında değişmez.
 
@@ -75,7 +77,7 @@ Stil doğrudan şablon dosyalarında Tailwind CSS yerleşik sınıflarıyla yaz�
 | Süre / eğri | 150ms / ease-out | `duration-150 ease-out` |
 | Bası | 0.95 ölçek | `active:scale-95` |
 | Geçiş özelliği | transform, opacity | `transition-transform` |
-| Azaltılmış hareket | geçiş yok | `motion-reduce:transition-none motion-reduce:transform-none` |
+| Azaltılmış hareket | geçiş yok | `motion-reduce:transition-none motion-reduce:transform-none motion-reduce:animate-none` |
 | Üst çubuk / sidebar | 56px / 256px (daraltılmış 64px) | `h-14`, `w-64`, `w-16` |
 | Veri tablosu / liste / form satırı | 40 / 48 / 40 px | `h-10`, `h-12`, `h-10` |
 | Yoğun telemetri satırı (muaf yüzey) | 32px | `h-8` |
@@ -99,11 +101,11 @@ Bu değerler sayfa türüne göre değişmez; yalnız tanımlı muaf yüzey 32px
 ```html
 <label for="eposta" class="block text-sm font-medium text-slate-700">E-posta</label>
 <input id="eposta" name="eposta" type="email" aria-invalid="true" aria-describedby="eposta-hata"
-       class="mt-1 block h-10 w-full rounded-lg border border-rose-400 bg-white px-3 text-sm text-slate-900 focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/30">
+       class="mt-1 block h-10 w-full rounded-lg border border-rose-600 bg-white px-3 text-sm text-slate-900 focus-visible:border-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 focus-visible:ring-offset-2">
 <p id="eposta-hata" class="mt-1 text-sm text-rose-600">Geçerli bir e-posta adresi girin.</p>
 ```
 
-- Normal alan: `border-slate-300` ve odakta `focus:ring-slate-500/30`; hata alanı yukarıdaki gibi `rose` olur.
+- Normal alan: `border-slate-500` ve odakta `focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2`; hata alanı yukarıdaki gibi `rose-600` sınır ve halkayla olur.
 - Her alan görünür etiketlidir; `placeholder` etiket yerine geçmez.
 - Yardım metni `mt-1 text-xs text-slate-600`; zorunlu alan `required` + görünür "Zorunlu" işareti taşır.
 
@@ -172,7 +174,7 @@ Bu değerler sayfa türüne göre değişmez; yalnız tanımlı muaf yüzey 32px
 ### 6.6 Durum rozeti
 
 ```html
-<span class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800">
+<span class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-800">
   <iconify-icon icon="lucide:circle-check" aria-hidden="true" class="text-xs"></iconify-icon>
   Başarılı
 </span>
@@ -191,7 +193,7 @@ Bu değerler sayfa türüne göre değişmez; yalnız tanımlı muaf yüzey 32px
 </div>
 ```
 
-- İskelet: `animate-pulse rounded bg-slate-200` bloklar; sarmalayıcı `aria-busy="true"` taşır.
+- İskelet: `animate-pulse rounded-lg bg-slate-200` bloklar; sarmalayıcı `aria-busy="true"` taşır.
 - Hata: `role="alert"` + Türkçe mesaj + "Yeniden dene" butonu.
 - Çevrimdışı: `<main>` üstünde kalıcı `role="status"` şerit; veri son geçerli hâliyle gösterilir.
 

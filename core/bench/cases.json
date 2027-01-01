@@ -11,17 +11,11 @@
   { "id": "sp-php-spa-donusumu-held1", "text": "sp-php-spa-donusumu yükle: sunucu render sayfalarımızı SPA rotalarına nasıl eşleriz?", "expect": ["sp-php-spa-donusumu"], "kind": "positive", "kumesi": "heldout" },
   { "id": "sp-php-spa-donusumu-held2", "text": "PHP tabanlı yapıyı sp-php-spa-donusumu ile tek sayfa uygulamaya dönüştür", "expect": ["sp-php-spa-donusumu"], "kind": "positive", "kumesi": "heldout" },
 
-  { "id": "sp-dizayn-web-uygulama-dev1", "text": "sp-dizayn-web-uygulama kullan: panel arayüzü tasarımı yap, kalıcı sol menü ve yoğun tablolar olsun", "expect": ["sp-dizayn-web-uygulama"], "kind": "positive", "kumesi": "dev" },
-  { "id": "sp-dizayn-web-uygulama-dev2", "text": "sp-dizayn-web-uygulama kullan: yönetim ekranları için panel ekranı ve bileşen tasarımı çalışalım", "expect": ["sp-dizayn-web-uygulama"], "kind": "positive", "kumesi": "dev" },
-  { "id": "sp-dizayn-web-uygulama-dev3", "text": "sp-dizayn-web-uygulama kullan: scada dashboard ekranlarının durum renklerini ve tipografisini düzenle", "expect": ["sp-dizayn-web-uygulama"], "kind": "positive", "kumesi": "dev" },
-  { "id": "sp-dizayn-web-uygulama-held1", "text": "sp-dizayn-web-uygulama kullan: oturumlu uygulamanın dashboard tasarımı tutarsız, bileşen davranışlarını standardize et", "expect": ["sp-dizayn-web-uygulama"], "kind": "positive", "kumesi": "heldout" },
-  { "id": "sp-dizayn-web-uygulama-held2", "text": "sp-dizayn-web-uygulama kullan: panelde yükleme ve hata durumlarını gösteren bileşen tasarımı gerekli", "expect": ["sp-dizayn-web-uygulama"], "kind": "positive", "kumesi": "heldout" },
-
-  { "id": "sp-dizayn-masaustu-dev1", "text": "sp-dizayn-masaustu kullan: gpui arayüzü için tema token disiplini ve pencere yerleşimi tasarla", "expect": ["sp-dizayn-masaustu"], "kind": "positive", "kumesi": "dev" },
-  { "id": "sp-dizayn-masaustu-dev2", "text": "sp-dizayn-masaustu kullan: masaüstü pencere ve panel yerleşimi için bileşen durumları belirle", "expect": ["sp-dizayn-masaustu"], "kind": "positive", "kumesi": "dev" },
-  { "id": "sp-dizayn-masaustu-dev3", "text": "sp-dizayn-masaustu kullan: gpui masaüstü pencere yerleşimi ve bileşen durumlarını tasarla", "expect": ["sp-dizayn-masaustu"], "kind": "positive", "kumesi": "dev" },
-  { "id": "sp-dizayn-masaustu-held1", "text": "sp-dizayn-masaustu kullan: masaüstü uygulamanın ikon kataloğu ve tipografisini düzenle", "expect": ["sp-dizayn-masaustu"], "kind": "positive", "kumesi": "heldout" },
-  { "id": "sp-dizayn-masaustu-held2", "text": "sp-dizayn-masaustu kullan: gpui pencere durumları ve hareket kurallarını netleştir", "expect": ["sp-dizayn-masaustu"], "kind": "positive", "kumesi": "heldout" },
+  { "id": "sp-dizayn-uygulama-dev1", "text": "sp-dizayn-uygulama kullan: web panel arayüzü tasarımı yap, kalıcı sol menü ve yoğun tablolar olsun", "expect": ["sp-dizayn-uygulama"], "kind": "positive", "kumesi": "dev" },
+  { "id": "sp-dizayn-uygulama-dev2", "text": "sp-dizayn-uygulama kullan: gpui masaüstü uygulama için tema token disiplini ve pencere yerleşimi tasarla", "expect": ["sp-dizayn-uygulama"], "kind": "positive", "kumesi": "dev" },
+  { "id": "sp-dizayn-uygulama-dev3", "text": "sp-dizayn-uygulama kullan: scada dashboard ekranlarının durum renklerini ve tipografisini Tailwind ölçeğiyle düzenle", "expect": ["sp-dizayn-uygulama"], "kind": "positive", "kumesi": "dev" },
+  { "id": "sp-dizayn-uygulama-held1", "text": "sp-dizayn-uygulama kullan: oturumlu uygulamanın dashboard tasarımı tutarsız, bileşen davranışlarını standardize et", "expect": ["sp-dizayn-uygulama"], "kind": "positive", "kumesi": "heldout" },
+  { "id": "sp-dizayn-uygulama-held2", "text": "sp-dizayn-uygulama kullan: masaüstü uygulamanın ikon kataloğu, pencere durumları ve hareket kurallarını netleştir", "expect": ["sp-dizayn-uygulama"], "kind": "positive", "kumesi": "heldout" },
 
   { "id": "sp-gorsel-tedarik-dev1", "text": "site için telifsiz görsel bulup lisans kaydını tutalım", "expect": ["sp-gorsel-tedarik"], "kind": "positive", "kumesi": "dev" },
   { "id": "sp-gorsel-tedarik-dev2", "text": "elimizdeki görseli büyüt, piksel büyütme ile netleştir", "expect": ["sp-gorsel-tedarik"], "kind": "positive", "kumesi": "dev" },

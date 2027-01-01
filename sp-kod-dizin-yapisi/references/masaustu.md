@@ -1,6 +1,6 @@
 # masaustu — masaüstü uygulaması dizin sözleşmesi
 
-> Bu dosya `sp-kod-dizin-yapisi` becerisinin Rust/GPUI masaüstü uygulaması yapısının ayrıntısıdır. Arayüz tasarımı `sp-dizayn-masaustu` alanındadır; burada dizin ve bağımlılık sınırı tanımlanır.
+> Bu dosya `sp-kod-dizin-yapisi` becerisinin Rust/GPUI masaüstü uygulaması yapısının ayrıntısıdır. Arayüz tasarımı `sp-dizayn-uygulama` alanındadır; burada dizin ve bağımlılık sınırı tanımlanır.
 
 ## 1. Katman ve dizin sorumlulukları
 
