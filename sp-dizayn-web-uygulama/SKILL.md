@@ -1,7 +1,7 @@
 ---
 name: sp-dizayn-web-uygulama
 description: "Yalnız kullanıcı manuel tetiklerse yükle: Oturumlu panel arayüzünün yapısal tasarımı: kabuk, yoğunluk, tipografi, durum renkleri, WCAG 2.2 AA. Kullan: panel ekranı, SCADA/dashboard. Kullanma: tanıtım sitesi, salt estetik."
-version: "v202701020103"
+version: "v202701020207"
 ---
 
 # sp-dizayn-web-uygulama
@@ -13,7 +13,7 @@ Bu beceri yalnız kullanıcı manuel tetiklediğinde yüklenir: kullanıcı bece
 Oturumlu panel, gösterge tablosu ve uygulama ekranlarının yapısal tasarımı. Amaç dekorasyon değil **tam uygulama hissi**dir: her sayfa aynı kabuğu, aynı katalog bileşenlerini ve aynı davranışları taşır; kullanıcı yeni bir modülde hiçbir şeyi yeniden öğrenmez.
 
 - Öncelik: kullanıcının güncel yazılı talimatı > ana anayasa > platform mimari becerisi > bu beceri > estetik dil becerisi.
-- Sınır: bu beceri yapıyı ve davranışı tanımlar. Estetik dil (palet hissi, materyal, derinlik, hareket karakteri) `sp-zen-dizayn` alanıdır; statik tanıtım sitesi, backend, veritabanı ve dağıtım kapsam dışıdır; yalnız bunlar isteniyorsa yüklenmez. Vite+React SPA'nın derleme ve teslim hükümleri sp-mimari-web-spa'dadır.
+- Sınır: bu beceri yapıyı ve davranışı tanımlar. Estetik dil (palet hissi, materyal, derinlik, hareket karakteri) `sp-zen-dizayn` alanıdır; statik tanıtım sitesi, backend, veritabanı ve dağıtım kapsam dışıdır; yalnız bunlar isteniyorsa yüklenmez. Vite+React SPA'nın dizin yapısı, derleme ve teslim hükümleri sp-kod-dizin-yapisi'ndeki derlemeli SPA yapısındadır.
 
 ## Arayüz ve Tailwind CSS İlkeleri
 
@@ -113,7 +113,7 @@ Oturumlu panel, gösterge tablosu ve uygulama ekranlarının yapısal tasarımı
 10.5. Satır içi olay özniteliği (`hx-on`) kullanılmaz; CSP etkisi ve alternatif desen sürümün resmî dokümanından doğrulanır. Davranış `data-*` ve `js/app.js` sözleşmesiyle kurulur.
 10.6. CSP'de `script-src` ve `style-src 'self'` korunur; `script-src` içinde `unsafe-eval` ve üretimde Play CDN (`@tailwindcss/browser`) yoktur (Play CDN yalnız yerel geliştirme önizlemesinde geçici kullanılabilir, üretime Standalone CLI çıktısıyla çıkılır).
 10.7. Tailwind CSS sürüm sözdizimi ve Standalone CLI çıktısı çalışma anında Context7 veya resmî dokümandan doğrulanır.
-10.8. Vite+React SPA hedefinde derleme ve stil teslimi sp-mimari-web-spa hükmüne tabidir; bu bölümdeki Standalone CLI kuralları SPA'da uygulanmaz.
+10.8. Vite+React SPA hedefinde derleme ve stil teslimi sp-kod-dizin-yapisi SPA yapısı hükmüne tabidir; bu bölümdeki Standalone CLI kuralları SPA'da uygulanmaz.
 
 ## Kabul kapısı
 

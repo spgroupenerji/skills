@@ -1,7 +1,7 @@
 # Bench kayıtları
 
-Ölçüm: `node core/sp-core.mjs bench [--gate]` — `cases.json` (63 vaka: skill başına 3 dev + 2 heldout
-olumlu, 6 olumsuz, 2 sınır). Sayım: hit = beklenen skill birincil top-5 içinde; `composes`
+Ölçüm: `node core/sp-core.mjs bench [--gate]` — `cases.json` (55 vaka: skill başına 3 dev + 2 heldout
+olumlu, 8 olumsuz, 2 sınır). Sayım: hit = beklenen skill birincil top-5 içinde; `composes`
 pointer'ları nötr; beklenti dışı birincil öneri yanlış tetiktir. Baz çizgisi: 3×(ad token) +
 1×(açıklama token) örtüşmesi, puan > 0 kapısı, en çok 5.
 Kapı kuralı (spec §5.1, kullanıcı kararı 2026-12-15 ile mutlak tabanlara çevrildi): seviye 0 yalnız
@@ -115,3 +115,19 @@ iki olumsuz dev vakası eklendi (`neg-dev4`: "AI Modu nedir?"; `neg-dev5`: "web 
 Hüküm: **seviye 1** — doğru@5 %96 ≥ %50 tabanı; yanlış tetik %0 ≤ %35 tavanı ve bazın (%85) altında.
 Kalan iki sapma mevcut otomatik beceri vakalarıdır: heldout'ta `sp-gorsel-tedarik-held2` eksik,
 dev'de `sp-video-tedarik-dev3` çift öneri.
+
+## sp-mimari-* kaldırıldı, dizin yapısı ve SPA dönüşümü becerileri — 2027-01-02
+
+Kullanıcı kararıyla dört mimari beceri (`sp-mimari-web-site`, `sp-mimari-web-uygulama`,
+`sp-mimari-web-spa`, `sp-mimari-masaustu`) kaldırıldı; 20 olumlu vakası çıkarıldı ve yerine
+`sp-kod-dizin-yapisi` ile `sp-php-spa-donusumu` eklendi (5'er vaka; manuel beceri oldukları için
+vaka metinleri beceri adını taşır). Katalog, meta ve testler yeni adlara çevrildi — 9 skill, 55 vaka:
+
+| Küme | Resolver doğru@5 | Resolver yanlış | Baz doğru@5 | Baz yanlış |
+| --- | --- | --- | --- | --- |
+| dev (n=33) | %100 | %3 | %100 | %88 |
+| heldout (n=22) | %95 | %0 | %100 | %82 |
+
+Hüküm: **seviye 1** — doğru@5 %95 ≥ %50 tabanı; yanlış tetik %0 ≤ %35 tavanı ve bazın (%82) altında.
+Kalan iki sapma mevcut otomatik beceri vakalarıdır: heldout'ta `sp-gorsel-tedarik-held2` eksik,
+dev'de `sp-video-tedarik-dev3` çift öneri. Tetik ve açıklamalarda ayar yapılmadı.

@@ -2,16 +2,14 @@
   "surum": 1,
   "kaynakOzetleri": {
     "sp-dizayn-masaustu": "6b085453c8ede18bbd49db0cbf435dc0809adc2c17012a08ac2060a2f26f2669",
-    "sp-dizayn-web-uygulama": "fef1835eb35b58527c6b0f6ca8be5ce8979176639a04ae633739bb4f90cb9f07",
+    "sp-dizayn-web-uygulama": "6fb9dafcaf15a4390a0bce73e68848f7c4eb00be82225beb5b007abd29f7213d",
     "sp-google-web-ai": "e90c71dde189999c8d875497f10a4158406f4a14a2eb281dd5c6a664d0a64fd5",
     "sp-gorsel-tedarik": "9d5508a80e2e3fd55b30ac81d1591caa2bba09c3d1474796985238c90525c465",
+    "sp-kod-dizin-yapisi": "6e805a6cb14bacec5eba809ec5dc9764c1daf67c488238dc2481116f556bba25",
     "sp-kutuphane-ara": "82312108e069ddfcaebd304d59f1bde382786166167b3d8ecab5a81cb7a90d9e",
-    "sp-mimari-masaustu": "c25c211641ae15fe1612d4101ceb55116e5b2c3f8073f2e1675b16f642f871cf",
-    "sp-mimari-web-site": "af5ec628efd6470d27964969fb501ae6594ae63dd94282166858abd5d87b4aa8",
-    "sp-mimari-web-spa": "9b827bd5be5df45063c11537a0832062ffc5496354a0a9f64b13a151b1721edd",
-    "sp-mimari-web-uygulama": "9282d29381a4ec4b8f0fcc524b5e10a9b3a73241dce3de6cabcaacf7d72d0cb1",
+    "sp-php-spa-donusumu": "f991baef388380cd2ba9700da0db803dfcc0e2ab29c4d5c92d50aa8636344062",
     "sp-video-tedarik": "5a8682ef0d37745cf3e2974b5737c6cd660bc43f131d0d31e42ec0517547ff84",
-    "sp-zen-dizayn": "e60af8456a18e0ee25aa11ee79370c6306e8aa03dacd355e39b83d8530f0c06e"
+    "sp-zen-dizayn": "41403f9e924916a8a890b1cd0cdeb970053a36a47fd8e00ab3d0e89d11440919"
   },
   "skilller": [
     {
@@ -59,13 +57,13 @@
       "id": "sp-dizayn-web-uygulama",
       "ad": "sp-dizayn-web-uygulama",
       "aciklama": "Yalnız kullanıcı manuel tetiklerse yükle: Oturumlu panel arayüzünün yapısal tasarımı: kabuk, yoğunluk, tipografi, durum renkleri, WCAG 2.2 AA. Kullan: panel ekranı, SCADA/dashboard. Kullanma: tanıtım sitesi, salt estetik.",
-      "surum": "v202701020103",
+      "surum": "v202701020207",
       "yol": "sp-dizayn-web-uygulama/SKILL.md",
       "aciklamaKarakter": 221,
       "govde": {
         "satir": 123,
-        "karakter": 12605,
-        "tahminToken": 3152
+        "karakter": 12661,
+        "tahminToken": 3166
       },
       "referanslar": [
         {
@@ -255,6 +253,53 @@
       "elIle": false
     },
     {
+      "id": "sp-kod-dizin-yapisi",
+      "ad": "sp-kod-dizin-yapisi",
+      "aciklama": "Yalnız kullanıcı manuel tetiklerse yükle: PHP site, PHP+Python panel, derlemeli SPA (Node yalnız derlemede) ve masaüstü için kod dizin yapısı. Kullan: dizin yapısı, proje iskeleti, dosya düzeni. Kullanma: tasarım, API ayrıntısı.",
+      "surum": "v202701020207",
+      "yol": "sp-kod-dizin-yapisi/SKILL.md",
+      "aciklamaKarakter": 228,
+      "govde": {
+        "satir": 174,
+        "karakter": 14900,
+        "tahminToken": 3725
+      },
+      "referanslar": [
+        {
+          "yol": "references/masaustu.md",
+          "bayt": 5410
+        },
+        {
+          "yol": "references/php-python-panel.md",
+          "bayt": 6164
+        },
+        {
+          "yol": "references/php-site.md",
+          "bayt": 4969
+        },
+        {
+          "yol": "references/spa-derlemeli.md",
+          "bayt": 5531
+        }
+      ],
+      "tetikler": [
+        "dizin yapısı",
+        "kod dizin",
+        "proje iskeleti",
+        "dosya düzeni",
+        "klasör yapısı",
+        "sayfa dizini",
+        "api dizini"
+      ],
+      "olumsuzTetikler": [
+        "görsel tasarım",
+        "api sözleşmesi",
+        "spa dönüşümü"
+      ],
+      "composes": [],
+      "elIle": true
+    },
+    {
       "id": "sp-kutuphane-ara",
       "ad": "sp-kutuphane-ara",
       "aciklama": "Yalnız kullanıcı manuel tetiklerse yükle: 'hazır kütüphane/araç var mı, ne kullanalım, sıfırdan mı yazalım'. Kullan: sp-kutuphane-ara, kütüphane ara, ekosistem araştır, build vs buy. Kullanma: seçilmiş aracı kurma, hata düzeltme.",
@@ -297,269 +342,43 @@
       "elIle": true
     },
     {
-      "id": "sp-mimari-masaustu",
-      "ad": "sp-mimari-masaustu",
-      "aciklama": "Yalnız kullanıcı manuel tetiklerse yükle: Rust/GPUI masaüstü mimarisi: katman, bağımlılık, sidecar, eşzamanlılık, SQLite, MCP, release exe. Kullan: yeni uygulama, katman kararı, SQLite göçü. Kullanma: görsel tasarım, web/panel.",
-      "surum": "v202701020103",
-      "yol": "sp-mimari-masaustu/SKILL.md",
-      "aciklamaKarakter": 227,
+      "id": "sp-php-spa-donusumu",
+      "ad": "sp-php-spa-donusumu",
+      "aciklama": "Yalnız kullanıcı manuel tetiklerse yükle: PHP sayfa/API yapısını derlemeli SPA'ya dönüştür: rota eşleme, JSON API, oturum/CSRF, kesintisiz geçiş. Kullan: PHP'yi SPA'ya çevir. Kullanma: sıfırdan SPA, tasarım.",
+      "surum": "v202701020207",
+      "yol": "sp-php-spa-donusumu/SKILL.md",
+      "aciklamaKarakter": 207,
       "govde": {
-        "satir": 128,
-        "karakter": 13550,
-        "tahminToken": 3388
+        "satir": 69,
+        "karakter": 7178,
+        "tahminToken": 1795
       },
       "referanslar": [
         {
-          "yol": "references/artefakt-ve-temizlik.md",
-          "bayt": 3985
+          "yol": "references/donusum-adimlari.md",
+          "bayt": 5181
         },
         {
           "yol": "references/kabul-kapilari.md",
-          "bayt": 4192
-        },
-        {
-          "yol": "references/mcp-arac-guvenlik.md",
-          "bayt": 4902
-        },
-        {
-          "yol": "references/mcp-tasima-ipc.md",
-          "bayt": 5271
-        },
-        {
-          "yol": "references/performans.md",
-          "bayt": 2376
-        },
-        {
-          "yol": "references/platform-ci.md",
-          "bayt": 3265
-        },
-        {
-          "yol": "references/surum-damgasi.md",
-          "bayt": 3167
-        },
-        {
-          "yol": "references/surumler-ve-bagimlilik.md",
-          "bayt": 3719
-        },
-        {
-          "yol": "references/uretim-betigi.md",
-          "bayt": 4597
-        },
-        {
-          "yol": "references/veri-tabani-sqlite.md",
-          "bayt": 5590
+          "bayt": 2292
         }
       ],
       "tetikler": [
-        "gpui",
-        "rust masaüstü",
-        "sqlite göçü",
-        "mcp desteği",
-        "release exe",
-        "sidecar",
-        "katman kararı"
+        "php spa dönüşümü",
+        "spa'ya çevir",
+        "spa dönüşümü",
+        "php'yi spa",
+        "sayfa rotaları",
+        "tek sayfa uygulamaya dönüştür"
       ],
       "olumsuzTetikler": [
+        "sıfırdan spa",
         "görsel tasarım",
-        "web paneli",
-        "salt estetik",
-        "tanıtım sitesi"
+        "statik site"
       ],
       "composes": [
         {
-          "skill": "sp-dizayn-masaustu",
-          "mode": "required"
-        }
-      ],
-      "elIle": true
-    },
-    {
-      "id": "sp-mimari-web-site",
-      "ad": "sp-mimari-web-site",
-      "aciklama": "Yalnız kullanıcı manuel tetiklerse yükle: Kurumsal site: PHP tek girişli rota + PJAX, panel, SQLite talep, çok dilli sözlük, Tailwind, self-host JS/font, SEO/AI, PWA, git dağıtımı. Kullan: kurumsal site, yayın. Kullanma: tam panel, SPA.",
-      "surum": "v202701020103",
-      "yol": "sp-mimari-web-site/SKILL.md",
-      "aciklamaKarakter": 236,
-      "govde": {
-        "satir": 110,
-        "karakter": 12442,
-        "tahminToken": 3111
-      },
-      "referanslar": [
-        {
-          "yol": "references/form-guvenlik.md",
-          "bayt": 6421
-        },
-        {
-          "yol": "references/kabul-kapilari.md",
-          "bayt": 6551
-        },
-        {
-          "yol": "references/seo.md",
-          "bayt": 5140
-        },
-        {
-          "yol": "references/varlik-ve-butce.md",
-          "bayt": 8367
-        },
-        {
-          "yol": "references/veri-tabani.md",
-          "bayt": 5220
-        },
-        {
-          "yol": "references/yapi.md",
-          "bayt": 10880
-        }
-      ],
-      "tetikler": [
-        "tanıtım sitesi",
-        "landing",
-        "seo odaklı",
-        "statik site",
-        "lead formu",
-        "kurumsal site",
-        "yayına alma"
-      ],
-      "olumsuzTetikler": [
-        "oturumlu panel",
-        "panel modülü",
-        "react spa",
-        "vite",
-        "masaüstü"
-      ],
-      "composes": [],
-      "elIle": true
-    },
-    {
-      "id": "sp-mimari-web-spa",
-      "ad": "sp-mimari-web-spa",
-      "aciklama": "Yalnız kullanıcı manuel tetiklerse yükle: Vite + React SPA, LiteSpeed PHP REST API mimarisi: kök yayını, /api yönlendirmesi, Python veri servisi, CSRF, sözleşme-önce API. Kullan: React SPA + PHP API. Kullanma: SSR panel, statik site.",
-      "surum": "v202701020103",
-      "yol": "sp-mimari-web-spa/SKILL.md",
-      "aciklamaKarakter": 233,
-      "govde": {
-        "satir": 154,
-        "karakter": 15538,
-        "tahminToken": 3885
-      },
-      "referanslar": [
-        {
-          "yol": "references/api-sozlesmesi.md",
-          "bayt": 3237
-        },
-        {
-          "yol": "references/guvenlik-oturum.md",
-          "bayt": 4688
-        },
-        {
-          "yol": "references/kabul-kapilari.md",
-          "bayt": 4342
-        },
-        {
-          "yol": "references/litespeed-yonlendirme.md",
-          "bayt": 3343
-        },
-        {
-          "yol": "references/python-daq.md",
-          "bayt": 3260
-        },
-        {
-          "yol": "references/sureklilik-dagitim.md",
-          "bayt": 3444
-        },
-        {
-          "yol": "references/vite-derleme.md",
-          "bayt": 4852
-        },
-        {
-          "yol": "references/webhook-dagitim.md",
-          "bayt": 6069
-        }
-      ],
-      "tetikler": [
-        "react spa",
-        "vite",
-        "spa kurulumu",
-        "istemci yönlendirme",
-        "php rest api",
-        "aynı origin",
-        "sözleşme-önce api"
-      ],
-      "olumsuzTetikler": [
-        "ssr panel",
-        "statik site",
-        "tanıtım sitesi",
-        "salt estetik"
-      ],
-      "composes": [
-        {
-          "skill": "sp-dizayn-web-uygulama",
-          "mode": "required"
-        }
-      ],
-      "elIle": true
-    },
-    {
-      "id": "sp-mimari-web-uygulama",
-      "ad": "sp-mimari-web-uygulama",
-      "aciklama": "Yalnız kullanıcı manuel tetiklerse yükle: Oturumlu rol tabanlı PHP panel mimarisi: oturum/yetki/CSRF, katman sınırları, SSR + htmx, MySQL. Kullan: yeni panel modülü, yetki akışı. Kullanma: statik site, Vite SPA.",
-      "surum": "v202701020103",
-      "yol": "sp-mimari-web-uygulama/SKILL.md",
-      "aciklamaKarakter": 211,
-      "govde": {
-        "satir": 134,
-        "karakter": 13175,
-        "tahminToken": 3294
-      },
-      "referanslar": [
-        {
-          "yol": "references/dagitim.md",
-          "bayt": 2042
-        },
-        {
-          "yol": "references/kabul-kapilari.md",
-          "bayt": 4485
-        },
-        {
-          "yol": "references/kimlik-guvenlik.md",
-          "bayt": 3934
-        },
-        {
-          "yol": "references/on-yuz-htmx.md",
-          "bayt": 4683
-        },
-        {
-          "yol": "references/php-panel.md",
-          "bayt": 4157
-        },
-        {
-          "yol": "references/servis-telemetri.md",
-          "bayt": 2753
-        },
-        {
-          "yol": "references/veri-tabani.md",
-          "bayt": 5645
-        }
-      ],
-      "tetikler": [
-        "panel",
-        "panel modülü",
-        "oturum",
-        "yetki akışı",
-        "php panel",
-        "htmx",
-        "rol tabanlı panel"
-      ],
-      "olumsuzTetikler": [
-        "statik tanıtım sitesi",
-        "react spa",
-        "vite+react",
-        "masaüstü uygulaması",
-        "salt estetik"
-      ],
-      "composes": [
-        {
-          "skill": "sp-dizayn-web-uygulama",
+          "skill": "sp-kod-dizin-yapisi",
           "mode": "required"
         }
       ],
@@ -627,13 +446,13 @@
       "id": "sp-zen-dizayn",
       "ad": "sp-zen-dizayn",
       "aciklama": "Yalnız kullanıcı manuel tetiklerse yükle: Apple'ın klasik iPhone dönemi sakin renk, cömert boşluk, sade tasarım hissi. Kullan: zen/minimal estetik, sade ama sıcak, az çok denildiğinde. Kullanma: bileşen/kod uygulaması işinde.",
-      "surum": "v202612271827",
+      "surum": "v202701020207",
       "yol": "sp-zen-dizayn/SKILL.md",
       "aciklamaKarakter": 225,
       "govde": {
         "satir": 73,
-        "karakter": 4612,
-        "tahminToken": 1153
+        "karakter": 4613,
+        "tahminToken": 1154
       },
       "referanslar": [],
       "tetikler": [

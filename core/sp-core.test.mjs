@@ -86,11 +86,11 @@ test('indeksiKur tum sp-* skillerini deterministik uretir', () => {
   const beklenen = readdirSync('.', { withFileTypes: true }).filter((g) => g.isDirectory() && g.name.startsWith('sp-')).length
   assert.equal(a.skilller.length, beklenen)
   assert.deepEqual(a, b)
-  const spa = a.skilller.find((s) => s.id === 'sp-mimari-web-spa')
-  assert.ok(spa.aciklamaKarakter <= 240, 'spa aciklamasi Gorev 9 ile 240 hedefi altinda')
-  assert.ok(spa.govde.satir > 0 && spa.govde.satir <= 500)
-  assert.ok(Array.isArray(spa.tetikler))
-  assert.equal(spa.composes[0].skill, 'sp-dizayn-web-uygulama')
+  const yeni = a.skilller.find((s) => s.id === 'sp-php-spa-donusumu')
+  assert.ok(yeni.aciklamaKarakter <= 240, 'spa aciklamasi Gorev 9 ile 240 hedefi altinda')
+  assert.ok(yeni.govde.satir > 0 && yeni.govde.satir <= 500)
+  assert.ok(Array.isArray(yeni.tetikler))
+  assert.equal(yeni.composes[0].skill, 'sp-kod-dizin-yapisi')
 })
 
 test('indeks __pycache__, .pyc ve nokta girdilerini listelemez', () => {
@@ -185,8 +185,8 @@ test('doctor CLI yesilde 0 kirmizida 1 ile cikar', () => {
 
 test('acik isimlendirme kapiyi bypass eder', () => {
   const indeks = indeksiKur('.')
-  const r = yetenekCoz(indeks, 'sp-mimari-web-spa kullan')
-  assert.equal(r.oneri[0].id, 'sp-mimari-web-spa')
+  const r = yetenekCoz(indeks, 'sp-kod-dizin-yapisi kullan')
+  assert.equal(r.oneri[0].id, 'sp-kod-dizin-yapisi')
 })
 
 test('buyuk İ/I içeren mesaj dogru skilli bulur', () => {
@@ -208,11 +208,11 @@ test('elIle skill otomatik onerilmez, isimle bypass edilir', () => {
   const genel = yetenekCoz(indeks, 'sade sakin az çok kuralıyla bir his istiyorum')
   assert.ok(!genel.oneri.some((o) => o.id === 'sp-zen-dizayn'))
   const panel = yetenekCoz(indeks, 'oturumlu panel modülü ve yetki akışı')
-  assert.ok(!panel.oneri.some((o) => o.id === 'sp-mimari-web-uygulama'))
+  assert.ok(!panel.oneri.some((o) => o.id === 'sp-kod-dizin-yapisi'))
   const isimli = yetenekCoz(indeks, 'sp-zen-dizayn kullan')
   assert.ok(isimli.oneri.some((o) => o.id === 'sp-zen-dizayn'))
-  const panelIsimli = yetenekCoz(indeks, 'sp-mimari-web-uygulama ile panel modülü')
-  assert.ok(panelIsimli.oneri.some((o) => o.id === 'sp-mimari-web-uygulama'))
+  const yapiIsimli = yetenekCoz(indeks, 'sp-kod-dizin-yapisi ile sayfa api dizin yapısı')
+  assert.ok(yapiIsimli.oneri.some((o) => o.id === 'sp-kod-dizin-yapisi'))
 })
 
 test('manuel matris: uc beceri otomatik, digerleri elIle', () => {
@@ -298,9 +298,9 @@ test('seviye2 elIle bagimliligi otomatik eklemez', () => {
 
 test('seviye1 bagimlilik eklemez ama blok birincilleri tasir', () => {
   const indeks = indeksiKur('.')
-  const r = yetenekCoz(indeks, 'sp-mimari-web-uygulama ile htmx yetki akışı katmanlarını çıkar', { seviye: 1 })
+  const r = yetenekCoz(indeks, 'sp-kod-dizin-yapisi ile sayfa api dizin yapısını çıkar', { seviye: 1 })
   assert.deepEqual(r.bagimliliklar, [])
-  assert.match(r.blok, /sp-mimari-web-uygulama \(yol: sp-mimari-web-uygulama\/SKILL\.md\)/)
+  assert.match(r.blok, /sp-kod-dizin-yapisi \(yol: sp-kod-dizin-yapisi\/SKILL\.md\)/)
   assert.doesNotMatch(r.blok, /gerekir:/)
 })
 
@@ -629,8 +629,8 @@ test('kurCalistir junction modunda baglanti kurar', (t) => {
   const dest = mkdtempSync(join(tmpdir(), 'spcore-dest-'))
   try {
     const r = kurCalistir({ kok: '.', harness: 'dsh', hedef: dest, mod: 'junction' })
-    assert.ok(r.kurulan.includes('sp-mimari-web-spa'))
-    assert.ok(lstatSync(join(dest, 'sp-mimari-web-spa')).isSymbolicLink())
+    assert.ok(r.kurulan.includes('sp-kod-dizin-yapisi'))
+    assert.ok(lstatSync(join(dest, 'sp-kod-dizin-yapisi')).isSymbolicLink())
   } catch (e) {
     t.skip(`junction desteklenmiyor: ${e.message}`)
   }
