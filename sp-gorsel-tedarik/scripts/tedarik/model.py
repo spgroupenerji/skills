@@ -15,7 +15,6 @@ class Varyant:
     genislik: int
     url: str
     bicim: str = "jpg"
-    yukseklik: int | None = None
 
 
 @dataclass(frozen=True)

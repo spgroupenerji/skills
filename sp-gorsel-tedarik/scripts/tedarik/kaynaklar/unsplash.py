@@ -7,7 +7,7 @@ from typing import Any
 
 from ..hata import AracHatasi
 from ..model import Aday, AramaIstegi
-from ..ortak import html_kacir, json_istek, metin_temizle, url_sorgu_ekle, utm_ekle
+from ..ortak import host_guvenli, html_kacir, json_istek, metin_temizle, url_sorgu_ekle, utm_ekle
 from ..sabitler import (
     CIKIS_ANAHTAR,
     CIKIS_BULUNAMADI,
@@ -15,10 +15,12 @@ from ..sabitler import (
     UTM_UYGULAMA,
     YEREL_ONAY,
 )
-from ._yardimci import alan, liste, sozluk, tam_sayi, varyantlari_uret
+from ._yardimci import alan, guvenli_url, liste, sozluk, tam_sayi, varyantlari_uret
 
 YON_ESLEME = {"landscape": "landscape", "portrait": "portrait", "squarish": "squarish"}
 GENISLIKLER = (2400, 1880, 1440, 1200, 960, 640)
+LISANS_URL = "https://unsplash.com/license"
+TETIK_HOSTLARI = ("api.unsplash.com",)
 
 
 def _genislik_url(ham: str, genislik: int) -> str:
@@ -29,14 +31,21 @@ def _genislik_url(ham: str, genislik: int) -> str:
 
 
 def _tetik_url(tetik: str, anahtar: str) -> str:
+    if not tetik or not host_guvenli(tetik, TETIK_HOSTLARI):
+        return ""
     return url_sorgu_ekle(tetik, [("client_id", anahtar)])
 
 
 def _atif_html(fotografci: str, profil: str) -> str:
     unsplash = utm_ekle("https://unsplash.com/", UTM_UYGULAMA)
-    if fotografci and profil:
+    if fotografci and profil and host_guvenli(profil):
         return (
             f'<p class="fotograf-atif">Fotoğraf: <a href="{html_kacir(profil)}">{html_kacir(fotografci)}</a> / '
+            f'<a href="{html_kacir(unsplash)}">Unsplash</a></p>'
+        )
+    if fotografci:
+        return (
+            f'<p class="fotograf-atif">Fotoğraf: {html_kacir(fotografci)} / '
             f'<a href="{html_kacir(unsplash)}">Unsplash</a></p>'
         )
     return f'<p class="fotograf-atif">Fotoğraf: <a href="{html_kacir(unsplash)}">Unsplash</a></p>'
@@ -50,6 +59,8 @@ class UnsplashKaynak:
     lisans_sinifi = LISANS_SERBEST_TICARI
     yerel_indirme = YEREL_ONAY
     atif_zorunlu = True
+    atif_api_beklenir = True
+    lisans_url = LISANS_URL
     anahtar_ortami = "UNSPLASH_ACCESS_KEY"
     varsayilan_taban = "https://api.unsplash.com"
     taban_ortami = "GORSEL_API_TABANI_UNSPLASH"
@@ -68,7 +79,9 @@ class UnsplashKaynak:
         kullanici = sozluk(foto, "user")
         baglantilar = sozluk(foto, "links")
         fotografci = metin_temizle(alan(kullanici, "name", "") or alan(kullanici, "username", ""), 80)
-        profil = utm_ekle(str(alan(sozluk(kullanici, "links"), "html", "")), UTM_UYGULAMA)
+        profil = guvenli_url(alan(sozluk(kullanici, "links"), "html", ""))
+        if profil:
+            profil = utm_ekle(profil, UTM_UYGULAMA)
         genislik = tam_sayi(alan(foto, "width"))
         yukseklik = tam_sayi(alan(foto, "height"))
         adaylar = [(genislik, _genislik_url(ham, genislik), "webp")] if genislik else []
@@ -85,6 +98,7 @@ class UnsplashKaynak:
             "atif_html": _atif_html(fotografci, profil),
             "tetik_url": _tetik_url(str(alan(baglantilar, "download_location", "")), anahtar),
             "renk": str(alan(foto, "color", "")).strip() or None,
+            "lisans_url": LISANS_URL,
         }
         return Aday(
             kaynak=self.ad,
@@ -94,7 +108,7 @@ class UnsplashKaynak:
             yukseklik=yukseklik,
             lisans_adi=self.lisans_adi,
             lisans_sinifi=self.lisans_sinifi,
-            sayfa_url=str(alan(baglantilar, "html", "")),
+            sayfa_url=guvenli_url(alan(baglantilar, "html", "")),
             varyantlar=varyantlar,
             fotografci=fotografci,
             profil_url=profil,

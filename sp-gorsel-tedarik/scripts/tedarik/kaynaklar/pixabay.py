@@ -9,9 +9,10 @@ from ..hata import AracHatasi
 from ..model import Aday, AramaIstegi
 from ..ortak import json_istek, metin_temizle
 from ..sabitler import CIKIS_ANAHTAR, CIKIS_BULUNAMADI, LISANS_SERBEST_TICARI, YEREL_SERBEST
-from ._yardimci import alan, liste, tam_sayi, varyantlari_uret
+from ._yardimci import alan, guvenli_url, liste, tam_sayi, varyantlari_uret
 
 YON_ESLEME = {"landscape": "horizontal", "portrait": "vertical"}
+LISANS_URL = "https://pixabay.com/service/license-summary/"
 
 
 class PixabayKaynak:
@@ -21,7 +22,9 @@ class PixabayKaynak:
     lisans_adi = "Pixabay Content License"
     lisans_sinifi = LISANS_SERBEST_TICARI
     yerel_indirme = YEREL_SERBEST
-    atif_zorunlu = True
+    atif_zorunlu = False
+    atif_api_beklenir = True
+    lisans_url = LISANS_URL
     anahtar_ortami = "PIXABAY_API_KEY"
     varsayilan_taban = "https://pixabay.com"
     taban_ortami = "GORSEL_API_TABANI_PIXABAY"
@@ -49,10 +52,11 @@ class PixabayKaynak:
             yukseklik=yukseklik,
             lisans_adi=self.lisans_adi,
             lisans_sinifi=self.lisans_sinifi,
-            sayfa_url=str(alan(hit, "pageURL", "")),
+            sayfa_url=guvenli_url(alan(hit, "pageURL", "")),
             varyantlar=varyantlar,
             fotografci=str(alan(hit, "user", "")),
             risk_metni=metin_temizle(alan(hit, "tags", ""), 240),
+            ek={"lisans_url": LISANS_URL},
         )
 
     def _istek(self, taban: str, parametreler: dict[str, Any]) -> Any:

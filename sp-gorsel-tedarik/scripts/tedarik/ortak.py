@@ -1,24 +1,29 @@
-"""Ortak yardımcılar: HTTP, URL güvenliği, dosya, metin, .env ve görsel imzası."""
+"""Ortak yardımcılar: HTTP, URL güvenliği, dosya, metin, .env ve görsel doğrulama."""
 
 from __future__ import annotations
 
+import io
 import ipaddress
 import json
 import os
 import re
+import socket
 import tempfile
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from html import escape
 from pathlib import Path
 from typing import Any
 
 from .hata import AracHatasi
 from .sabitler import (
+    AZAMI_GORSEL_BAYT,
     AZAMI_JSON_BAYT,
+    AZAMI_PIKSEL,
     CIKIS_API,
     CIKIS_ANAHTAR,
     CIKIS_BULUNAMADI,
@@ -38,6 +43,11 @@ _TURKCE_HARITA = str.maketrans({
     "ç": "c", "Ç": "c", "ğ": "g", "Ğ": "g", "ı": "i", "İ": "i",
     "ö": "o", "Ö": "o", "ş": "s", "Ş": "s", "ü": "u", "Ü": "u",
 })
+
+_GIZLI_SORGU_ANAHTARLARI = ("key", "client_id", "token", "access_token", "secret", "password", "authorization")
+_HOST_ARALIKLARI_SN = {"api.openverse.org": 1.0, "commons.wikimedia.org": 0.5}
+_HOST_IP_ONBELLEK: dict[str, bool] = {}
+_SON_ISTEK_ZAMANI: dict[str, float] = {}
 
 
 class _DurumHatasi(Exception):
@@ -71,6 +81,14 @@ def pil_al() -> Any | None:
         except ImportError:
             _PIL = False
     return _PIL or None
+
+
+def pil_gerekli() -> Any:
+    """Pillow Image modülünü döndürür; yoksa doğrulama hatası verir."""
+    Image = pil_al()
+    if Image is None:
+        raise AracHatasi(CIKIS_DOGRULAMA, "Pillow gerekli; `pip install -r requirements.txt` çalıştırın.")
+    return Image
 
 
 def slug_uret(metin: str, yedek: str = SLUG_YEDEK) -> str:
@@ -113,7 +131,46 @@ def utm_ekle(url: str, uygulama: str = UTM_UYGULAMA) -> str:
     return url_sorgu_ekle(url, [("utm_source", uygulama), ("utm_medium", "referral")])
 
 
-def host_guvenli(url: str, izinli_hostlar: tuple[str, ...] = ()) -> bool:
+def url_redakte(url: str) -> str:
+    """Hata mesajı ve ayrıntılarında sorgu sırrını ve kullanıcı bilgisini maskeler."""
+    try:
+        parca = urllib.parse.urlsplit(url)
+    except ValueError:
+        return str(url or "")[:180]
+    host = parca.hostname or ""
+    if parca.port:
+        host = f"{host}:{parca.port}"
+    sorgu = []
+    for anahtar, deger in urllib.parse.parse_qsl(parca.query, keep_blank_values=True):
+        gizli = any(parca_anahtar in anahtar.lower() for parca_anahtar in _GIZLI_SORGU_ANAHTARLARI)
+        sorgu.append((anahtar, "[MASKELI]" if gizli else deger))
+    return urllib.parse.urlunsplit((parca.scheme, host, parca.path, urllib.parse.urlencode(sorgu, safe="[]"), parca.fragment))
+
+
+def _ip_guvenli(metin: str) -> bool:
+    try:
+        ip = ipaddress.ip_address(metin)
+    except ValueError:
+        return True
+    return not (
+        ip.is_private or ip.is_loopback or ip.is_link_local
+        or ip.is_reserved or ip.is_multicast or ip.is_unspecified
+    )
+
+
+def _dns_guvenli(host: str) -> bool:
+    if host in _HOST_IP_ONBELLEK:
+        return _HOST_IP_ONBELLEK[host]
+    try:
+        bilgiler = socket.getaddrinfo(host, None)
+    except OSError:
+        return True
+    sonuc = all(_ip_guvenli(str(bilgi[4][0])) for bilgi in bilgiler if bilgi[4])
+    _HOST_IP_ONBELLEK[host] = sonuc
+    return sonuc
+
+
+def host_guvenli(url: str, izinli_hostlar: tuple[str, ...] = (), yerel_izin: bool = True) -> bool:
     try:
         parca = urllib.parse.urlsplit(url)
     except ValueError:
@@ -122,17 +179,12 @@ def host_guvenli(url: str, izinli_hostlar: tuple[str, ...] = ()) -> bool:
         return False
     host = parca.hostname.lower()
     if host in YEREL_HOSTLAR:
-        return True
+        return yerel_izin
     if parca.scheme != "https":
         return False
-    try:
-        ip = ipaddress.ip_address(host)
-    except ValueError:
-        ip = None
-    if ip is not None and (
-        ip.is_private or ip.is_loopback or ip.is_link_local
-        or ip.is_reserved or ip.is_multicast or ip.is_unspecified
-    ):
+    if not _ip_guvenli(host):
+        return False
+    if not _dns_guvenli(host):
         return False
     if not izinli_hostlar:
         return True
@@ -143,25 +195,32 @@ def host_guvenli(url: str, izinli_hostlar: tuple[str, ...] = ()) -> bool:
     return False
 
 
-def yonlendirme_guvenli(eski_url: str, yeni_url: str) -> bool:
-    """Yönlendirmenin hedefini yeniden doğrular; dışarıdan yerel adrese geçişi reddeder."""
-    if not host_guvenli(yeni_url):
+def yonlendirme_guvenli(
+    eski_url: str,
+    yeni_url: str,
+    izinli_hostlar: tuple[str, ...] = (),
+    yerel_izin: bool = True,
+) -> bool:
+    """Yönlendirmenin hedefini; host, izinli alan adı ve yerel adres kuralına göre doğrular."""
+    if not host_guvenli(yeni_url, izinli_hostlar, yerel_izin):
         return False
-    eski = urllib.parse.urlsplit(eski_url).hostname
-    yeni = urllib.parse.urlsplit(yeni_url).hostname
+    eski = (urllib.parse.urlsplit(eski_url).hostname or "").lower()
+    yeni = (urllib.parse.urlsplit(yeni_url).hostname or "").lower()
     return not (yeni in YEREL_HOSTLAR and eski not in YEREL_HOSTLAR)
 
 
 class _YonlendirmeDenetimi(urllib.request.HTTPRedirectHandler):
-    """Her yönlendirme adımını host güvenliği açısından denetler."""
+    """Her yönlendirme adımını host güvenliği ve izinli host listesi açısından denetler."""
+
+    def __init__(self, izinli_hostlar: tuple[str, ...] = (), yerel_izin: bool = True) -> None:
+        super().__init__()
+        self.izinli_hostlar = izinli_hostlar
+        self.yerel_izin = yerel_izin
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        if not yonlendirme_guvenli(req.full_url, newurl):
+        if not yonlendirme_guvenli(req.full_url, newurl, self.izinli_hostlar, self.yerel_izin):
             raise urllib.error.HTTPError(newurl, code, "Güvensiz yönlendirme", headers, fp)
         return super().redirect_request(req, fp, code, msg, headers, newurl)
-
-
-_ACICI = urllib.request.build_opener(_YonlendirmeDenetimi())
 
 
 def gorsel_tur_belirle(govde: bytes) -> str | None:
@@ -176,12 +235,31 @@ def gorsel_tur_belirle(govde: bytes) -> str | None:
     return None
 
 
+def _pil_dogrula(govde: bytes, Image: Any) -> None:
+    try:
+        with Image.open(io.BytesIO(govde)) as resim:
+            if resim.width * resim.height > AZAMI_PIKSEL:
+                raise AracHatasi(CIKIS_DOGRULAMA, "Görsel piksel sınırı aştı.")
+            resim.verify()
+        with Image.open(io.BytesIO(govde)) as resim:
+            if resim.width * resim.height > AZAMI_PIKSEL:
+                raise AracHatasi(CIKIS_DOGRULAMA, "Görsel piksel sınırı aştı.")
+            resim.load()
+    except AracHatasi:
+        raise
+    except Exception as hata:
+        raise AracHatasi(
+            CIKIS_DOGRULAMA, "Görsel verisi bozuk veya çözülemedi.", type(hata).__name__
+        ) from hata
+
+
 def gorsel_dogrula(govde: bytes) -> str:
     tur = gorsel_tur_belirle(govde)
     if tur is None:
         raise AracHatasi(CIKIS_DOGRULAMA, "Yanıt geçerli bir görsel değil (imza tanınmadı).")
-    if len(govde) < 64:
+    if len(govde) < 12:
         raise AracHatasi(CIKIS_DOGRULAMA, "Görsel yanıtı bozuk (çok kısa).")
+    _pil_dogrula(govde, pil_gerekli())
     return tur
 
 
@@ -248,12 +326,41 @@ def _baslik_ayarla(ek: dict[str, str] | None, kabul: str) -> dict[str, str]:
     return baslik
 
 
-def _bekle(deneme: int, basliklar: dict[str, str]) -> None:
-    ham = basliklar.get("retry-after", "")
+def _retry_after_sn(ham: str) -> float | None:
+    ham = (ham or "").strip()
+    if not ham:
+        return None
     if ham.isdigit():
-        time.sleep(min(int(ham), 30))
+        return float(min(int(ham), 30))
+    try:
+        hedef = parsedate_to_datetime(ham)
+    except (TypeError, ValueError):
+        return None
+    if hedef.tzinfo is None:
+        hedef = hedef.replace(tzinfo=timezone.utc)
+    return float(min(max((hedef - datetime.now(timezone.utc)).total_seconds(), 0.0), 30.0))
+
+
+def _bekle(deneme: int, basliklar: dict[str, str]) -> None:
+    bekleme = _retry_after_sn(basliklar.get("retry-after", ""))
+    if bekleme is not None:
+        time.sleep(bekleme)
         return
     time.sleep(GERI_CEKILME[min(deneme, len(GERI_CEKILME) - 1)])
+
+
+def _host_bekle(url: str) -> None:
+    host = (urllib.parse.urlsplit(url).hostname or "").lower()
+    aralik = _HOST_ARALIKLARI_SN.get(host)
+    if not aralik:
+        return
+    onceki = _SON_ISTEK_ZAMANI.get(host)
+    simdi = time.monotonic()
+    if onceki is not None:
+        kalan = aralik - (simdi - onceki)
+        if kalan > 0:
+            time.sleep(kalan)
+    _SON_ISTEK_ZAMANI[host] = time.monotonic()
 
 
 def _yeniden_denenir(kod: int) -> bool:
@@ -277,32 +384,56 @@ def _durum_hatasi(hata: _DurumHatasi, hata_kodu: int) -> AracHatasi:
     return AracHatasi(CIKIS_API, f"API hatası (HTTP {hata.kod}).", ozet)
 
 
-def _tek_istek(url: str, basliklar: dict[str, str], azami_bayt: int, kes: bool = False) -> tuple[bytes, dict[str, str]]:
+def _yerel_izin_coz(yerel_izin: bool | None) -> bool:
+    if yerel_izin is not None:
+        return yerel_izin
+    return os.environ.get("GORSEL_YEREL_IZIN") == "1"
+
+
+def _tek_istek(
+    url: str,
+    basliklar: dict[str, str],
+    azami_bayt: int,
+    izinli_hostlar: tuple[str, ...],
+    yerel_izin: bool,
+) -> tuple[bytes, dict[str, str]]:
     istek = urllib.request.Request(url, headers=basliklar)
+    acici = urllib.request.build_opener(_YonlendirmeDenetimi(izinli_hostlar, yerel_izin))
     try:
-        with _ACICI.open(istek, timeout=ZAMAN_ASIMI) as yanit:
+        with acici.open(istek, timeout=ZAMAN_ASIMI) as yanit:
             veri = yanit.read(azami_bayt + 1)
             baslik = {anahtar.lower(): deger for anahtar, deger in yanit.headers.items()}
     except urllib.error.HTTPError as hata:
+        if str(hata.msg) == "Güvensiz yönlendirme":
+            raise AracHatasi(CIKIS_DOGRULAMA, "Güvensiz yönlendirme engellendi.") from hata
         govde = hata.read(4096) if hata.fp else b""
         baslik = {anahtar.lower(): deger for anahtar, deger in (hata.headers or {}).items()}
         raise _DurumHatasi(hata.code, govde, baslik) from hata
     except (urllib.error.URLError, TimeoutError, OSError) as hata:
         raise _AgHatasi(str(hata)) from hata
     if len(veri) > azami_bayt:
-        if not kes:
-            raise AracHatasi(CIKIS_DOGRULAMA, f"Yanıt boyutu sınırı aştı ({azami_bayt} bayt).")
-        veri = veri[:azami_bayt]
+        raise AracHatasi(CIKIS_DOGRULAMA, f"Yanıt boyutu sınırı aştı ({azami_bayt} bayt).")
     return veri, baslik
 
 
-def _istek(url: str, basliklar: dict[str, str], azami_bayt: int, hata_kodu: int, kes: bool = False) -> tuple[bytes, dict[str, str]]:
-    if not host_guvenli(url):
-        raise AracHatasi(CIKIS_DOGRULAMA, "Güvensiz veya desteklenmeyen URL.", url)
+def _istek(
+    url: str,
+    basliklar: dict[str, str],
+    azami_bayt: int,
+    hata_kodu: int,
+    izinli_hostlar: tuple[str, ...] = (),
+    yerel_izin: bool | None = None,
+) -> tuple[bytes, dict[str, str]]:
+    yerel_izin = _yerel_izin_coz(yerel_izin)
+    if not host_guvenli(url, izinli_hostlar, yerel_izin):
+        raise AracHatasi(CIKIS_DOGRULAMA, "Güvensiz veya desteklenmeyen URL.", url_redakte(url))
+    _host_bekle(url)
     son_hata = ""
     for deneme in range(YENIDEN_DENEME):
         try:
-            return _tek_istek(url, basliklar, azami_bayt, kes)
+            return _tek_istek(url, basliklar, azami_bayt, izinli_hostlar, yerel_izin)
+        except AracHatasi:
+            raise
         except _DurumHatasi as hata:
             son_hata = f"HTTP {hata.kod}"
             if not _yeniden_denenir(hata.kod) or deneme == YENIDEN_DENEME - 1:
@@ -326,7 +457,7 @@ def json_istek(
     try:
         veri = json.loads(govde.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as hata:
-        raise AracHatasi(CIKIS_DOGRULAMA, "API yanıtı geçerli JSON değil.", str(hata)) from hata
+        raise AracHatasi(CIKIS_DOGRULAMA, "API yanıtı geçerli JSON değil.", str(hata)[:180]) from hata
     return veri, basliklar
 
 
@@ -334,8 +465,9 @@ def ikili_istek(
     url: str,
     ek_basliklar: dict[str, str] | None = None,
     *,
-    azami_bayt: int,
+    azami_bayt: int = AZAMI_GORSEL_BAYT,
     hata_kodu: int = CIKIS_API,
-    kes: bool = False,
+    izinli_hostlar: tuple[str, ...] = (),
+    yerel_izin: bool | None = None,
 ) -> tuple[bytes, dict[str, str]]:
-    return _istek(url, _baslik_ayarla(ek_basliklar, "*/*"), azami_bayt, hata_kodu, kes)
+    return _istek(url, _baslik_ayarla(ek_basliklar, "*/*"), azami_bayt, hata_kodu, izinli_hostlar, yerel_izin)

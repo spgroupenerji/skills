@@ -2,9 +2,10 @@
 
 AZAMI_JSON_BAYT = 2 * 1024 * 1024
 AZAMI_GORSEL_BAYT = 30 * 1024 * 1024
+AZAMI_PIKSEL = 100_000_000
 ZAMAN_ASIMI = 20
 YENIDEN_DENEME = 3
-GERI_CEKILME = (1.0, 2.0, 4.0)
+GERI_CEKILME = (1.0, 2.0)
 AZAMI_ADET = 30
 VARSAYILAN_ADET = 6
 ASGARI_GENISLIK = 320
@@ -47,7 +48,7 @@ CIKIS_KAYNAK = 9
 KATEGORILER = ("genel", "kurumsal", "sanat", "bilim-uzay", "doku-3b", "tarih")
 
 KAYNAK_TARAYICI = "tarayici"
-TARAYICI_YONTEMLERI = ("tarayici", "yerel")
+TARAYICI_YONTEMLERI = ("tarayici", "ekran-goruntusu", "yerel")
 
 ISTEMCI_AJANI = "sp-gorsel-tedarik/1.0 (SP GROUP; info@spgroupenerji.com)"
 YEREL_HOSTLAR = frozenset({"127.0.0.1", "localhost", "::1"})

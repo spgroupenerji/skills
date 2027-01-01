@@ -9,9 +9,10 @@ from ..hata import AracHatasi
 from ..model import Aday, AramaIstegi
 from ..ortak import json_istek, metin_temizle
 from ..sabitler import CIKIS_ANAHTAR, CIKIS_BULUNAMADI, CIKIS_KULLANIM, LISANS_SERBEST_TICARI, YEREL_SERBEST
-from ._yardimci import alan, liste, tam_sayi, varyantlari_uret
+from ._yardimci import alan, guvenli_url, liste, tam_sayi, varyantlari_uret
 
 YON_ESLEME = {"landscape": "landscape", "portrait": "portrait", "squarish": "square"}
+LISANS_URL = "https://www.pexels.com/license/"
 
 
 class PexelsKaynak:
@@ -21,7 +22,9 @@ class PexelsKaynak:
     lisans_adi = "Pexels License"
     lisans_sinifi = LISANS_SERBEST_TICARI
     yerel_indirme = YEREL_SERBEST
-    atif_zorunlu = True
+    atif_zorunlu = False
+    atif_api_beklenir = True
+    lisans_url = LISANS_URL
     anahtar_ortami = "PEXELS_API_KEY"
     varsayilan_taban = "https://api.pexels.com"
     taban_ortami = "GORSEL_API_TABANI_PEXELS"
@@ -50,12 +53,12 @@ class PexelsKaynak:
             yukseklik=yukseklik,
             lisans_adi=self.lisans_adi,
             lisans_sinifi=self.lisans_sinifi,
-            sayfa_url=str(alan(foto, "url", "")),
+            sayfa_url=guvenli_url(alan(foto, "url", "")),
             varyantlar=varyantlar,
             fotografci=str(alan(foto, "photographer", "")),
-            profil_url=str(alan(foto, "photographer_url", "")),
+            profil_url=guvenli_url(alan(foto, "photographer_url", "")),
             risk_metni=metin_temizle(alan(foto, "alt", ""), 240),
-            ek={"renk": str(alan(foto, "avg_color", "")).strip() or None},
+            ek={"renk": str(alan(foto, "avg_color", "")).strip() or None, "lisans_url": LISANS_URL},
         )
 
     def ara(self, istek: AramaIstegi, anahtar: str | None, taban: str) -> list[Aday]:

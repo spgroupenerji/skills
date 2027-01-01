@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
-import os
 import urllib.parse
 from typing import Any
 
 from ..hata import AracHatasi
 from ..model import Aday, AramaIstegi
-from ..ortak import json_istek, metin_temizle
+from ..ortak import anahtar_ortamdan, json_istek, metin_temizle
 from ..sabitler import CIKIS_API, CIKIS_BULUNAMADI, LISANS_KAMU_MALI, YEREL_SERBEST
-from ._yardimci import alan, bicim_tahmin, liste, sozluk, tam_sayi, varyantlari_uret
+from ._yardimci import alan, bicim_tahmin, guvenli_url, liste, tam_sayi, varyantlari_uret
 
 YON_ESLEME = {"landscape": "wide", "portrait": "tall", "squarish": "square"}
 KABUL_EDILEN = ("cc0", "pdm")
@@ -35,13 +34,15 @@ class OpenverseKaynak:
     lisans_sinifi = LISANS_KAMU_MALI
     yerel_indirme = YEREL_SERBEST
     atif_zorunlu = False
+    atif_api_beklenir = False
+    lisans_url = "https://creativecommons.org/publicdomain/"
     anahtar_ortami = None
     varsayilan_taban = "https://api.openverse.org/v1"
     taban_ortami = "GORSEL_API_TABANI_OPENVERSE"
     gorsel_hostlari: tuple[str, ...] = ()
 
     def _basliklar(self) -> dict[str, str] | None:
-        token = os.environ.get("OPENVERSE_API_TOKEN", "").strip()
+        token = anahtar_ortamdan("OPENVERSE_API_TOKEN")
         return {"Authorization": f"Bearer {token}"} if token else None
 
     def _aday(self, kayit: Any) -> Aday | None:
@@ -63,12 +64,16 @@ class OpenverseKaynak:
             yukseklik=yukseklik,
             lisans_adi=LISANS_ADLARI.get(lisans, "CC0"),
             lisans_sinifi=self.lisans_sinifi,
-            sayfa_url=str(alan(kayit, "foreign_landing_url", "")),
+            sayfa_url=guvenli_url(alan(kayit, "foreign_landing_url", "")),
             varyantlar=varyantlar,
-            fotografci=str(alan(kayit, "creator", "")),
-            profil_url=str(alan(kayit, "creator_url", "")),
+            fotografci=metin_temizle(alan(kayit, "creator", ""), 80),
+            profil_url=guvenli_url(alan(kayit, "creator_url", "")),
             risk_metni=metin_temizle(f"{alan(kayit, 'title', '')} {alan(kayit, 'creator', '')}", 240) + " " + _etiketler(kayit),
-            ek={"lisans_url": str(alan(kayit, "license_url", ""))},
+            ek={
+                "lisans_url": guvenli_url(alan(kayit, "license_url", "")),
+                "orijinal_kaynak": metin_temizle(alan(kayit, "source", ""), 60),
+                "saglayici": metin_temizle(alan(kayit, "provider", ""), 60),
+            },
         )
 
     def ara(self, istek: AramaIstegi, anahtar: str | None, taban: str) -> list[Aday]:

@@ -1,4 +1,4 @@
-"""Yerel renk analizi: baskın renk, palet ve WCAG kontrastı (Pillow opsiyonel)."""
+"""Yerel renk analizi: baskın renk, palet ve WCAG kontrastı (Pillow gerekir)."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ def parlaklik(rgb: tuple[int, int, int]) -> float:
     kanallar = []
     for deger in rgb:
         oran = deger / 255
-        kanallar.append(oran / 12.92 if oran <= 0.03928 else ((oran + 0.055) / 1.055) ** 2.4)
+        kanallar.append(oran / 12.92 if oran <= 0.04045 else ((oran + 0.055) / 1.055) ** 2.4)
     return 0.2126 * kanallar[0] + 0.7152 * kanallar[1] + 0.0722 * kanallar[2]
 
 

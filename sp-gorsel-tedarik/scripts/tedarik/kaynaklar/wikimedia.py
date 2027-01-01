@@ -9,28 +9,38 @@ from ..hata import AracHatasi
 from ..model import Aday, AramaIstegi
 from ..ortak import json_istek, metin_temizle
 from ..sabitler import CIKIS_BULUNAMADI, LISANS_KAMU_MALI, YEREL_SERBEST
-from ._yardimci import alan, liste, metin_html_temizle, tam_sayi, varyantlari_uret
+from ._yardimci import alan, guvenli_url, liste, metin_html_temizle, tam_sayi, varyantlari_uret
 
 IINDEKS_ALANLARI = "url|size|mime|extmetadata"
 EXTMETADATA_ALANLARI = "License|LicenseShortName|UsageTerms|AttributionRequired|LicenseUrl|Artist"
 THUMB_GENISLIGI = 1600
 MIME_ESLEME = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
+GOV_HARIC_ISARETLER = (
+    "usgov", "us government", "u.s. government", "government work",
+    "abd hukumet", "abd hükümet",
+)
 
 
-def _lisans(extmetadata: Any) -> str | None:
+def _lisans(extmetadata: Any) -> tuple[str, str] | None:
+    """Commons extmetadata'dan yalnız sıkı CC0/Public Domain lisansını ve URL'sini döndürür."""
     meta = extmetadata if isinstance(extmetadata, dict) else {}
     kod = metin_html_temizle(alan(alan(meta, "License", {}), "value", ""), 30).lower()
     kisa = metin_html_temizle(alan(alan(meta, "LicenseShortName", {}), "value", ""), 60)
-    if kod == "cc0":
-        return "CC0 1.0"
-    if kod == "pd":
-        return "Public domain"
+    kullanim = metin_html_temizle(alan(alan(meta, "UsageTerms", {}), "value", ""), 80)
     kucuk = kisa.lower()
-    if kucuk.startswith("cc0"):
-        return "CC0 1.0"
-    if "public domain" in kucuk or kucuk.startswith("pd-"):
-        return kisa or "Public domain"
-    return None
+    if any(isaret in " ".join((kod, kucuk, kullanim.lower())) for isaret in GOV_HARIC_ISARETLER):
+        return None
+    if kucuk.startswith("pd-"):
+        return None
+    ad: str | None = None
+    if kod == "cc0" or kucuk in ("cc0", "cc0 1.0"):
+        ad = "CC0 1.0"
+    elif (kod == "pd" and kucuk in ("", "public domain", "pd")) or kucuk == "public domain":
+        ad = "Public domain"
+    if ad is None:
+        return None
+    lisans_url = guvenli_url(alan(alan(meta, "LicenseUrl", {}), "value", ""))
+    return ad, lisans_url
 
 
 class WikimediaKaynak:
@@ -41,6 +51,8 @@ class WikimediaKaynak:
     lisans_sinifi = LISANS_KAMU_MALI
     yerel_indirme = YEREL_SERBEST
     atif_zorunlu = False
+    atif_api_beklenir = False
+    lisans_url = "https://commons.wikimedia.org/wiki/Commons:Licensing"
     anahtar_ortami = None
     varsayilan_taban = "https://commons.wikimedia.org"
     taban_ortami = "GORSEL_API_TABANI_WIKIMEDIA"
@@ -63,9 +75,10 @@ class WikimediaKaynak:
             return None
         ii = bilgi[0]
         bicim = MIME_ESLEME.get(str(alan(ii, "mime", "")).lower())
-        lisans = _lisans(alan(ii, "extmetadata", {}))
-        if bicim is None or lisans is None:
+        lisans_bilgi = _lisans(alan(ii, "extmetadata", {}))
+        if bicim is None or lisans_bilgi is None:
             return None
+        lisans, lisans_url = lisans_bilgi
         genislik = tam_sayi(alan(ii, "width"))
         yukseklik = tam_sayi(alan(ii, "height"))
         thumb = str(alan(ii, "thumburl", ""))
@@ -75,7 +88,8 @@ class WikimediaKaynak:
         varyantlar = varyantlari_uret(adaylar, self.gorsel_hostlari)
         if not varyantlar:
             return None
-        artist = metin_html_temizle(alan(alan(ii, "extmetadata", {}), "Artist", {}).get("value", "") if isinstance(alan(ii, "extmetadata", {}), dict) else "", 80)
+        meta = alan(ii, "extmetadata", {})
+        artist = metin_html_temizle(alan(alan(meta, "Artist", {}), "value", ""), 80) if isinstance(meta, dict) else ""
         return Aday(
             kaynak=self.ad,
             kimlik=str(alan(sayfa, "title", "")),
@@ -84,20 +98,24 @@ class WikimediaKaynak:
             yukseklik=yukseklik,
             lisans_adi=lisans,
             lisans_sinifi=self.lisans_sinifi,
-            sayfa_url=str(alan(ii, "descriptionurl", "")),
+            sayfa_url=guvenli_url(alan(ii, "descriptionurl", "")),
             varyantlar=varyantlar,
             fotografci=artist,
             risk_metni=metin_temizle(str(alan(sayfa, "title", "")), 240),
+            ek={"lisans_url": lisans_url},
         )
 
     def ara(self, istek: AramaIstegi, anahtar: str | None, taban: str) -> list[Aday]:
         parametreler = self._parametreler()
+        limit = min(max(istek.adet * 2, 3), 50)
         parametreler.update({
             "generator": "search",
             "gsrsearch": f"{istek.konu} filetype:bitmap",
             "gsrnamespace": "6",
-            "gsrlimit": min(max(istek.adet * 2, 3), 50),
+            "gsrlimit": limit,
         })
+        if istek.sayfa > 1:
+            parametreler["gsroffset"] = (istek.sayfa - 1) * limit
         veri, _ = json_istek(f"{taban}/w/api.php?{urllib.parse.urlencode(parametreler)}")
         sorgu = alan(veri, "query", {})
         adaylar = [self._aday(sayfa) for sayfa in liste(sorgu, "pages")]

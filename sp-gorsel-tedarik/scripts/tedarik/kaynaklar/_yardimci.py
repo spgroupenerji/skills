@@ -1,4 +1,4 @@
-"""Adaptör yardımcıları: güvenli alan erişimi, varyant üretimi."""
+"""Adaptör yardımcıları: güvenli alan erişimi, URL ve varyant üretimi."""
 
 from __future__ import annotations
 
@@ -42,6 +42,14 @@ def metin_html_temizle(veri: Any, sinir: int = 240) -> str:
     """HTML etiketlerini söker, boşlukları toparlar."""
     metin = re.sub(r"<[^>]+>", " ", str(veri or ""))
     return re.sub(r"\s+", " ", metin).strip()[:sinir]
+
+
+def guvenli_url(deger: Any) -> str:
+    """Yalnız güvenli http(s) adresini döndürür; değilse boş metin."""
+    url = str(deger or "").strip()
+    if not url or not url.startswith(("https://", "http://")):
+        return ""
+    return url if host_guvenli(url) else ""
 
 
 def bicim_tahmin(url: str, varsayilan: str = "jpg") -> str:

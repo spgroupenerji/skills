@@ -4,7 +4,7 @@
     "sp-dizayn-masaustu": "6b085453c8ede18bbd49db0cbf435dc0809adc2c17012a08ac2060a2f26f2669",
     "sp-dizayn-web-uygulama": "6fb9dafcaf15a4390a0bce73e68848f7c4eb00be82225beb5b007abd29f7213d",
     "sp-google-web-ai": "e90c71dde189999c8d875497f10a4158406f4a14a2eb281dd5c6a664d0a64fd5",
-    "sp-gorsel-tedarik": "9d5508a80e2e3fd55b30ac81d1591caa2bba09c3d1474796985238c90525c465",
+    "sp-gorsel-tedarik": "ee7a87d21f17cf7bd40ba3871d36eed269a3ca268a70631c7be1c075bb630ba4",
     "sp-kod-dizin-yapisi": "6e805a6cb14bacec5eba809ec5dc9764c1daf67c488238dc2481116f556bba25",
     "sp-kutuphane-ara": "82312108e069ddfcaebd304d59f1bde382786166167b3d8ecab5a81cb7a90d9e",
     "sp-php-spa-donusumu": "f991baef388380cd2ba9700da0db803dfcc0e2ab29c4d5c92d50aa8636344062",
@@ -128,27 +128,27 @@
     {
       "id": "sp-gorsel-tedarik",
       "ad": "sp-gorsel-tedarik",
-      "aciklama": "Ticari güvenli görsel tedariki: lisanslı kaynaklar, tarayıcı yakalama, piksel büyütme, credits.json denetimi. Kullan: görsel bul/indir, stok fotoğraf, görseli büyüt denildiğinde. Kullanma: AI üretimi, kazıma.",
-      "surum": "v202701010326",
+      "aciklama": "Ticari güvenli görsel bulma, indirme, lisans kaydı, büyütme/yükseltme ve webp dönüştürme. Kullan: görsel bul/indir, stok fotoğraf, telifsiz görsel, görseli büyüt/yükselt, webp'ye çevir. Kullanma: AI görsel üretimi, kazıma.",
+      "surum": "v202701020218",
       "yol": "sp-gorsel-tedarik/SKILL.md",
-      "aciklamaKarakter": 208,
+      "aciklamaKarakter": 222,
       "govde": {
-        "satir": 96,
-        "karakter": 9565,
-        "tahminToken": 2392
+        "satir": 98,
+        "karakter": 11649,
+        "tahminToken": 2913
       },
       "referanslar": [
         {
           "yol": "references/kaynak-api-sozlesmesi.md",
-          "bayt": 8124
+          "bayt": 9670
         },
         {
           "yol": "references/tarayici-yakalama.md",
-          "bayt": 6816
+          "bayt": 7604
         },
         {
           "yol": "references/ticari-guvenlik.md",
-          "bayt": 7413
+          "bayt": 9353
         },
         {
           "yol": "requirements.txt",
@@ -164,11 +164,11 @@
         },
         {
           "yol": "scripts/tedarik/cli.py",
-          "bayt": 37008
+          "bayt": 43478
         },
         {
           "yol": "scripts/tedarik/guvenlik.py",
-          "bayt": 4230
+          "bayt": 7277
         },
         {
           "yol": "scripts/tedarik/hata.py",
@@ -176,7 +176,7 @@
         },
         {
           "yol": "scripts/tedarik/indirici.py",
-          "bayt": 13545
+          "bayt": 12008
         },
         {
           "yol": "scripts/tedarik/kaynaklar/__init__.py",
@@ -184,47 +184,47 @@
         },
         {
           "yol": "scripts/tedarik/kaynaklar/_yardimci.py",
-          "bayt": 2521
+          "bayt": 2804
         },
         {
           "yol": "scripts/tedarik/kaynaklar/openverse.py",
-          "bayt": 4178
+          "bayt": 4499
         },
         {
           "yol": "scripts/tedarik/kaynaklar/pexels.py",
-          "bayt": 3552
+          "bayt": 3712
         },
         {
           "yol": "scripts/tedarik/kaynaklar/pixabay.py",
-          "bayt": 3672
+          "bayt": 3854
         },
         {
           "yol": "scripts/tedarik/kaynaklar/unsplash.py",
-          "bayt": 5709
+          "bayt": 6271
         },
         {
           "yol": "scripts/tedarik/kaynaklar/wikimedia.py",
-          "bayt": 4796
+          "bayt": 5731
         },
         {
           "yol": "scripts/tedarik/manifest.py",
-          "bayt": 10172
+          "bayt": 12902
         },
         {
           "yol": "scripts/tedarik/model.py",
-          "bayt": 1116
+          "bayt": 1083
         },
         {
           "yol": "scripts/tedarik/ortak.py",
-          "bayt": 11466
+          "bayt": 16107
         },
         {
           "yol": "scripts/tedarik/renk.py",
-          "bayt": 3002
+          "bayt": 3000
         },
         {
           "yol": "scripts/tedarik/sabitler.py",
-          "bayt": 1457
+          "bayt": 1498
         },
         {
           "yol": "scripts/tedarik/yonlendirme.py",
@@ -232,7 +232,7 @@
         },
         {
           "yol": "scripts/test_gorsel_tedarik.py",
-          "bayt": 45405
+          "bayt": 57727
         }
       ],
       "tetikler": [
@@ -243,7 +243,16 @@
         "görseli büyüt",
         "piksel büyütme",
         "lisanslı görsel",
-        "ticari güvenli görsel"
+        "ticari güvenli görsel",
+        "görseli yükselt",
+        "görsel yükselt",
+        "görsel yükseltme",
+        "çözünürlük yükselt",
+        "düşük çözünürlüklü görsel",
+        "webp yap",
+        "webp'ye çevir",
+        "webp dönüştür",
+        "webp'ye dönüştür"
       ],
       "olumsuzTetikler": [
         "ai görsel üretimi",

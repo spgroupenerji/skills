@@ -24,7 +24,7 @@
     "elIle": true
   },
   "sp-gorsel-tedarik": {
-    "tetikler": ["görsel bul", "görsel indir", "stok fotoğraf", "telifsiz görsel", "görseli büyüt", "piksel büyütme", "lisanslı görsel", "ticari güvenli görsel"],
+    "tetikler": ["görsel bul", "görsel indir", "stok fotoğraf", "telifsiz görsel", "görseli büyüt", "piksel büyütme", "lisanslı görsel", "ticari güvenli görsel", "görseli yükselt", "görsel yükselt", "görsel yükseltme", "çözünürlük yükselt", "düşük çözünürlüklü görsel", "webp yap", "webp'ye çevir", "webp dönüştür", "webp'ye dönüştür"],
     "olumsuzTetikler": ["ai görsel üretimi", "rastgele kazıma"],
     "composes": []
   },

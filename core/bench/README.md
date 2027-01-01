@@ -131,3 +131,26 @@ vaka metinleri beceri adını taşır). Katalog, meta ve testler yeni adlara çe
 Hüküm: **seviye 1** — doğru@5 %95 ≥ %50 tabanı; yanlış tetik %0 ≤ %35 tavanı ve bazın (%82) altında.
 Kalan iki sapma mevcut otomatik beceri vakalarıdır: heldout'ta `sp-gorsel-tedarik-held2` eksik,
 dev'de `sp-video-tedarik-dev3` çift öneri. Tetik ve açıklamalarda ayar yapılmadı.
+
+## sp-gorsel-tedarik inceleme düzeltmeleri — 2027-01-02
+
+`sp-gorsel-tedarik` gözden geçirildi: Pillow zorunlu hâle getirildi ve Pillow'suz yedek dallar
+kaldırıldı; bozuk görsel/kesik dosya/piksel bombası tam çözümlemeyle reddediliyor, `atif_html`
+yalnız güvenli http(s) bağlantılarını yazıyor, Wikimedia lisans kabulü sıkılaştırıldı
+(`PD-USGov*`/`pd-*` elenir), `kaydet` lisans metni/URL'si Türkçe-İngilizce kısıtlara karşı taranıp
+sınıfla çapraz doğrulanıyor, Unsplash tetikleyicisi zorunlu (`api.unsplash.com` allowlist),
+`credits.json` bozukken komutlar duruyor (`--kurtar` ile yedekleme), `denetle` onaysız kayıtta
+çıkış 8 veriyor, `--adet` sınırı ve yol çözümü düzeltildi; gövde 101 → 103 satır, açıklama
+208 → 222 karakter oldu. Tetikler `görseli yükselt`, `görsel yükselt`, `çözünürlük yükselt`,
+`düşük çözünürlüklü görsel`, `webp yap`, `webp'ye çevir`, `webp dönüştür`, `webp'ye dönüştür` ile
+genişletildi; açıklamadan `webp yap` yerine `webp'ye çevir` kullanılarak video vakasıyla örtüşme
+azaltıldı ve `sp-gorsel-tedarik-dev4` dev vakası eklendi — 9 skill, 56 vaka:
+
+| Küme | Resolver doğru@5 | Resolver yanlış | Baz doğru@5 | Baz yanlış |
+| --- | --- | --- | --- | --- |
+| dev (n=34) | %100 | %0 | %100 | %88 |
+| heldout (n=22) | %100 | %0 | %100 | %82 |
+
+Hüküm: **seviye 1** — doğru@5 %100 ≥ %50 tabanı; yanlış tetik %0 ≤ %35 tavanı ve bazın (%82) altında.
+Önceki iki sapma (`heldout` `sp-gorsel-tedarik-held2` eksik; `dev` `sp-video-tedarik-dev3` çift öneri)
+bu turda kapandı; kalan sapma yok.

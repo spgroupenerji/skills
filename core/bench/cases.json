@@ -26,6 +26,7 @@
   { "id": "sp-gorsel-tedarik-dev1", "text": "site için telifsiz görsel bulup lisans kaydını tutalım", "expect": ["sp-gorsel-tedarik"], "kind": "positive", "kumesi": "dev" },
   { "id": "sp-gorsel-tedarik-dev2", "text": "elimizdeki görseli büyüt, piksel büyütme ile netleştir", "expect": ["sp-gorsel-tedarik"], "kind": "positive", "kumesi": "dev" },
   { "id": "sp-gorsel-tedarik-dev3", "text": "ticari güvenli görsel indirip credits denetimi yap", "expect": ["sp-gorsel-tedarik"], "kind": "positive", "kumesi": "dev" },
+  { "id": "sp-gorsel-tedarik-dev4", "text": "mevcut görseli yükselt ve webp'ye dönüştür", "expect": ["sp-gorsel-tedarik"], "kind": "positive", "kumesi": "dev" },
   { "id": "sp-gorsel-tedarik-held1", "text": "ürün kartları için stok fotoğraf kaynakları araştır", "expect": ["sp-gorsel-tedarik"], "kind": "positive", "kumesi": "heldout" },
   { "id": "sp-gorsel-tedarik-held2", "text": "eski düşük çözünürlüklü görseli yükseltip webp yap", "expect": ["sp-gorsel-tedarik"], "kind": "positive", "kumesi": "heldout" },
 
