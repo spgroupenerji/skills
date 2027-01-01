@@ -30,7 +30,7 @@ Stil doğrudan şablon dosyalarında Tailwind CSS yerleşik sınıflarıyla yaz�
 | `p-6`, `gap-6` | 24px | panel içi |
 | `p-8`, `gap-8` | 32px | bölüm arası |
 | `p-12`, `gap-12` | 48px | sayfa bölümleri |
-| `gap-16` | 64px | ana bölüm ayrımı |
+| `p-16`, `gap-16` | 64px | ana bölüm ayrımı |
 
 - Barem 4px'tir; bu adımlar dışında boşluk değeri üretilmez.
 - Dikey dolgu simetriktir; asimetrik dolgu yoktur.
@@ -55,7 +55,7 @@ Stil doğrudan şablon dosyalarında Tailwind CSS yerleşik sınıflarıyla yaz�
 
 | Rol | Sınıf | Kullanım |
 | --- | --- | --- |
-| Sayfa zemini | `bg-slate-50` | `<main>` |
+| Sayfa zemini | `bg-slate-50` | body / sayfa zemini |
 | Yüzey | `bg-white` | panel, tablo, form |
 | Kenar | `border-slate-200` | dekoratif panel ve ayırıcı |
 | Ana metin | `text-slate-900` | gövde |
@@ -162,8 +162,8 @@ Bu değerler sayfa türüne göre değişmez; yalnız tanımlı muaf yüzey 32px
     <button type="button">Tümünü gör</button>
   </div>
   <ul class="mt-4 divide-y divide-slate-100 text-sm text-slate-700">
-    <li class="py-2">Pompa 3 çalıştı</li>
-    <li class="py-2">Seviye sensörü kalibre edildi</li>
+    <li class="flex h-12 items-center">Pompa 3 çalıştı</li>
+    <li class="flex h-12 items-center">Seviye sensörü kalibre edildi</li>
   </ul>
 </section>
 ```
@@ -193,30 +193,33 @@ Bu değerler sayfa türüne göre değişmez; yalnız tanımlı muaf yüzey 32px
 </div>
 ```
 
-- İskelet: `animate-pulse rounded-lg bg-slate-200` bloklar; sarmalayıcı `aria-busy="true"` taşır.
+- İskelet: `animate-pulse motion-reduce:animate-none rounded-lg bg-slate-200` bloklar; sarmalayıcı `aria-busy="true"` taşır.
 - Hata: `role="alert"` + Türkçe mesaj + "Yeniden dene" butonu.
 - Çevrimdışı: `<main>` üstünde kalıcı `role="status"` şerit; veri son geçerli hâliyle gösterilir.
 
 ### 6.8 Sayfa iskeleti (tek kabuk)
 
 ```html
-<body class="min-h-screen bg-slate-50">
+<body class="h-screen overflow-hidden bg-slate-50">
   <a href="#ana-icerik" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2 focus:text-sm">İçeriğe geç</a>
-  <aside class="fixed inset-y-0 left-0 hidden w-64 border-r border-slate-200 bg-white md:block">
+  <aside id="ana-menu" class="fixed inset-y-0 left-0 hidden w-64 overflow-y-auto border-r border-slate-200 bg-white md:block">
     <nav aria-label="Ana menü" class="flex flex-col gap-1 p-2">
       <a href="/panel" aria-current="page" class="flex h-9 items-center justify-between rounded-lg bg-slate-100 px-2 text-sm font-medium text-slate-900"><span>Panel</span><iconify-icon icon="lucide:check" aria-hidden="true" class="text-base"></iconify-icon></a>
       <a href="/kayitlar" class="flex h-9 items-center rounded-lg px-2 text-sm text-slate-600 hover:bg-slate-100">Kayıtlar</a>
     </nav>
   </aside>
-  <div class="md:pl-64">
-    <header class="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white px-4 text-sm">
+  <div class="flex h-screen flex-col md:pl-64">
+    <header class="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 text-sm">
+      <button type="button" aria-label="Menüyü aç" aria-controls="ana-menu" aria-expanded="false" class="inline-flex h-9 items-center justify-center rounded-lg px-2 text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 md:hidden"><iconify-icon icon="lucide:menu" aria-hidden="true" class="text-base"></iconify-icon></button>
       <span class="font-medium text-slate-900">SCADA Paneli</span>
       <span class="text-slate-600">Ayşe Yılmaz</span>
     </header>
-    <main id="ana-icerik" class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-      <div class="flex items-center justify-between gap-4">
-        <h1 class="text-2xl font-semibold text-slate-900">Kayıtlar</h1>
-        <button type="button" class="inline-flex h-9 items-center rounded-lg bg-slate-900 px-3 text-sm font-medium text-white hover:bg-slate-800 active:scale-95">Yeni kayıt</button>
+    <main id="ana-icerik" class="min-h-0 flex-1 overflow-y-auto">
+      <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between gap-4">
+          <h1 class="text-2xl font-semibold text-slate-900">Kayıtlar</h1>
+          <button type="button" class="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-slate-900 px-3 text-sm font-medium text-white transition-transform duration-150 ease-out hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 active:scale-95 disabled:pointer-events-none disabled:opacity-50">Yeni kayıt</button>
+        </div>
       </div>
     </main>
   </div>
@@ -226,6 +229,7 @@ Bu değerler sayfa türüne göre değişmez; yalnız tanımlı muaf yüzey 32px
 - Aktif menü üç kanaldan bildirilir: zemin tonu ve ağırlık, durum ikonu, `aria-current="page"`. Menü etiketi metindir; etikete dekoratif ikon eklenmez.
 - İçerik başlık satırının altında panel, tablo veya form bölümleriyle devam eder; her bölüm §6.1-§6.7 bileşenlerinden kurulur.
 - Sidebar ve üst çubuk `<main>` dışındadır; kaydırma yalnız `<main>` alanında gerçekleşir.
+- Mobilde (`md` altı) menü düğmesi aynı `ana-menu` kataloğunu açılır katman (drawer) olarak açar; `aria-expanded` durumu yansıtılır, odak tuzağı ve ESC ile kapanma modalla aynıdır.
 
 ## Kaynaklar
 

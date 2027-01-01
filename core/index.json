@@ -1,7 +1,7 @@
 {
   "surum": 1,
   "kaynakOzetleri": {
-    "sp-dizayn-uygulama": "86af1f680266a3aeef4314d837793964ea98511e8867459d622df53493ab29fc",
+    "sp-dizayn-uygulama": "2f601474967c75fb114a144c9f354d2580bfb6503a1771489371df718855a87a",
     "sp-google-web-ai": "e90c71dde189999c8d875497f10a4158406f4a14a2eb281dd5c6a664d0a64fd5",
     "sp-gorsel-tedarik": "ee7a87d21f17cf7bd40ba3871d36eed269a3ca268a70631c7be1c075bb630ba4",
     "sp-kod-dizin-yapisi": "e2b1e8c027a11978d3cc87e95f6cb8fdc6b4b814c3cf41eb07b98ed827e07ccd",
@@ -15,18 +15,18 @@
       "id": "sp-dizayn-uygulama",
       "ad": "sp-dizayn-uygulama",
       "aciklama": "Yalnız kullanıcı manuel tetiklerse yükle: Web panel ve GPUI masaüstü yapısal tasarımı: Tailwind ölçeği, tek ikon sağlayıcı, tema tokenı, erişilebilirlik. Kullan: panel, dashboard, SCADA, GPUI pencere. Kullanma: tanıtım sitesi, salt estetik.",
-      "surum": "v202701020241",
+      "surum": "v202701020243",
       "yol": "sp-dizayn-uygulama/SKILL.md",
       "aciklamaKarakter": 240,
       "govde": {
         "satir": 64,
-        "karakter": 17412,
-        "tahminToken": 4353
+        "karakter": 17865,
+        "tahminToken": 4467
       },
       "referanslar": [
         {
           "yol": "references/erisilebilirlik-hareket.md",
-          "bayt": 9300
+          "bayt": 9289
         },
         {
           "yol": "references/masaustu.md",
@@ -34,7 +34,7 @@
         },
         {
           "yol": "references/web-bilesenler.md",
-          "bayt": 13231
+          "bayt": 14276
         }
       ],
       "tetikler": [

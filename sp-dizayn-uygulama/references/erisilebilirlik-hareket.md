@@ -57,7 +57,7 @@ Bu tablo asgari kümedir; eksik ölçüt WCAG 2.2 AA hedefini düşürür.
 
 ## 5. Form hata deseni
 
-- Web işaretleme örneği: references/web-bilesenler.md §6.2; etiket + `aria-invalid` + `aria-describedby` üçlüsü zorunludur.
+- Web işaretleme örneği: web-bilesenler.md §6.2; etiket + `aria-invalid` + `aria-describedby` üçlüsü zorunludur.
 - Hata metni alanın altında/yanında ve Türkçedir; hangi alanın, neden hatalı olduğunu söyler; zorunlu alan işareti metinle belirtilir, yıldız tek başına anlam taşımaz.
 - Doğrulama hem istemcide hem sunucuda tekrarlanır; sunucu hatası da aynı deseni kullanır.
 - Masaüstünde etiket ve hata alanı erişilebilirlik ağacında alana bağlıdır; hata alanı işaret eder ve ne yapılacağını söyler.
