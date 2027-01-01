@@ -1,6 +1,6 @@
 # Sürüm Damgası
 
-> Gövde §2 ve §7'nin ayrıntısı: biçim, tek kaynak, dört tüketici, saat dilimi ve eşitlik.
+> Gövde §8'in ayrıntısı: biçim, tek kaynak, dört tüketici, saat dilimi ve eşitlik.
 
 ## 1. Biçim
 

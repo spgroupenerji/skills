@@ -126,6 +126,14 @@ test('doctor anchor cepheyi cokmeden hata sayar', () => {
   assert.ok(r.hatalar.some((h) => h.kod === 'cephe-hatasi'))
 })
 
+test('doctor bozuk meta.composes tipini cokmeden hata sayar', () => {
+  const kok = geciciKok([{ id: 'sp-test', surum: 'v202612150000', icerik: skillIcerik('sp-test', 'kisa aciklama') }])
+  writeFileSync(join(kok, 'core', 'meta.json'), JSON.stringify({ 'sp-test': { tetikler: ['x'], composes: 'sp-yok' } }), 'utf8')
+  indeksiYaz(kok)
+  const r = doctorCalistir(kok)
+  assert.ok(r.hatalar.some((h) => h.kod === 'meta-hatasi'))
+})
+
 test('doctor cephe yoklugunu hata sayar', () => {
   const kok = geciciKok([{ id: 'sp-test', surum: 'v202612150000', icerik: '# Cephe yok\nGovde' }])
   const r = doctorCalistir(kok)
@@ -216,6 +224,14 @@ test('resolve CLI metinle oneri basar, metinsiz 2 ile cikar', () => {
   assert.equal(b.status, 2)
   const c = spawnSync(process.execPath, ['core/sp-core.mjs', 'resolve', '--text', 'teşekkürler', '--json'], { encoding: 'utf8' })
   assert.equal(JSON.parse(c.stdout).oneri.length, 0)
+})
+
+test('resolve CLI gecersiz --max ve --level degerlerini 2 ile reddeder', () => {
+  for (const ek of [['--max', '-1'], ['--max', '1.5'], ['--level', '5'], ['--level', 'x']]) {
+    const r = spawnSync(process.execPath, ['core/sp-core.mjs', 'resolve', '--text', 'panel modülü', ...ek], { encoding: 'utf8' })
+    assert.equal(r.status, 2, `${ek.join(' ')}: ${r.stdout}${r.stderr}`)
+    assert.match(r.stderr, /kullanim/)
+  }
 })
 
 test('doctor meta bilinmeyen hedefi ve donguyu yakalar', () => {
@@ -577,6 +593,23 @@ test('kurCalistir junction modunda baglanti kurar', (t) => {
   }
 })
 
+test('kurCalistir copy sonrasi junction istegi kopyayi baglantiya cevirir', (t) => {
+  const kok = geciciKok([{ id: 'sp-test', surum: 'v202612150000', icerik: skillIcerik('sp-test', 'kisa aciklama') }])
+  writeFileSync(join(kok, 'core', 'meta.json'), '{}', 'utf8')
+  const dest = mkdtempSync(join(tmpdir(), 'spcore-dest-'))
+  try {
+    const ilk = kurCalistir({ kok, harness: 'dsh', hedef: dest, mod: 'copy' })
+    assert.ok(ilk.kurulan.includes('sp-test'))
+    assert.equal(lstatSync(join(dest, 'sp-test')).isSymbolicLink(), false)
+    const ikinci = kurCalistir({ kok, harness: 'dsh', hedef: dest, mod: 'junction' })
+    assert.ok(ikinci.kurulan.includes('sp-test'))
+    assert.ok(lstatSync(join(dest, 'sp-test')).isSymbolicLink())
+  } catch (e) {
+    if (/EPERM|EACCES|privilege/i.test(String(e.message))) t.skip(`junction desteklenmiyor: ${e.message}`)
+    else throw e
+  }
+})
+
 test('install CLI copy modunda calisir', () => {
   const dest = mkdtempSync(join(tmpdir(), 'spcore-dest-'))
   const ev = mkdtempSync(join(tmpdir(), 'spcore-ev-'))
@@ -594,6 +627,16 @@ test('install CLI gecersiz --mode da kurulum yapmadan 2 ile cikar', () => {
   assert.equal(a.status, 2, a.stdout + a.stderr)
   assert.match(a.stderr, /kullanim/)
   assert.deepEqual(readdirSync(dest), []) // hedefe hicbir sey kurulmadi
+})
+
+test('install CLI gecersiz --level degerini 2 ile reddeder', () => {
+  const dest = mkdtempSync(join(tmpdir(), 'spcore-dest-'))
+  const ev = mkdtempSync(join(tmpdir(), 'spcore-ev-'))
+  const ortam = { ...process.env, USERPROFILE: ev, HOME: ev }
+  const a = spawnSync(process.execPath, ['core/sp-core.mjs', 'install', '--harness', 'dsh', '--dest', dest, '--level', '5'], { encoding: 'utf8', env: ortam })
+  assert.equal(a.status, 2, a.stdout + a.stderr)
+  assert.match(a.stderr, /kullanim/)
+  assert.deepEqual(readdirSync(dest), [])
 })
 
 test('doctor meta degisince bayat indeksi yakalar', () => {

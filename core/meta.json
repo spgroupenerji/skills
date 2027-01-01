@@ -34,6 +34,11 @@
     "olumsuzTetikler": ["ai görsel üretimi", "rastgele kazıma"],
     "composes": []
   },
+  "sp-video-tedarik": {
+    "tetikler": ["stok video", "video tedarik", "arka plan videosu", "video indir", "video kırpma", "video optimize", "filigransız video", "sessiz video"],
+    "olumsuzTetikler": ["ai video", "ai üretimi", "hls", "drm", "youtube"],
+    "composes": []
+  },
   "sp-zen-dizayn": {
     "tetikler": ["zen", "minimal estetik", "sade ama sıcak", "az çok", "klasik iphone"],
     "olumsuzTetikler": [],

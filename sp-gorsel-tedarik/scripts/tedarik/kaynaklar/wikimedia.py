@@ -45,7 +45,6 @@ class WikimediaKaynak:
     varsayilan_taban = "https://commons.wikimedia.org"
     taban_ortami = "GORSEL_API_TABANI_WIKIMEDIA"
     gorsel_hostlari: tuple[str, ...] = ("upload.wikimedia.org", "thumb.wikimedia.org")
-    kota_basliklari: tuple[str, ...] = ()
 
     def _parametreler(self) -> dict[str, Any]:
         return {
@@ -115,6 +114,3 @@ class WikimediaKaynak:
         if aday is None:
             raise AracHatasi(CIKIS_BULUNAMADI, "Wikimedia dosyası bulunamadı veya lisansı CC0/PD değil.")
         return aday
-
-
-KAYNAK = WikimediaKaynak()

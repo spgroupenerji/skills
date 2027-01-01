@@ -21,7 +21,7 @@ Tarayıcı yolu yalnız şu durumlarda kullanılır:
    - Sayfa/DOM kara listesi: `premium`, `watermark`, `sponsored`, `istockphoto`, `shutterstock`, `plus` (`Premium`/`Plus` plan etiketi), `_preview`/`_small` düşük çözünürlük, HLS/DASH (`m3u8`/`mpd`) içeren URL veya DOM sınıfları; bunlardan herhangi biri varsa adayı atla.
 4. **Özgün dosyayı indir:** `kaydet --url <video-url> --referer <sayfa-url> --sayfa-url <sayfa-url> --lisans "<lisans>" --lisans-sinifi <kamu-mali|serbest-ticari> --ad <seo-ad> --sessiz`.
    - `--referer` yalnız tarayıcının doğal gönderdiği sayfa adresidir; sahte başlık veya DRM / token atlatma kullanılmaz.
-5. **Tarayıcı indirmesiyle geldiyse:** Dosya tarayıcı üzerinden diske indiyse `kaydet --dosya <yerel-yol> --sayfa-url <sayfa-url> --varlik-url <video-url> --lisans "<lisans>" --lisans-sinifi <sınıf> --yontem tarayici --ad <seo-ad> --sessiz` ile arşive al; araç otomatik olarak `ffprobe` doğrulamasını, poster üretimini ve 5 karelik denetim tablosunu çıkarır.
+5. **Tarayıcı indirmesiyle geldiyse:** Dosya tarayıcı üzerinden diske indiyse `kaydet --dosya <yerel-yol> --sayfa-url <sayfa-url> --varlik-url <video-url> --lisans "<lisans>" --lisans-sinifi <sınıf> --yontem tarayici --ad <seo-ad> --sessiz` ile arşive al; araç otomatik olarak `ffprobe` doğrulamasını, poster üretimini ve hibrit denetim tablosunu çıkarır.
 
 ## 3. Önerilen Sayfa Bağlamı Seçicileri
 
@@ -54,7 +54,7 @@ Aşağıdaki durumlar tespit edilirse o aday **atlanır**, sonraki kaynağa geç
 - İndirme URL'si HLS / DASH (`.m3u8` / `.mpd`) veya DRM korumalıysa.
 - Mixkit sayfasında lisans bağlantısı `videoRestricted` / `Restricted License` ise (yalnız kişisel/eğitim).
 - Sayfa/URL `premium`, `plus`, `watermark`, `sponsored`, `istockphoto`, `shutterstock` sınıf veya etiketlerinden birini taşıyorsa.
-- Coverr'da Premium/Plus plan etiketi veya filigranlı önizleme varsa; `is_ai_generated` işaretli video varsa (varsayılan `--ai-haric`).
+- Coverr'da Premium/Plus plan etiketi veya filigranlı önizleme varsa; `is_ai_generated` işaretli video varsa (AI videolar varsayılan olarak dışlanır).
 
 ## 5. Denetim Listesi (Kurucu)
 
@@ -67,7 +67,7 @@ Aşağıdaki durumlar tespit edilirse o aday **atlanır**, sonraki kaynağa geç
 - [ ] `kaydet --sessiz` ile ses kanalı çıkarıldı.
 - [ ] Lisans bağlantısında `videoRestricted`/`Restricted License` yok (Mixkit).
 - [ ] Premium / watermark / sponsored / istockphoto / shutterstock kara listesi temiz.
-- [ ] AI üretimi video değil (varsayılan `--ai-haric`).
+- [ ] AI üretimi video değil (AI videolar varsayılan olarak dışlanır).
 - [ ] `read_image` ile hibrit denetim karesi (baş+son+sahne kesmeleri, ≤12) incelendi ve onay alındı.
 
 ## 6. Kaynak Özel Notları
@@ -75,7 +75,7 @@ Aşağıdaki durumlar tespit edilirse o aday **atlanır**, sonraki kaynağa geç
 | Kaynak | Lisans | Özel Kural |
 | --- | --- | --- |
 | mixkit.co | serbest-ticari | Yalnız Stock Video Free License; `videoRestricted`/Restricted License → ele (Çıkış 8), sponsorlu kutular ele |
-| coverr.co (web) | serbest-ticari | Ücretsiz API katmanı atıf zorunludur; web yolu atıfsız; Premium/filigranlı ele, AI videolar `--ai-haric` |
+| coverr.co (web) | serbest-ticari | Ücretsiz API katmanı atıf zorunludur; web yolu atıfsız; Premium/filigranlı elenir, AI videolar dışlanır |
 | isorepublic.com | serbest-ticari | CC0 benzeri, atıfsız |
 | freenaturestock.com | CC0 | Kamu mülkü, atıfsız |
 | focastock.com | serbest-ticari | Atıfsız ticari |

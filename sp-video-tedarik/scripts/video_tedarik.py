@@ -6,9 +6,9 @@ Tek-dosyalı araç. Komutlar:
   ara         Tek kaynak / auto yönlendirmesiyle video adayı listesi
   toplu-ara   Plan dosyasından çoklu video araması
   onizle      Arama JSON'dan posterli HTML karşılaştırma galerisi
-  indir       İndir, FFmpeg ile kırp/sessize al/kodla, poster + 5'li denetim, credits.json
+  indir       İndir, FFmpeg ile kırp/sessize al/kodla, poster + hibrit denetim, credits.json
   kaydet      Tarayıcıdan/yerelden gelen videoyu lisans kaydıyla arşive ekle
-  onayla      5 kare denetim kararını credits.json'a yaz
+  onayla      hibrit kare denetim kararını credits.json'a yaz
   denetle     Onaysız / sessiz olmayan / posterior eksik kayıtları raporla
 """
 
@@ -21,7 +21,6 @@ import os
 import re
 import subprocess
 import sys
-import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -38,8 +37,6 @@ from tedarik.ortak import (  # noqa: E402
     atomik_yaz,
     env_dosyasini_yukle,
     host_guvenli,
-    ikili_istek,
-    json_istek,
     _baslik_ayarla as basliklar,
 )
 
@@ -50,12 +47,11 @@ from tedarik.ortak import (  # noqa: E402
 MANIFEST_ADI = "credits.json"
 MANIFEST_SURUM = 2
 ONAY_BEKLIYOR = "manuel_dogrulama_gerekli"
+ONAYLANDI = "onaylandi"
+REDDEDILDI = "reddedildi"
 
 VARSAYILAN_ADET = 6
-VARSAYILAN_KALITE = 24
 VARSAYILAN_MIN_GENISLIK = 1920
-VARSAYILAN_MIN_SURE = 5
-VARSAYILAN_MAX_SURE = 30
 AZAMI_JSON_BAYT = 2_000_000
 AZAMI_VIDEO_BAYT = 200_000_000
 AZAMI_BOYUT_MB = 250
@@ -67,7 +63,6 @@ AI_RISK_TERIMLERI = (
 ZAMAN_ASIMI = 30
 YENIDEN_DENEME = 3
 GERI_CEKILME = (1, 2, 4)
-ISTEMCI_AJANI = "sp-video-tedarik/1.0"
 
 LISANS_KAMU_MALI = "kamu-mali"
 LISANS_SERBEST_TICARI = "serbest-ticari"
@@ -82,58 +77,38 @@ CIKIS_DOGRULAMA = 6
 CIKIS_KODEK = 7
 CIKIS_TICARI = 8
 
-YEREL_HOSTLAR = ("localhost", "127.0.0.1", "::1")
-
 KATEGORILER: dict[str, dict[str, Any]] = {
     "kurumsal": {
         "konu": "Modern iş, ofis, üretim, enerji, teknoloji, tesis, ürün",
         "api": ["pexels", "pixabay", "vimeo_cc0", "wikimedia"],
-        "yedek": ["coverr.co", "mixkit.co", "isorepublic.com", "focastock.com"],
     },
     "genel": {
         "konu": "Nötr nesne, şehir, ulaşım, soyut geçiş, B-roll",
         "api": ["pexels", "pixabay", "wikimedia", "vimeo_cc0"],
-        "yedek": ["mixkit.co", "coverr.co", "lifeofvids.com", "splitshire.com"],
     },
     "doga-cevre": {
         "konu": "Doğa, güneş/rüzgar, deniz, orman, hava durumu, sürdürülebilirlik",
         "api": ["pexels", "pixabay", "wikimedia", "nasa"],
-        "yedek": ["freenaturestock.com", "coverr.co", "noaa.gov", "mixkit.co"],
     },
     "bilim-uzay": {
         "konu": "Uzay, uydu, dünya görünümü, laboratuvar, mühendislik, havacılık",
         "api": ["nasa", "dvids", "wikimedia", "pixabay"],
-        "yedek": ["svs.gsfc.nasa.gov", "noaa.gov"],
     },
     "endustri-saha": {
         "konu": "Ağır sanayi, altyapı, lojistik, denizcilik, hava çekimi (drone)",
         "api": ["pexels", "pixabay", "dvids", "wikimedia"],
-        "yedek": ["mixkit.co", "coverr.co", "isorepublic.com"],
     },
     "tarih-arsiv": {
         "konu": "Tarihi film, belgesel arşiv, nostaljik doku, erken sinema",
         "api": ["loc", "internet_archive", "wikimedia"],
-        "yedek": ["archive.org/details/prelinger", "loc.gov/film-and-videos"],
     },
     "soyut-arkaplan": {
         "konu": "Web hero arka planı, döngüsel ışık/parçacık, hareketli grafik",
         "api": ["pixabay", "pexels", "vimeo_cc0", "wikimedia"],
-        "yedek": ["mixkit.co", "coverr.co"],
     },
 }
 
-ANAHTAR_ORTAM = {
-    "pexels": "PEXELS_API_KEY",
-    "pixabay": "PIXABAY_API_KEY",
-    "vimeo_cc0": "VIMEO_ACCESS_TOKEN",
-    "flickr_cc0": "FLICKR_API_KEY",
-    "dvids": "DVIDS_API_KEY",
-    "coverr": "COVERR_API_KEY",
-}
-
-ANAHTARSIZ_KAYNAKLAR = ("nasa", "wikimedia", "loc", "internet_archive")
-
-DENETIM_ORANLARI = (0.10, 0.30, 0.50, 0.70, 0.90)
+DENETIM_KARE_UST = 12
 
 
 class AracHatasi(Exception):
@@ -271,8 +246,6 @@ def _tek_istek(url: str, basliklar: dict[str, str], azami_bayt: int) -> tuple[by
             veri = yanit.read(azami_bayt + 1)
             baslik = {a.lower(): d for a, d in yanit.headers.items()}
     except urllib.error.HTTPError as hata:
-        govde = hata.read(4096) if hata.fp else b""
-        baslik = {a.lower(): d for a, d in (hata.headers or {}).items()}
         if hata.code == 429:
             raise AracHatasi(CIKIS_HIZ_LIMITI, "Hız limiti aşıldı.") from hata
         if hata.code in (401, 403):
@@ -287,33 +260,31 @@ def _tek_istek(url: str, basliklar: dict[str, str], azami_bayt: int) -> tuple[by
     return veri, baslik
 
 
-def _istek(url: str, basliklar: dict[str, str], azami_bayt: int, hata_kodu: int = CIKIS_API) -> tuple[bytes, dict[str, str]]:
+def _istek(url: str, basliklar: dict[str, str], azami_bayt: int) -> tuple[bytes, dict[str, str]]:
     if not host_guvenli(url):
         raise AracHatasi(CIKIS_DOGRULAMA, "Güvensiz veya desteklenmeyen URL.", url)
-    son_hata = ""
     for deneme in range(YENIDEN_DENEME):
         try:
             return _tek_istek(url, basliklar, azami_bayt)
         except AracHatasi as hata:
-            son_hata = hata.mesaj
-            if hata.kod in (CIKIS_HIZ_LIMITI,) and deneme < YENIDEN_DENEME - 1:
+            if hata.kod == CIKIS_HIZ_LIMITI and deneme < YENIDEN_DENEME - 1:
                 import time as _time
                 _time.sleep(GERI_CEKILME[min(deneme, len(GERI_CEKILME) - 1)])
                 continue
             raise
-    raise AracHatasi(hata_kodu, f"İstek tamamlanamadı. {son_hata}")
+    raise AracHatasi(CIKIS_API, "İstek tamamlanamadı.")
 
 
-def json_istek(url: str, ek_basliklar: dict[str, str] | None = None, hata_kodu: int = CIKIS_API, azami_bayt: int = AZAMI_JSON_BAYT) -> Any:
-    govde, _ = _istek(url, basliklar(ek_basliklar, "application/json"), azami_bayt, hata_kodu)
+def json_istek(url: str, ek_basliklar: dict[str, str] | None = None, azami_bayt: int = AZAMI_JSON_BAYT) -> Any:
+    govde, _ = _istek(url, basliklar(ek_basliklar, "application/json"), azami_bayt)
     try:
         return json.loads(govde.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as hata:
         raise AracHatasi(CIKIS_DOGRULAMA, "API yanıtı geçerli JSON değil.") from hata
 
 
-def ikili_istek(url: str, azami_bayt: int = AZAMI_VIDEO_BAYT) -> bytes:
-    govde, _ = _istek(url, basliklar(None, "*/*"), azami_bayt)
+def ikili_istek(url: str, ek_basliklar: dict[str, str] | None = None, azami_bayt: int = AZAMI_VIDEO_BAYT) -> bytes:
+    govde, _ = _istek(url, basliklar(ek_basliklar, "*/*"), azami_bayt)
     return govde
 
 
@@ -506,7 +477,7 @@ def kare_cikar(dosya: Path, saniye: float, cikti: Path, filtre: str | None = Non
 
 
 def temas_sayfasi_olustur(kareler: list[tuple[float, Path]], cikti: Path) -> None:
-    """5 kareyi tek webp ızgarasında birleştirir (Pillow gerekir)."""
+    """Denetim karelerini tek webp ızgarasında birleştirir (Pillow gerekir)."""
     try:
         from PIL import Image
     except ImportError:
@@ -547,13 +518,13 @@ def _sahne_kesmeleri(dosya: Path, esik: float = 0.35) -> list[float]:
 
 
 def denetim_saniyeleri(dosya: Path, sure: float) -> list[float]:
-    """Hibrit örnekleme: baş + son + eşit aralık + sahne kesmeleri (en fazla 12)."""
+    """Hibrit örnekleme: baş + son + eşit aralık + sahne kesmeleri (en fazla DENETIM_KARE_UST)."""
     if sure <= 0:
         return [1.0, 3.0, 5.0, 7.0, 9.0]
     secimler: list[float] = [0.5, max(0.1, sure - 0.5)]
     for oran in (0.25, 0.5, 0.75):
         secimler.append(sure * oran)
-    for kesme in _sahne_kesmeleri(dosya)[:6]:
+    for kesme in _sahne_kesmeleri(dosya)[:max(0, DENETIM_KARE_UST - len(secimler))]:
         if 0 <= kesme < sure:
             secimler.append(round(kesme, 2))
     secimler.sort()
@@ -561,7 +532,7 @@ def denetim_saniyeleri(dosya: Path, sure: float) -> list[float]:
     for sn in secimler:
         if not benzersiz or abs(sn - benzersiz[-1]) > 0.25:
             benzersiz.append(sn)
-    return benzersiz[:12]
+    return benzersiz[:DENETIM_KARE_UST]
 
 
 def denetim_kareleri_uret(ham_dosya: Path, klasor: Path, ad: str, sure: float) -> list[tuple[float, Path]]:
@@ -689,22 +660,11 @@ class _Nasa(Kaynak):
             data = (item.get("data") or [{}])[0]
             links = item.get("links") or []
             href = links[0].get("href", "") if links else ""
-            sonuc.append({
-                "kaynak": self.ad,
-                "kimlik": str(data.get("nasa_id") or konu),
-                "baslik": data.get("title", konu),
-                "genislik": 0,
-                "yukseklik": 0,
-                "sure": 0,
-                "fps": 0,
-                "lisans_adi": "NASA Public Domain",
-                "lisans_sinifi": self.lisans_sinifi,
-                "sayfa_url": href,
-                "indirme_url": href.replace("~orig", "~orig.mp4") if href else "",
-                "poster_url": "",
-                "risk_metni": "",
-                "ek": {},
-            })
+            sonuc.append(_aday(
+                self.ad, data.get("nasa_id") or konu, data.get("title", konu),
+                0, 0, 0, 0, "NASA Public Domain", self.lisans_sinifi,
+                href, href.replace("~orig", "~orig.mp4") if href else "",
+            ))
         return sonuc
 
 
@@ -729,22 +689,12 @@ class _Wikimedia(Kaynak):
                 url_i = ii.get("url", "")
                 if not url_i.lower().endswith((".webm", ".ogv")):
                     continue
-                sonuc.append({
-                    "kaynak": self.ad,
-                    "kimlik": sayfa.get("title", konu),
-                    "baslik": sayfa.get("title", konu),
-                    "genislik": int(ii.get("width") or 0),
-                    "yukseklik": int(ii.get("height") or 0),
-                    "sure": 0,
-                    "fps": 0,
-                    "lisans_adi": lisans,
-                    "lisans_sinifi": self.lisans_sinifi,
-                    "sayfa_url": "https://commons.wikimedia.org/wiki/" + urllib.parse.quote(str(sayfa.get("title", ""))),
-                    "indirme_url": url_i,
-                    "poster_url": ii.get("thumburl", ""),
-                    "risk_metni": "",
-                    "ek": {},
-                })
+                sonuc.append(_aday(
+                    self.ad, sayfa.get("title", konu), sayfa.get("title", konu),
+                    ii.get("width"), ii.get("height"), 0, 0, lisans, self.lisans_sinifi,
+                    "https://commons.wikimedia.org/wiki/" + urllib.parse.quote(str(sayfa.get("title", ""))),
+                    url_i, ii.get("thumburl", ""),
+                ))
                 if len(sonuc) >= adet:
                     return sonuc
         return sonuc
@@ -756,22 +706,11 @@ class _Loc(Kaynak):
         veri = json_istek(url)
         sonuc: list[dict[str, Any]] = []
         for r in veri.get("results", [])[:adet]:
-            sonuc.append({
-                "kaynak": self.ad,
-                "kimlik": str(r.get("id") or konu),
-                "baslik": r.get("title", konu),
-                "genislik": 0,
-                "yukseklik": 0,
-                "sure": 0,
-                "fps": 0,
-                "lisans_adi": "Library of Congress (Public Domain / open access)",
-                "lisans_sinifi": self.lisans_sinifi,
-                "sayfa_url": r.get("url", ""),
-                "indirme_url": r.get("url", ""),
-                "poster_url": "",
-                "risk_metni": "",
-                "ek": {},
-            })
+            sonuc.append(_aday(
+                self.ad, r.get("id") or konu, r.get("title", konu),
+                0, 0, 0, 0, "Library of Congress (Public Domain / open access)", self.lisans_sinifi,
+                r.get("url", ""), r.get("url", ""),
+            ))
         return sonuc
 
 
@@ -792,22 +731,12 @@ class _InternetArchive(Kaynak):
             lurl = str(meta.get("metadata", {}).get("licenseurl", "")).lower()
             if "publicdomain" not in lurl and "zero/1.0" not in lurl:
                 continue
-            sonuc.append({
-                "kaynak": self.ad,
-                "kimlik": str(ident),
-                "baslik": doc.get("title", konu),
-                "genislik": 0,
-                "yukseklik": 0,
-                "sure": 0,
-                "fps": 0,
-                "lisans_adi": "Internet Archive (Public Domain)",
-                "lisans_sinifi": self.lisans_sinifi,
-                "sayfa_url": f"https://archive.org/details/{ident}",
-                "indirme_url": f"https://archive.org/download/{ident}/{ident}.mp4",
-                "poster_url": "",
-                "risk_metni": "",
-                "ek": {},
-            })
+            sonuc.append(_aday(
+                self.ad, ident, doc.get("title", konu),
+                0, 0, 0, 0, "Internet Archive (Public Domain)", self.lisans_sinifi,
+                f"https://archive.org/details/{ident}",
+                f"https://archive.org/download/{ident}/{ident}.mp4",
+            ))
         return sonuc
 
 
@@ -878,22 +807,12 @@ class _Flickr(Kaynak):
             if not mp4:
                 continue
             en_iyi = max(mp4, key=lambda b: int(b.get("width") or 0))
-            sonuc.append({
-                "kaynak": self.ad,
-                "kimlik": kimlik,
-                "baslik": p.get("title") or konu,
-                "genislik": int(en_iyi.get("width") or 0),
-                "yukseklik": int(en_iyi.get("height") or 0),
-                "sure": 0,
-                "fps": 0,
-                "lisans_adi": "CC0 / Public Domain Mark",
-                "lisans_sinifi": self.lisans_sinifi,
-                "sayfa_url": f"https://www.flickr.com/photos/{p.get('owner', '')}/{kimlik}",
-                "indirme_url": en_iyi.get("source", ""),
-                "poster_url": "",
-                "risk_metni": "",
-                "ek": {},
-            })
+            sonuc.append(_aday(
+                self.ad, kimlik, p.get("title") or konu,
+                en_iyi.get("width"), en_iyi.get("height"), 0, 0, "CC0 / Public Domain Mark", self.lisans_sinifi,
+                f"https://www.flickr.com/photos/{p.get('owner', '')}/{kimlik}",
+                en_iyi.get("source", ""),
+            ))
         return sonuc
 
 
@@ -1082,7 +1001,10 @@ def cmd_onizle(args: argparse.Namespace) -> int:
     girdi_yolu = Path(args.dosya)
     if not girdi_yolu.is_file():
         raise AracHatasi(CIKIS_KULLANIM, f"Arama dosyası bulunamadı: {girdi_yolu}")
-    veri = json.loads(girdi_yolu.read_text(encoding="utf-8"))
+    try:
+        veri = json.loads(girdi_yolu.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as hata:
+        raise AracHatasi(CIKIS_KULLANIM, f"Arama dosyası geçersiz JSON: {hata}") from hata
     if isinstance(veri, dict):
         sonuclar = veri.get("sonuclar", veri.get("kayitlar", []))
     else:
@@ -1099,10 +1021,10 @@ def cmd_onizle(args: argparse.Namespace) -> int:
             "<td>{poster}</td><td>{b}</td></tr>".format(
                 k=escape(str(s.get("kaynak", ""))),
                 i=escape(str(s.get("kimlik", ""))),
-                g=s.get("genislik", 0),
-                h=s.get("yukseklik", 0),
+                g=escape(str(s.get("genislik", 0))),
+                h=escape(str(s.get("yukseklik", 0))),
                 s=float(s.get("sure") or 0),
-                f=s.get("fps", 0),
+                f=escape(str(s.get("fps", 0))),
                 ls=escape(str(s.get("lisans_sinifi", ""))),
                 poster=f"<img src='{escape(str(s.get('poster_url','')))}' alt='poster'>" if s.get("poster_url") else "—",
                 b=escape(str(s.get("baslik", ""))[:80]),
@@ -1156,7 +1078,7 @@ def _denetim_uret(ham_dosya: Path, klasor: Path, ad: str, sure: float) -> tuple[
     return poster, denetim
 
 
-def _varyantlari_kodla(ham_dosya: Path, klasor: Path, ad: str, sec: dict[str, Any], govde: bytes) -> list[dict[str, Any]]:
+def _varyantlari_kodla(ham_dosya: Path, klasor: Path, ad: str, sec: dict[str, Any]) -> list[dict[str, Any]]:
     kaynak_genislik = int(sec.get("kaynak_genislik") or 0)
     sure = float(sec.get("sure") or 0)
     dosyalar: list[dict[str, Any]] = []
@@ -1164,13 +1086,10 @@ def _varyantlari_kodla(ham_dosya: Path, klasor: Path, ad: str, sec: dict[str, An
         for gen in sec.get("cozunurlukler") or [1920]:
             cikti = klasor / f"{ad}-{gen}.{bicim}"
             hedef_gen = gen if (kaynak_genislik and kaynak_genislik > gen) else None
-            if ffmpeg_var():
-                sessi_ve_kodla(ham_dosya, cikti, {
-                    "baslangic": sec.get("baslangic", 0.0), "sure": sec.get("sure_kirp"),
-                    "bicim": bicim, "genislik": hedef_gen, "sessiz": sec.get("sessiz", True),
-                })
-            else:
-                atomik_yaz(cikti, govde)
+            sessi_ve_kodla(ham_dosya, cikti, {
+                "baslangic": sec.get("baslangic", 0.0), "sure": sec.get("sure_kirp"),
+                "bicim": bicim, "genislik": hedef_gen, "sessiz": sec.get("sessiz", True),
+            })
             dg, dy, ds = _cikti_olcu(cikti, gen, sure)
             dosyalar.append({
                 "yol": str(cikti), "genislik": dg, "yukseklik": dy, "sure": ds,
@@ -1193,7 +1112,10 @@ def _govde_al(url: str | None, dosya: str | None, referer: str, max_mb: int | No
     raise AracHatasi(CIKIS_KULLANIM, "--url veya --dosya zorunlu.")
 
 
-def _kaydet_kapilari(lisans: str, lisans_sinifi: str, sessiz: bool, sayfa_url_kucuk: str, feragatname_kabul: bool) -> None:
+def _lisans_kapilari(
+    lisans: str, lisans_sinifi: str, sessiz: bool, kaynak_metni: str, feragatname_kabul: bool
+) -> None:
+    """indir ve kaydet için ortak lisans, DVIDS feragatnamesi ve ses kapılarını uygular."""
     if not lisans.strip():
         raise AracHatasi(CIKIS_KULLANIM, "--lisans zorunlu.")
     lisans_kucuk = lisans.lower()
@@ -1201,9 +1123,7 @@ def _kaydet_kapilari(lisans: str, lisans_sinifi: str, sessiz: bool, sayfa_url_ku
         t in lisans_kucuk for t in ("cc by", "cc-by", "by-nc", "by-nd", "by-sa", "attribution", "restricted", "editorial")
     ):
         raise AracHatasi(CIKIS_TICARI, "Lisans sınıfı/metni ticari güvenlik kapısına takıldı (Çıkış 8).")
-    if "mixkit.co" in sayfa_url_kucuk and "restricted" in lisans_kucuk:
-        raise AracHatasi(CIKIS_TICARI, "Mixkit Restricted License ticari kullanıma kapalı (Çıkış 8).")
-    if "dvidshub.net" in sayfa_url_kucuk and not feragatname_kabul:
+    if ("dvids" in kaynak_metni or "dvidshub.net" in kaynak_metni) and not feragatname_kabul:
         raise AracHatasi(CIKIS_TICARI, "DVIDS için --feragatname-kabul zorunlu.")
     if not sessiz and lisans_sinifi != LISANS_KAMU_MALI:
         raise AracHatasi(CIKIS_TICARI, "Sesli kullanım yalnız kamu-mali kaynaklarda açık istekle mümkündür.")
@@ -1227,12 +1147,10 @@ def cmd_indir(args: argparse.Namespace) -> int:
     if not mevcut:
         raise AracHatasi(CIKIS_BULUNAMADI, f"Kayıt bulunamadı: {kaynak}/{kimlik}. Önce 'ara' çalıştırıp adayı seçin.")
     lisans_sinifi = mevcut.get("lisans_sinifi", "")
-    if lisans_sinifi not in (LISANS_KAMU_MALI, LISANS_SERBEST_TICARI):
-        raise AracHatasi(CIKIS_TICARI, f"Lisans sınıfı kabul edilmiyor: {lisans_sinifi}")
-    if not sessiz and lisans_sinifi != LISANS_KAMU_MALI:
-        raise AracHatasi(CIKIS_TICARI, "Sesli kullanım yalnız kamu-mali kaynaklarda açık istekle mümkündür.")
-    if kaynak == "dvids" and not getattr(args, "feragatname_kabul", False):
-        raise AracHatasi(CIKIS_TICARI, "DVIDS ticari kullanımı için --feragatname-kabul zorunlu (DoW feragatnamesi + askerî işaret gizleme).")
+    _lisans_kapilari(
+        str(mevcut.get("lisans_adi") or ""), lisans_sinifi, sessiz,
+        f"{kaynak} {mevcut.get('sayfa_url') or ''}".lower(), bool(getattr(args, "feragatname_kabul", False)),
+    )
     indirme_url = mevcut.get("indirme_url") or mevcut.get("varlik_url") or mevcut.get("sayfa_url", "")
     if not indirme_url:
         raise AracHatasi(CIKIS_DOGRULAMA, "İndirme URL'si yok.")
@@ -1242,15 +1160,13 @@ def cmd_indir(args: argparse.Namespace) -> int:
     ham_dosya = klasor / f"{ad}-kaynak.mp4"
     atomik_yaz(ham_dosya, govde)
 
-    genislik, yukseklik, sure, fps = (0, 0, 0, 0)
-    if ffprobe_var():
-        genislik, yukseklik, sure, fps = video_olcu(ham_dosya)
+    genislik, yukseklik, sure, fps = video_olcu(ham_dosya)
 
     dosyalar = _varyantlari_kodla(ham_dosya, klasor, ad, {
         "bicimler": bicimler, "cozunurlukler": cozunurlukler,
         "kaynak_genislik": genislik, "sure": sure,
         "baslangic": baslangic, "sure_kirp": sure_kirp, "sessiz": sessiz,
-    }, govde)
+    })
     if dosyalar:
         genislik = int(dosyalar[0].get("genislik") or genislik)
         yukseklik = int(dosyalar[0].get("yukseklik") or yukseklik)
@@ -1300,25 +1216,23 @@ def cmd_kaydet(args: argparse.Namespace) -> int:
     lisans = args.lisans or ""
     lisans_sinifi = args.lisans_sinifi or LISANS_SERBEST_TICARI
     ad = args.ad or slug_uret(dosya or url or "video")
-    yontem = args.yontem or ("tarayici" if dosya else "api")
+    yontem = args.yontem
     sessiz = not getattr(args, "sesli", False)
     klasor = Path(args.klasor or "videos")
     klasor.mkdir(parents=True, exist_ok=True)
     sayfa_url_kucuk = f"{sayfa_url} {varlik_url_arg} {url or ''}".lower()
-    _kaydet_kapilari(lisans, lisans_sinifi, sessiz, sayfa_url_kucuk, bool(getattr(args, "feragatname_kabul", False)))
+    _lisans_kapilari(lisans, lisans_sinifi, sessiz, sayfa_url_kucuk, bool(getattr(args, "feragatname_kabul", False)))
 
     govde = _govde_al(url, dosya, referer, getattr(args, "max_boyut_mb", AZAMI_BOYUT_MB))
     ham_dosya = klasor / f"{ad}-kaynak.mp4"
     atomik_yaz(ham_dosya, govde)
 
-    genislik, yukseklik, sure, fps = (0, 0, 0, 0)
-    if ffprobe_var():
-        genislik, yukseklik, sure, fps = video_olcu(ham_dosya)
+    genislik, yukseklik, sure, fps = video_olcu(ham_dosya)
 
     dosyalar = _varyantlari_kodla(ham_dosya, klasor, ad, {
         "bicimler": ["mp4"], "cozunurlukler": [1920],
         "kaynak_genislik": genislik, "sure": sure, "sessiz": sessiz,
-    }, govde)
+    })
     if dosyalar:
         genislik = int(dosyalar[0].get("genislik") or genislik)
         yukseklik = int(dosyalar[0].get("yukseklik") or yukseklik)
@@ -1374,7 +1288,7 @@ def cmd_onayla(args: argparse.Namespace) -> int:
         raise AracHatasi(CIKIS_KULLANIM, "--karar 'uygun' veya 'uygun-degil' olmalı.")
     if not onaylayan:
         raise AracHatasi(CIKIS_KULLANIM, "--onaylayan zorunlu (denetimi yapan kişi).")
-    durum = "onaylandi" if karar == "uygun" else "reddedildi"
+    durum = ONAYLANDI if karar == "uygun" else REDDEDILDI
     karar_kaydi = {
         "karar": karar,
         "onaylayan": onaylayan,
@@ -1414,12 +1328,19 @@ def _dosya_sorunlari(dosya: dict[str, Any], sessiz: bool) -> list[str]:
 
 
 def _kayit_sorunlari(kayit: dict[str, Any]) -> list[str]:
-    """Bir kaydın poster/denetim/ses ve dosya bütünlüğü sorunlarını toplar."""
+    """Bir kaydın onay, poster/denetim/ses ve dosya bütünlüğü sorunlarını toplar."""
     sorunlar: list[str] = []
-    if not kayit.get("poster"):
-        sorunlar.append("poster eksik")
-    if not kayit.get("denetim"):
-        sorunlar.append("denetim kareleri eksik")
+    durum = str(kayit.get("ticari_durum") or "")
+    if durum == ONAY_BEKLIYOR:
+        sorunlar.append("ticari onay bekliyor")
+    elif durum not in (ONAYLANDI, REDDEDILDI):
+        sorunlar.append(f"ticari durum geçersiz: {durum or 'yok'}")
+    for alan, etiket in (("poster", "poster"), ("denetim", "denetim kareleri")):
+        deger = str(kayit.get(alan) or "")
+        if not deger:
+            sorunlar.append(f"{etiket} eksik")
+        elif not Path(deger).is_file():
+            sorunlar.append(f"{etiket} dosyası yok: {deger}")
     sessiz = bool(kayit.get("sessiz", True))
     if not sessiz:
         sorunlar.append("sesli (sessiz değil)")
@@ -1525,7 +1446,7 @@ def _build_parser() -> argparse.ArgumentParser:
         ("--yontem", {"default": "api", "help": "tarayici veya api"}),
         *_ortak_argumanlar(),
     ])
-    ekle("onayla", cmd_onayla, "5 kare denetim onayını yazar", [
+    ekle("onayla", cmd_onayla, "hibrit kare denetim onayını yazar", [
         ("--id", {"help": "Kayıt kimliği"}),
         ("--ad", {"help": "Kayıt adı"}),
         ("--karar", {"required": True, "help": "uygun veya uygun-degil"}),

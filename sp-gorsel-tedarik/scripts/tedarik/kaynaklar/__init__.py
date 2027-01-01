@@ -20,4 +20,3 @@ KAYNAKLAR: dict[str, Any] = {
         WikimediaKaynak(),
     )
 }
-KAYNAK_ADLARI: tuple[str, ...] = tuple(KAYNAKLAR)

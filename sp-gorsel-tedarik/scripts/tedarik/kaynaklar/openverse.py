@@ -39,7 +39,6 @@ class OpenverseKaynak:
     varsayilan_taban = "https://api.openverse.org/v1"
     taban_ortami = "GORSEL_API_TABANI_OPENVERSE"
     gorsel_hostlari: tuple[str, ...] = ()
-    kota_basliklari: tuple[str, ...] = ()
 
     def _basliklar(self) -> dict[str, str] | None:
         token = os.environ.get("OPENVERSE_API_TOKEN", "").strip()
@@ -98,6 +97,3 @@ class OpenverseKaynak:
         if aday is None:
             raise AracHatasi(CIKIS_BULUNAMADI, "Openverse görseli bulunamadı veya lisansı CC0/PDM değil.")
         return aday
-
-
-KAYNAK = OpenverseKaynak()

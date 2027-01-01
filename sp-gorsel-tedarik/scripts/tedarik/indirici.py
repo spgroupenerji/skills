@@ -8,26 +8,12 @@ from typing import Any
 
 from .hata import AracHatasi
 from .model import Aday, Varyant
-from .ortak import atomik_yaz, gorsel_dogrula, host_guvenli, html_kacir, ikili_istek
-from .sabitler import AZAMI_GORSEL_BAYT, BICIMLER, CIKIS_DOGRULAMA, CIKIS_KULLANIM, VARSAYILAN_KALITE
-
-_PIL: Any = None
-
-
-def _pil() -> Any | None:
-    global _PIL
-    if _PIL is None:
-        try:
-            from PIL import Image
-            _PIL = Image
-        except ImportError:
-            _PIL = False
-    return _PIL or None
-
+from .ortak import atomik_yaz, gorsel_dogrula, host_guvenli, html_kacir, ikili_istek, pil_al
+from .sabitler import AZAMI_GORSEL_BAYT, BICIMLER, CIKIS_DOGRULAMA, CIKIS_KULLANIM
 
 def cevirici_var() -> bool:
     """Pillow ile yeniden boyutlandırma/biçim dönüşümü yapılabilir mi?"""
-    return _pil() is not None
+    return pil_al() is not None
 
 
 def varyant_sec(varyantlar: tuple[Varyant, ...], genislik: int) -> Varyant:
@@ -88,10 +74,10 @@ def plan_olustur(
     return plan, _tekille(uyarilar)
 
 
-def _govde_indir(url: str, gorsel_hostlari: tuple[str, ...], basliklar: dict[str, str] | None = None) -> bytes:
+def _govde_indir(url: str, gorsel_hostlari: tuple[str, ...]) -> bytes:
     if not host_guvenli(url, gorsel_hostlari):
         raise AracHatasi(CIKIS_DOGRULAMA, "Görsel URL'si izinli host'larda değil.", url)
-    govde, _ = ikili_istek(url, basliklar, azami_bayt=AZAMI_GORSEL_BAYT)
+    govde, _ = ikili_istek(url, None, azami_bayt=AZAMI_GORSEL_BAYT)
     gorsel_dogrula(govde)
     return govde
 
@@ -106,7 +92,7 @@ def gorsel_isle(
 ) -> tuple[bytes, str, int, int]:
     """Gerekliyse yeniden boyutlandırır/biçim dönüştürür; aksi halde baytları korur."""
     tur = gorsel_dogrula(govde)
-    Image = _pil()
+    Image = pil_al()
     boyut_farki = bool(hedef_genislik) and (
         varyant.genislik < hedef_genislik if buyut else varyant.genislik > hedef_genislik
     )
@@ -114,8 +100,9 @@ def gorsel_isle(
     if Image is None:
         return govde, tur, varyant.genislik, int(varyant.yukseklik or 0)
     if gereksiz:
-        with Image.open(io.BytesIO(govde)) as olcu:
-            return govde, tur, olcu.width, olcu.height
+        with Image.open(io.BytesIO(govde)) as resim:
+            resim = _yon_duzelt(resim)
+            return govde, tur, resim.width, resim.height
     with Image.open(io.BytesIO(govde)) as resim:
         resim = _yon_duzelt(resim)
         boyut_gerekli = bool(hedef_genislik) and (
@@ -149,7 +136,6 @@ def indir(
     kalite: int,
     uzerine_yaz: bool,
     gorsel_hostlari: tuple[str, ...],
-    basliklar: dict[str, str] | None = None,
 ) -> tuple[list[dict[str, Any]], list[str]]:
     """Planı indirir, dönüştürür ve dosya bilgilerini döndürür."""
     uyarilar: list[str] = []
@@ -165,7 +151,7 @@ def indir(
             continue
         govde = onbellek.get(varyant.url)
         if govde is None:
-            govde = _govde_indir(varyant.url, gorsel_hostlari, basliklar)
+            govde = _govde_indir(varyant.url, gorsel_hostlari)
             onbellek[varyant.url] = govde
         ham, bicim, genislik, yukseklik = gorsel_isle(
             govde, hedef_bicim, hedef_genislik, kalite, varyant, bool(adim.get("buyut"))
@@ -225,7 +211,7 @@ def yerelden_isle(
 def gorsel_olcu(govde: bytes) -> tuple[int, int]:
     """Görsel başlığından yön düzeltmeli genişlik/yükseklik okur; Pillow gerekmez."""
     tur = gorsel_dogrula(govde)
-    Image = _pil()
+    Image = pil_al()
     if Image is not None:
         try:
             with Image.open(io.BytesIO(govde)) as resim:

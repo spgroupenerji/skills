@@ -65,7 +65,7 @@ Ayrıntılı adımlar, JavaScript örnekleri ve denetim listesi: `references/tar
 | `doku-3b` | Yüzey dokusu, stüdyo arka planı, 3B sahne | openverse → wikimedia |
 | `tarih` | Tarihî, belgesel, nadir arşiv | wikimedia → openverse |
 
-Sıfır telif riski gerekiyorsa yalnız `kamu-mali` kaynaklarını kullan. Kaynak bazlı lisans sınırları ve risk matrisi için `references/ticari-guvenlik.md`, API sözleşmesi için `references/kaynak-api-sozlesmesi.md`,
+Sıfır telif riski gerekiyorsa yalnız `kamu-mali` kaynaklarını kullan. Kaynak bazlı lisans sınırları ve risk matrisi için `references/ticari-guvenlik.md`, API sözleşmesi için `references/kaynak-api-sozlesmesi.md`.
 
 ## 4. İş akışı (çoklu aday ve onay)
 
@@ -88,8 +88,8 @@ Sıfır telif riski gerekiyorsa yalnız `kamu-mali` kaynaklarını kullan. Kayna
 | `kaydet` | Tarayıcıdan/yerelden gelen görseli lisans kaydıyla arşive ekler (Unsplash'ta `--yerel-kabul` ister) | 0-1 varlık |
 | `onayla` / `denetle` | Ticari denetim kararını işler; eksik/onaysız kayıtları denetler | yok |
 
-- Tüm bayraklar ve çıkış kodları için `python scripts/gorsel_tedarik.py --help` çalıştır (çıkış `3`: anahtar yok/geçersiz, `4`: sonuç yok, `5`: hız limiti, `6`: doğrulama/Pillow, `8`: ticari/hotlink riski).
-- Sonuç boşsa İngilizce terimi somutlaştır, `--min-genislik` düşür veya anahtarsız kaynaklara geç; AIC IIIF 403 hatasında proxy `Referer` başlığını kontrol et.
+- Tüm bayraklar ve çıkış kodları için `python scripts/gorsel_tedarik.py --help` çalıştır (çıkış `3`: anahtar yok/geçersiz, `4`: sonuç yok, `5`: hız limiti, `6`: doğrulama/Pillow, `7`: indirme uyum/tetikleyici hatası, `8`: ticari/hotlink riski, `9`: kullanılabilir kaynak yok).
+- Sonuç boşsa İngilizce terimi somutlaştır, `--min-genislik` düşür veya anahtarsız kaynaklara geç; 403 hatasında kaynağın normal `Referer` başlığını kontrol et.
 - `credits.json` `--klasor` içinde yazılır; `onayla`/`denetle` komutlarını aynı çalışma dizininden çalıştır veya `--klasor` yolunu mutlak ver.
 - Pillow yoksa WebP/boyutlandırma yapılamaz; `--buyut` açıkça hata verir. Projede Pillow'lu bir sanal ortam varsa onu kullan, yoksa kaynak çözünürlükte JPG/PNG ile devam et.
 

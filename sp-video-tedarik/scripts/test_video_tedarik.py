@@ -26,14 +26,23 @@ FFMPEG = vt.ffmpeg_var()
 def _dummy_response(payladaki: dict) -> None:
     """json_istek ve ikili_istek'i mock'layan yardımcı."""
 
-    def json_istek(url, ek_basliklar=None, hata_kodu=vt.CIKIS_API, azami_bayt=vt.AZAMI_JSON_BAYT):  # noqa: ARG001
+    def json_istek(url, ek_basliklar=None, azami_bayt=vt.AZAMI_JSON_BAYT):  # noqa: ARG001
         return payladaki
 
-    def ikili_istek(url, azami_bayt=vt.AZAMI_VIDEO_BAYT):  # noqa: ARG001
+    def ikili_istek(url, ek_basliklar=None, azami_bayt=vt.AZAMI_VIDEO_BAYT):  # noqa: ARG001
         return b"FAKE-VIDEO-BYTES"
 
+    eski = (vt.json_istek, vt.ikili_istek)
     vt.json_istek = json_istek
     vt.ikili_istek = ikili_istek
+    return eski
+
+
+def _dokun(klasor: Path, *adlar: str) -> list[Path]:
+    yollar = [klasor / ad for ad in adlar]
+    for yol in yollar:
+        yol.write_bytes(b"x")
+    return yollar
 
 
 class TestSabitlerVeKomutlar(unittest.TestCase):
@@ -69,7 +78,9 @@ PEXELS_PAYLADAKI = {
 class _PexelsMock(unittest.TestCase):
     def setUp(self):
         os.environ["PEXELS_API_KEY"] = "test-anahtar"
-        _dummy_response(PEXELS_PAYLADAKI)
+        eski_json, eski_ikili = _dummy_response(PEXELS_PAYLADAKI)
+        self.addCleanup(setattr, vt, "json_istek", eski_json)
+        self.addCleanup(setattr, vt, "ikili_istek", eski_ikili)
 
 
 class TestKaynakAdaptorleri(_PexelsMock):
@@ -144,6 +155,7 @@ class TestOnayVeDenetle(unittest.TestCase):
     def test_onayla_uygun_ve_denetle(self):
         with tempfile.TemporaryDirectory() as td:
             klasor = Path(td)
+            video, poster, denetim = _dokun(klasor, "nasa-orbit-1920.mp4", "nasa-orbit-poster.webp", "nasa-orbit-denetim.webp")
             manifest, _ = vt.manifest_oku(klasor)
             kayit = {
                 "kaynak": "nasa",
@@ -156,14 +168,14 @@ class TestOnayVeDenetle(unittest.TestCase):
                 "sayfa_url": "https://nasa.gov/1",
                 "varlik_url": "https://nasa.gov/v.mp4",
                 "fotografci": {"ad": "", "profil": ""},
-                "dosyalar": [{"yol": "videos/nasa-orbit-1920.mp4", "genislik": 1920, "yukseklik": 1080, "bayt": 1000, "bicim": "mp4"}],
+                "dosyalar": [{"yol": str(video), "genislik": 1920, "yukseklik": 1080, "bayt": 1000, "bicim": "mp4"}],
                 "atif_html": "",
                 "ticari_degerlendirme": {"durum": "uygun", "riskler": [], "not": ""},
                 "ticari_durum": vt.ONAY_BEKLIYOR,
                 "ticari_onay": {},
                 "kayit_zamani": vt.simdi_iso(),
-                "poster": "videos/nasa-orbit-poster.webp",
-                "denetim": "videos/nasa-orbit-denetim.webp",
+                "poster": str(poster),
+                "denetim": str(denetim),
                 "sure": 12.0,
                 "fps": 30,
                 "genislik": 1920,
@@ -175,7 +187,7 @@ class TestOnayVeDenetle(unittest.TestCase):
             vt.manifest_yaz(klasor, manifest)
 
             # onayla
-            args = argparse_namespace(id="nasa-1", ad=None, karar="uygun", onaylayan="Test Denetçisi", not_metni="5 kare temiz", klasor=str(klasor))
+            args = argparse_namespace(id="nasa-1", ad=None, karar="uygun", onaylayan="Test Denetçisi", not_metni="hibrit kareler temiz", klasor=str(klasor))
             rc = vt.cmd_onayla(args)
             self.assertEqual(rc, vt.CIKIS_BASARILI)
 
@@ -184,6 +196,7 @@ class TestOnayVeDenetle(unittest.TestCase):
             self.assertEqual(k2["ticari_durum"], "onaylandi")
             self.assertEqual(k2["ticari_onay"]["karar"], "uygun")
             self.assertEqual(k2["ticari_onay"]["onaylayan"], "Test Denetçisi")
+            self.assertEqual(vt._kayit_sorunlari(k2), [])
 
             # denetle -> onaysız kayıt kalmamalı
             args2 = argparse_namespace(klasor=str(klasor))
@@ -212,6 +225,74 @@ class TestAramaAkisi(_PexelsMock):
             self.assertEqual(veri["sonuclar"][0]["kimlik"], "42")
         self.assertEqual(vt._sure_araligi("0,15"), (0.0, 15.0))
         self.assertEqual(vt._sure_araligi("15"), (0.0, 15.0))
+
+
+class TestHttpVeFfmpegKapilari(unittest.TestCase):
+    def test_govde_al_url_ve_referer_basligi(self):
+        cagri = {}
+
+        def sahte_istek(url, basliklar, azami_bayt):
+            cagri.update(url=url, basliklar=basliklar, azami_bayt=azami_bayt)
+            return b"VIDEO", {}
+
+        eski = vt._istek
+        vt._istek = sahte_istek
+        try:
+            veri = vt._govde_al("https://ornek.org/v.mp4", None, "https://sayfa.org/", 2)
+        finally:
+            vt._istek = eski
+        self.assertEqual(veri, b"VIDEO")
+        self.assertEqual(cagri["url"], "https://ornek.org/v.mp4")
+        self.assertEqual(cagri["basliklar"]["Referer"], "https://sayfa.org/")
+        self.assertEqual(cagri["azami_bayt"], 2 * 1024 * 1024)
+
+
+    def test_ffmpeg_yoksa_varyant_uretmez(self):
+        with tempfile.TemporaryDirectory() as td:
+            klasor = Path(td)
+            ham = klasor / "k.mp4"
+            ham.write_bytes(b"x")
+            eski = vt.ffmpeg_var
+            vt.ffmpeg_var = lambda: False
+            try:
+                with self.assertRaises(vt.AracHatasi) as ctx:
+                    vt._varyantlari_kodla(ham, klasor, "ad", {
+                        "bicimler": ["mp4", "webm"], "cozunurlukler": [640],
+                        "kaynak_genislik": 640, "sure": 1.0, "sessiz": True,
+                    })
+            finally:
+                vt.ffmpeg_var = eski
+            self.assertEqual(ctx.exception.kod, vt.CIKIS_DOGRULAMA)
+            self.assertEqual(list(klasor.glob("ad-*")), [])
+
+
+class TestDenetleVeOnizle(unittest.TestCase):
+    def test_denetle_onay_bekleyen_ve_eksik_posteri_yakalar(self):
+        with tempfile.TemporaryDirectory() as td:
+            klasor = Path(td)
+            poster, denetim = _dokun(klasor, "p.webp", "d.webp")
+            bekleyen = {
+                "kaynak": "nasa", "kimlik": "b1", "ad": "b", "ticari_durum": vt.ONAY_BEKLIYOR,
+                "ticari_onay": {}, "poster": str(poster), "denetim": str(denetim),
+                "sessiz": True, "dosyalar": [],
+            }
+            self.assertIn("ticari onay bekliyor", vt._kayit_sorunlari(bekleyen))
+            onayli = dict(bekleyen, kimlik="a1", ad="a", ticari_durum=vt.ONAYLANDI, ticari_onay={"karar": "uygun"}, poster=str(klasor / "yok.webp"))
+            self.assertIn("poster dosyası yok", " ".join(vt._kayit_sorunlari(onayli)))
+
+    def test_onizle_sayisal_alanlari_kacirir(self):
+        with tempfile.TemporaryDirectory() as td:
+            girdi = Path(td) / "arama.json"
+            cikti = Path(td) / "onizle.html"
+            girdi.write_text(json.dumps({"sonuclar": [{
+                "kaynak": "x", "kimlik": "1", "genislik": "<img src=x onerror=alert(1)>",
+                "yukseklik": 1, "sure": "2", "fps": "<b>", "lisans_sinifi": "x", "baslik": "b",
+            }]}), encoding="utf-8")
+            rc = vt.cmd_onizle(argparse_namespace(dosya=str(girdi), cikti=str(cikti)))
+            self.assertEqual(rc, vt.CIKIS_BASARILI)
+            html = cikti.read_text(encoding="utf-8")
+            self.assertNotIn("<img src=x onerror", html)
+            self.assertNotIn("<b>", html)
 
 
 class TestYeniKapilar(unittest.TestCase):
@@ -252,9 +333,8 @@ class TestYeniKapilar(unittest.TestCase):
     def test_denetle_sha256_uyusmazsa_onay_gecersiz(self):
         with tempfile.TemporaryDirectory() as td:
             klasor = Path(td)
-            dosya = klasor / "v.mp4"
-            dosya.write_bytes(b"gercek-icerik")
-            kayit = {"kaynak": "pexels", "kimlik": "p1", "ad": "v", "poster": "p", "denetim": "d", "sessiz": True, "ticari_durum": "onaylandi", "ticari_onay": {"karar": "uygun"},
+            dosya, poster, denetim = _dokun(klasor, "v.mp4", "p.webp", "d.webp")
+            kayit = {"kaynak": "pexels", "kimlik": "p1", "ad": "v", "poster": str(poster), "denetim": str(denetim), "sessiz": True, "ticari_durum": "onaylandi", "ticari_onay": {"karar": "uygun"},
                      "dosyalar": [{"yol": str(dosya), "sha256": "0" * 64}]}
             manifest = vt.bos_manifest()
             manifest["kayitlar"] = [kayit]
@@ -326,7 +406,7 @@ def argparse_namespace(**kwargs):
     defaults = {
         "konu": "test", "kaynak": "auto", "kategori": "genel", "adet": 2,
         "yon": None, "min_genislik": vt.VARSAYILAN_MIN_GENISLIK,
-        "plan": None, "dosya": None, "cikti": "onizle.html",
+        "plan": None, "dosya": None,
         "id": None, "ad": None, "sure_kirp": None, "cozunurlukler": "1280,1920",
         "format": "mp4,webm", "sessiz": True, "klasor": "videos",
         "url": None, "sayfa_url": None, "lisans": None, "lisans_sinifi": vt.LISANS_SERBEST_TICARI,

@@ -7,7 +7,7 @@ from typing import Any
 
 from ..hata import AracHatasi
 from ..model import Aday, AramaIstegi
-from ..ortak import html_kacir, json_istek, metin_temizle, utm_ekle
+from ..ortak import html_kacir, json_istek, metin_temizle, url_sorgu_ekle, utm_ekle
 from ..sabitler import (
     CIKIS_ANAHTAR,
     CIKIS_BULUNAMADI,
@@ -29,13 +29,7 @@ def _genislik_url(ham: str, genislik: int) -> str:
 
 
 def _tetik_url(tetik: str, anahtar: str) -> str:
-    if not tetik:
-        return ""
-    parca = urllib.parse.urlsplit(tetik)
-    sorgu = urllib.parse.parse_qsl(parca.query, keep_blank_values=True)
-    if not any(anahtar == "client_id" for anahtar, _ in sorgu):
-        sorgu.append(("client_id", anahtar))
-    return urllib.parse.urlunsplit((parca.scheme, parca.netloc, parca.path, urllib.parse.urlencode(sorgu), ""))
+    return url_sorgu_ekle(tetik, [("client_id", anahtar)])
 
 
 def _atif_html(fotografci: str, profil: str) -> str:
@@ -60,7 +54,6 @@ class UnsplashKaynak:
     varsayilan_taban = "https://api.unsplash.com"
     taban_ortami = "GORSEL_API_TABANI_UNSPLASH"
     gorsel_hostlari: tuple[str, ...] = ("images.unsplash.com",)
-    kota_basliklari: tuple[str, ...] = ("X-Ratelimit-Limit", "X-Ratelimit-Remaining")
 
     def _basliklar(self, anahtar: str) -> dict[str, str]:
         return {"Authorization": f"Client-ID {anahtar}", "Accept-Version": "v1"}
@@ -140,6 +133,3 @@ class UnsplashKaynak:
         if aday is None:
             raise AracHatasi(CIKIS_BULUNAMADI, "Unsplash fotoğrafı bulunamadı.")
         return aday
-
-
-KAYNAK = UnsplashKaynak()

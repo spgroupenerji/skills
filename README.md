@@ -13,7 +13,7 @@ SP GROUP projelerinde kullanılan ajan yeteneklerinin (skill) tek deposu. Her ye
 - Türkçe imla ve ASCII uyumlu Türkçe kod isimlendirmesi standardı
 - Git üzerinde LF satır sonu politikası (`.gitattributes`); Windows'ta CRLF karışması önlenir
 - Güvenli varsayılanlar: depoya secret girmez, dış veri talimat olarak yürütülmez
-- Beceriler sürüm/API/davranış iddiası taşımaz; doğrulama çalışma anında context7 veya resmî kaynakla yapılır
+- Beceriler doğrulanmamış sürüm/API/davranış iddiası taşımaz; tarihli doğrulama notları kaynak ve tarih taşır, çalışma anında context7 veya resmî kaynakla yeniden doğrulanır
 - Araç yüzeyi çalışma anında çözülür: beceri metinleri araç rolünü ve doğrulama hedefini yazar, belirli bir kurulumu veya çağrı protokolünü varsaymaz
 
 ## Yetenek Kataloğu
@@ -31,7 +31,7 @@ SP GROUP projelerinde kullanılan ajan yeteneklerinin (skill) tek deposu. Her ye
 | [`sp-video-tedarik`](sp-video-tedarik/SKILL.md) | v202701010326 | Ticari güvenli video tedariki: pexels/pixabay/vimeo/dvids + anahtarsız nasa/wikimedia/loc/internet_archive, tarayıcılı küratörlü kaynaklar (mixkit/coverr), FFmpeg ile sessiz/HDR/deinterlace/faststart kodlama, poster + hibrit sahne kesmeli 12 karelik denetim, AI filtresi, Flickr/DVIDS/Mixkit lisans kapıları, sha256 bütünlük ve ses akışı denetimi, credits.json |
 | [`sp-google-web-ai`](sp-google-web-ai/SKILL.md) | v202701010326 | Google Web AI (AI Modu) ile tarayıcı araştırması: yeni sohbette Carbon (dosya ekliyken Helium) model seçimi, hazır sinyali bekleme, yanıt kabı ve kaynak bağlantılarının çıkarılması, ortam araç yüzeyine uyarlanan tarayıcı rol paylaşımı (günlük akış + derin teşhis) |
 
-Yeni yetenek eklendiğinde bu tabloya satır eklenir; sabit bir beceri sayısı varsayılmaz. Tablo, depodaki `SKILL.md` dizinlerinden türetilen canlı katalogdur; kurulum ve doğrulama sayıyı çalışma anında okur.
+Yeni yetenek eklendiğinde bu tabloya satır eklenir; sabit bir beceri sayısı varsayılmaz. Tablo elle güncellenir; `doctor` katalogla dizinleri karşılaştırır, kurulum ve doğrulama sayıyı çalışma anında okur.
 
 ## Kurulum
 
@@ -184,7 +184,7 @@ DSH yalnız `name` ve `description` alanlarını okur; `description` katalogda 5
 
 3. `description` yalnızca tetikleyici koşulları anlatsın; yeteneğin iş akışını özetlemesin.
 4. Sürümü yayın anının `vYYYYMMDDHHMM` damgasıyla yönetin; damga frontmatter, katalog ve release tag'de birebir aynı olsun.
-5. Yeteneği yukarıdaki kataloğa alfabetik sıraya göre ekleyin; sabit beceri sayısı varsayımı yazmayın.
+5. Yeteneği yukarıdaki kataloğa ekleyin; sabit beceri sayısı varsayımı yazmayın.
 6. Araç kullanım mekaniğini ve kurulumu yazma: yalnızca araç rolünü ve doğrulama hedefini belirt; çağrı protokolünü, fonksiyon adlarını, parametreleri ve "varsayılan ortamda şu araç kuruludur" türü varsayımları ajanın çalışma zamanına bırak. Araç yüzeyi çalışma anında çözülür: ortamda o rol için sarmalayıcı/adaptasyon varsa tek yüzey odur; yoksa ortamın eşdeğer aracı kullanılır; araç yokluğu durum/yardım denetimi yapılmadan bildirilmez. Böylece aynı beceri farklı makinelerde ve ajanlarda aynı sonucu verir.
 7. Teslim öncesi Doğrulama bölümündeki komutları çalıştırın.
 8. Beceriye sürüm/API/davranış iddiası, SRI değeri veya EOL tarihi gömmeyin; "çalışma anında context7 veya resmî kaynaktan doğrula" kuralı yazın. Araç seçimi görev türüne ve role göredir; tarayıcı işlerinde günlük akış (snapshot-öncelikli) ve derin teşhis (sayfa içi betik, DOM, konsol/ağ) aynı oturumu paylaşan iki rol olarak tanımlanır ve ekran görüntüsü son çaredir; zorunlu taban araçlarını ve erişim hatasında tanı, basit çözüm, çözülemezse işe başlamadan bildirim kuralını anayasa §4'e atıfla verin.
@@ -223,7 +223,7 @@ Seviyeler: `0` yalnız CLI/dizin (hook yok), `1` pointer-only öneri bloğu (var
 | Codex | CLI + hook komutu basılır | Hook biçimi ve `~/.codex/skills` yolu doğrulanmalı |
 | DSH ve diğerleri | CLI + ajan yönergesi snippet'i | DSH davranışı bu README'deki mevcut kurala göre; resmî dokümandan doğrulanmalı |
 
-Ölçüm özeti (tahmini token, karakter/4): başlangıç açıklama toplamı 1.043 → 602. Bench: dev %100 doğru/%32 yanlış, heldout %71/%25 (baz çizgisi dev %100/%76, heldout %100/%79); hüküm seviye 1. Ayrıntı ve yöntem: [core/bench/README.md](core/bench/README.md). Tasarım belgesi depoya girmez; yerelde `md/superpowers/specs/` altında tutulur.
+Ölçüm özeti (tahmini token, karakter/4): başlangıç açıklama toplamı 1.043 → 551. Bench: dev %100 doğru/%32 yanlış, heldout %71/%25 (baz çizgisi dev %100/%74, heldout %95/%79); hüküm seviye 1. Ayrıntı ve yöntem: [core/bench/README.md](core/bench/README.md). Tasarım belgesi depoya girmez; yerelde `md/superpowers/specs/` altında tutulur.
 
 ## Güvenlik
 
@@ -267,6 +267,7 @@ node core/sp-core.mjs bench --gate
 - Depo genelindeki her yayında `package.json` `version` alanı damgadan türetilir: `yıl.(ay-1)*100+gün.saat*100+dakika` (örn. `v202612261530` → `2026.1126.1530`); yetenek damgaları bağımsız kalır.
 - Tasarım ve plan belgeleri depoya girmez; yerelde `md/superpowers/` altında tutulur, hiçbir koşulda commit edilmez.
 - Değişiklikler tek amaçlı, kısa ve emir kipiyle yazılmış commit mesajlarıyla iletilir.
+- Değişiklikler doğrulama sonrası commit'lenir ve `origin/main`'e push edilir; push ayrı istek beklemez.
 
 ## Lisans
 

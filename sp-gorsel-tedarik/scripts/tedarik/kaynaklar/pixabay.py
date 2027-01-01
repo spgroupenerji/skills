@@ -26,7 +26,6 @@ class PixabayKaynak:
     varsayilan_taban = "https://pixabay.com"
     taban_ortami = "GORSEL_API_TABANI_PIXABAY"
     gorsel_hostlari: tuple[str, ...] = ("cdn.pixabay.com",)
-    kota_basliklari: tuple[str, ...] = ("X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset")
 
     def _aday(self, hit: Any) -> Aday | None:
         kimlik = tam_sayi(alan(hit, "id"))
@@ -92,6 +91,3 @@ class PixabayKaynak:
         if aday is None:
             raise AracHatasi(CIKIS_BULUNAMADI, "Pixabay görseli bulunamadı.")
         return aday
-
-
-KAYNAK = PixabayKaynak()

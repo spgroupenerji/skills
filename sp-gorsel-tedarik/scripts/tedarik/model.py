@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import Any
 
 from .sabitler import VARSAYILAN_ADET
 
@@ -48,23 +48,3 @@ class AramaIstegi:
     min_genislik: int = 0
     sayfa: int = 1
     kategori: str = "genel"
-
-
-class Kaynak(Protocol):
-    """Her görsel kaynağının uyduğu adaptör sözleşmesi."""
-
-    ad: str
-    lisans_adi: str
-    yerel_indirme: str
-    atif_zorunlu: bool
-    anahtar_ortami: str | None
-    varsayilan_taban: str
-    taban_ortami: str
-    gorsel_hostlari: tuple[str, ...]
-    kota_basliklari: tuple[str, ...]
-
-    def ara(self, istek: AramaIstegi, anahtar: str | None, taban: str) -> list[Aday]:
-        """Arama yapar; ağ ve doğrulama hatalarını AracHatasi olarak yükseltir."""
-
-    def detay(self, kimlik: str, anahtar: str | None, taban: str) -> Aday:
-        """Tek kaydı yeniden getirir; indirme ve onay akışının girdisidir."""

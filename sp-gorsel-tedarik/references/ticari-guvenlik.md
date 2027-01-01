@@ -41,7 +41,6 @@ Araç başlık, açıklama ve etiket metninde şu kategorileri arar ve `ticari.d
 - `marka`: logo, brand, trademark, billboard, storefront, bilinen marka adları, tabela, ürün.
 - `eser`: painting, artwork, sculpture, mural, graffiti, statue, eser, heykel.
 - `hassas`: silah, şiddet, kan, çıplaklık, uyuşturucu, sigara, alkol, kumar, siyaset, din, asker/polis, para, tıbbi.
-- `engel`: kaynak adaptörünün işaretlediği kesin engel (ör. premium/plus kaynak, lisans koşullu).
 
 Durumlar: `uygun` (metadata temiz), `manuel_dogrulama_gerekli` (risk terimi bulundu; hâlâ indirilebilir ama görsel denetim şart), `engelli` (indirilmez, çıkış 8).
 

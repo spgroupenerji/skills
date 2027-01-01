@@ -37,7 +37,7 @@ Her kaynak, `ara` çağrısı sonucu aşağıdaki alanları içeren liste dönd�
 
 - Uç nokta: `https://pixabay.com/api/videos/`
 - Kimlik doğrulama: `key=PIXABAY_API_KEY` sorgu parametresi
-- Sorgular: `q`, `per_page`, `orientation`, `min_width`, `video_type` (film|animation)
+- Sorgular: `q`, `per_page`, `orientation`, `min_width`
 - Yanıt: `hits[]` → `id`, `pageURL`, `type`, `width`, `height`, `duration`, `fps`, `videos` (`large`, `medium`, `small` → `url`, `width`, `height`, `size`)
 - En iyi dosya: `videos.large.url` (MP4).
 
@@ -46,13 +46,13 @@ Her kaynak, `ara` çağrısı sonucu aşağıdaki alanları içeren liste dönd�
 - Uç nokta: `https://images.nasa.gov/api` (collection.json manifest)
 - Sorgular: `q`, `media_type=video`
 - Yanıt: `collection.items[]` → `data[]` (`title`, `description`, `date_created`), `links[]` (`href`, `render`)
-- Video dosyası: `~orig.mp4` veya `~large.mp4` üzerinden indirilir.
+- Video dosyası: `~orig` bağlantısı `~orig.mp4` olarak indirilir.
 - Üçüncü taraf telif şerhi olmayan kayıtlar alınır; NASA onayı ima edilmez.
 
 ### 2.4 Wikimedia (`wikimedia`) — kamu-mali, anahtarsız
 
 - Uç nokta: `https://commons.wikimedia.org/w/api.php`
-- Sorgular: `action=query`, `generator=search`, `gsrsearch`, `gsrnamespace=6`, `filetype=video`, `prop=imageinfo`, `iiprop=url|size|extmetadata`
+- Sorgular: `action=query`, `generator=search`, `gsrsearch`, `gsrnamespace=6`, `gsrlimit`, `prop=imageinfo`, `iiprop=url|size|extmetadata`, `format=json`
 - Filtre: `extmetadata.LicenseShortName` değeri `CC0` veya `Public domain` olmalı.
 - Dosya: yalnızca `.webm` (VP9/AV1) veya `.ogv`; FFmpeg ile H.264 `.mp4`'ye dönüştürülür.
 - `extmetadata.LicenseShortName` `CC0` veya `Public domain` dışındaysa `kosullu` olarak sınıflandırılır ve elenir.
@@ -60,17 +60,16 @@ Her kaynak, `ara` çağrısı sonucu aşağıdaki alanları içeren liste dönd�
 ### 2.5 Library of Congress (`loc`) — kamu-mali, anahtarsız
 
 - Uç nokta: `https://loc.gov/books/?fo=json&at=results,results.concurrent`
-- Sorgular: `q`, `c=100`, `sp=1`, `fa=online-format:video`
-- Filtre: `rights_advisory` temiz, açık erişimli/telifsiz MP4 varlıkları.
-- Yalnızca MP4 varlıklı kayıtlar döndürülür.
-- Hız limiti: istekler arasına backoff/jitter; 429/5xx'te yeniden dene; `fa=online-format:video` katalog dışı etkinlik kayıtlarını eler.
+- Sorgular: `q`, `c`, `fa=online-format:video`
+- Kayıtlar `results[]` içinden `id`, `title`, `url` alanlarıyla normalize edilir; `rights_advisory` ve MP4 varlık uygunluğu ticari değerlendirme/onay öncesi kayıt sayfasından doğrulanır.
+- Yeniden deneme yalnız 429 hız limitinde 1-2-4 sn geri çekilmeyle yapılır.
 
 ### 2.6 Internet Archive (`internet_archive`) — kamu-mali, anahtarsız
 
 - Uç nokta: `https://archive.org/advancedsearch.php`
 - Sorgular: `q`, `fl[]`, `rows`, `output=json`
 - Filtre: `mediatype:movies` AND `licenseurl:(*publicdomain* OR *zero/1.0*)`
-- Dosya çekme: `https://archive.org/metadata/<id>` üzerinden `.mp4` dosyası bulunur ve indirilir.
+- Dosya çekme: `metadata/<id>` yalnız `licenseurl` doğrulaması için çağrılır; video `https://archive.org/download/<id>/<id>.mp4` yolundan indirilir.
 - Öğe bazında `metadata.licenseurl` doğrulanır (publicdomain/zero-1.0 değilse elenir); Prelinger gibi koleksiyonlarda yetim/telifli eser riski nedeniyle koleksiyon adına güvenilmez.
 
 ### 2.7 Vimeo CC0 (`vimeo_cc0`) — kamu-mali, anahtarlı
@@ -91,7 +90,7 @@ Her kaynak, `ara` çağrısı sonucu aşağıdaki alanları içeren liste dönd�
 
 ### 2.9 DVIDS (`dvids`) — kamu-mali, anahtarlı
 
-- Uç nokta: `https://www.dvidshub.net/api/`
+- Uç nokta: `https://api.dvidshub.net/search`
 - Kimlik doğrulama: `DVIDS_API_KEY`
 - İçerik: mühendislik, havacılık, denizcilik, afet lojistiği ham çekimleri.
 - Ticari kullanımda DoW feragatnamesi (`The appearance of U.S. Department of War (DoW) visual information does not imply or constitute DoW endorsement.`) ve ayırt edici askerî işaretlerin (kuyruk/tekne numarası, birlik arması, servis adı) gizlenmesi gerekir; `--feragatname-kabul` olmadan indirme kapalıdır, kabul edilince `zorunlu_feragatname: true` yazılır.
@@ -101,12 +100,12 @@ Her kaynak, `ara` çağrısı sonucu aşağıdaki alanları içeren liste dönd�
 
 - API: yalnız `COVERR_PRO=true` ortam değişkeni tanımlıysa açılır.
 - Aksi halde `coverr.co` web sitesi tarayıcı yoluyla kullanılır; atıfsız `serbest-ticari`.
-- AI içerik: `is_ai_generated: true` olan videolar varsayılan `--ai-haric` filtresiyle dışlanır (API sorgusunda `filter=is_ai_generated:false`).
+- AI içerik: API sorgusunda `filter=is_ai_generated:false` kullanılır ve `is_ai_generated: true` videolar adaptörde elenir.
 - Premium/Plus video önizlemeleri (filigranlı) ve sponsorlu kutular tarayıcı yakalayıcısında kara listededir.
 
 ## 2.11 AI İçeriği ve Eğitim Yasağı
 
-- Pexels, Pixabay ve Coverr AI üretimi videolar yayınlayabilir; arama sonuçları `"AI generated"`/`is_ai_generated` işaretine göre `--ai-haric` (varsayılan) filtresiyle dışlanır, istenirse `--ai-dahil` kullanılır.
+- Pexels, Pixabay ve Coverr AI üretimi videolar yayınlayabilir; AI işaretli adaylar varsayılan olarak dışlanır, istenirse `--ai-dahil` kullanılır.
 - İndirilen stok videolar (Pexels/Pixabay/Coverr) hiçbir AI/ML veri seti oluşturma veya model eğitimi/fine-tune boru hattında kullanılamaz; bu platform koşullarında açıkça yasaktır.
 
 ## 3. Openverse Notu
@@ -118,6 +117,7 @@ Openverse API mevcut sürümde yalnızca görsel ve ses (images, audio) uç nokt
 | Kod | Anlamı |
 | --- | --- |
 | 0 | Başarılı |
+| 2 | Kullanım hatası (eksik/geçersiz bayrak veya dosya) |
 | 3 | API anahtarı yok / geçersiz |
 | 4 | Sonuç yok |
 | 5 | Hız limiti (rate limit) |
@@ -146,9 +146,9 @@ Her indirilen video `credits.json`'ın `kayitlar` dizisine şu kayıtla eklenir:
     {"yol": "videos/ofis-calisanlari-arkaplan-1280.webm", "genislik": 1280, "yukseklik": 720, "bayt": 3200000, "bicim": "webm"}
   ],
   "atif_html": "",
-  "ticari_degerlendirme": {"durum": "uygun", "riskler": [], "not": "5 kare denetlendi: yüz/marka/filigran yok, sessiz"},
+  "ticari_degerlendirme": {"durum": "uygun", "riskler": [], "not": "hibrit kareler denetlendi: yüz/marka/filigran yok, sessiz"},
   "ticari_durum": "onaylandi",
-  "ticari_onay": {"karar": "uygun", "onaylayan": "Ajanda", "tarih": "2026-12-31T...", "not": "5 kare denetlendi..."},
+  "ticari_onay": {"karar": "uygun", "onaylayan": "Ajanda", "tarih": "2026-12-31T...", "not": "hibrit kareler denetlendi..."},
   "kayit_zamani": "2026-12-31T...",
   "poster": "videos/ofis-calisanlari-arkaplan-poster.webp",
   "denetim": "videos/ofis-calisanlari-arkaplan-denetim.webp",
@@ -162,5 +162,5 @@ Her indirilen video `credits.json`'ın `kayitlar` dizisine şu kayıtla eklenir:
 ```
 
 - `sessiz: true` varsayılan (`--sessiz` ile ses kanalı çıkarılır).
-- `buyutuldu: true` sadece eski/tarihî `kamu-mali` arşiv görüntülerinde açıkça `--buyut` verildiğinde yazılır.
+- `buyutuldu` alanı geriye uyumluluk için her kayıtta `false` yazılır; araç piksel büyütme yapmaz.
 - `poster` ve `denetim` alanları `indir` / `kaydet` sonrası FFmpeg ile üretilir.

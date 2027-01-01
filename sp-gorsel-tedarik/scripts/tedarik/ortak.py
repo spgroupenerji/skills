@@ -58,6 +58,21 @@ def turkce_kucult(metin: str) -> str:
     return (metin or "").translate(_TURKCE_HARITA).lower()
 
 
+_PIL: Any = None
+
+
+def pil_al() -> Any | None:
+    """Pillow Image modülünü ilk kullanımda yükler; yoksa None döner."""
+    global _PIL
+    if _PIL is None:
+        try:
+            from PIL import Image
+            _PIL = Image
+        except ImportError:
+            _PIL = False
+    return _PIL or None
+
+
 def slug_uret(metin: str, yedek: str = SLUG_YEDEK) -> str:
     temel = turkce_kucult(metin)
     temel = re.sub(r"[^a-z0-9]+", "-", temel).strip("-")
@@ -79,17 +94,23 @@ def metin_temizle(metin: Any, sinir: int = 240) -> str:
     return temiz[:sinir].strip()
 
 
-def utm_ekle(url: str, uygulama: str = UTM_UYGULAMA) -> str:
+def url_sorgu_ekle(url: str, ekler: list[tuple[str, str]]) -> str:
+    """URL'ye eksik sorgu parametrelerini ekler; mevcut anahtarlari (buyuk/kucuk harf duyarsiz) atlar."""
+    if not url:
+        return ""
     parca = urllib.parse.urlsplit(url)
     sorgu = urllib.parse.parse_qsl(parca.query, keep_blank_values=True)
     anahtarlar = {anahtar.lower() for anahtar, _ in sorgu}
-    if "utm_source" not in anahtarlar:
-        sorgu.append(("utm_source", uygulama))
-    if "utm_medium" not in anahtarlar:
-        sorgu.append(("utm_medium", "referral"))
+    for anahtar, deger in ekler:
+        if anahtar.lower() not in anahtarlar:
+            sorgu.append((anahtar, deger))
     return urllib.parse.urlunsplit(
         (parca.scheme, parca.netloc, parca.path, urllib.parse.urlencode(sorgu), parca.fragment)
     )
+
+
+def utm_ekle(url: str, uygulama: str = UTM_UYGULAMA) -> str:
+    return url_sorgu_ekle(url, [("utm_source", uygulama), ("utm_medium", "referral")])
 
 
 def host_guvenli(url: str, izinli_hostlar: tuple[str, ...] = ()) -> bool:
@@ -210,15 +231,6 @@ def anahtar_ortamdan(ortam: str | None) -> str | None:
 def taban_ortamdan(ortam: str, varsayilan: str) -> str:
     deger = os.environ.get(ortam, "").strip()
     return (deger or varsayilan).rstrip("/")
-
-
-def kota_ayikla(basliklar: dict[str, str], adlar: tuple[str, ...]) -> dict[str, int]:
-    sonuc: dict[str, int] = {}
-    for ad in adlar:
-        deger = basliklar.get(ad.lower(), "")
-        if deger.isdigit():
-            sonuc[ad] = int(deger)
-    return sonuc
 
 
 def _govde_ozeti(govde: bytes, sinir: int = 180) -> str | None:

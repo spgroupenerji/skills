@@ -9,10 +9,19 @@ from typing import Any
 from .hata import AracHatasi
 from .model import Aday
 from .ortak import atomik_yaz, metin_temizle, simdi_iso
-from .sabitler import CIKIS_BULUNAMADI, CIKIS_DOGRULAMA, KAYNAK_TARAYICI, LISANS_SERBEST_TICARI, MANIFEST_ADI
+from .sabitler import (
+    CIKIS_BULUNAMADI,
+    CIKIS_DOGRULAMA,
+    KAYNAK_TARAYICI,
+    LISANS_SERBEST_TICARI,
+    MANIFEST_ADI,
+    TICARI_MANUEL,
+    TICARI_ONAYLANDI,
+    TICARI_REDDEDILDI,
+)
 
 MANIFEST_SURUM = 2
-ONAY_BEKLIYOR = "manuel_dogrulama_gerekli"
+ONAY_BEKLIYOR = TICARI_MANUEL
 
 
 def bos_manifest() -> dict[str, Any]:
@@ -260,7 +269,7 @@ def onaysiz_kayitlar(manifest: dict[str, Any]) -> list[dict[str, Any]]:
     """Ticari onayı tamamlanmamış kayıtları döndürür."""
     return [
         kayit for kayit in manifest.get("kayitlar", [])
-        if isinstance(kayit, dict) and kayit.get("ticari_durum") not in ("onaylandi", "reddedildi")
+        if isinstance(kayit, dict) and kayit.get("ticari_durum") not in (TICARI_ONAYLANDI, TICARI_REDDEDILDI)
     ]
 
 

@@ -1,6 +1,6 @@
 # Üretim Betiği Sözleşmesi
 
-> Gövde §3 ve §4'ün ayrıntısı: tek giriş noktası, parametreler, adım sırası, hata ve idempotans.
+> Gövde §8'in ayrıntısı: tek giriş noktası, parametreler, adım sırası, hata ve idempotans.
 
 ## 1. Giriş noktası
 
@@ -70,6 +70,6 @@
 - [ ] Tek giriş noktası; ikinci betik ve elle adım yok.
 - [ ] Parametreler dışarıdan; mutlak yol ve sır gömülü değil.
 - [ ] Ön kontrol araç zinciri ve C çekirdeği gereksinimlerini doğruluyor.
-- [ ] Adım sırası gövde §3.2 ile aynı.
+- [ ] Adım sırası gövde §8 ile aynı.
 - [ ] Hata sıfır dışı kodla duruyor, geçici/yarım dosya bırakmıyor.
 - [ ] İki kez çalıştırma tek artefakt ve başarıyla bitiyor.

@@ -1,6 +1,6 @@
 # Artefakt ve Release Temizliği
 
-> Gövde §5, §6 ve §8'in ayrıntısı: adlandırma, kopyalama, temizlik, doğrudan çalışma ve depo hijyeni.
+> Gövde §8'in ayrıntısı: adlandırma, kopyalama, temizlik, doğrudan çalışma ve depo hijyeni.
 
 ## 1. Adlandırma
 

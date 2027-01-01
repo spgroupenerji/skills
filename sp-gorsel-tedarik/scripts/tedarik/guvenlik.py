@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from typing import Any
 
 from .hata import AracHatasi
@@ -11,12 +10,13 @@ from .ortak import metin_temizle, turkce_kucult
 from .sabitler import (
     CIKIS_KULLANIM,
     CIKIS_TICARI,
-    KULLANIM_EDITORIAL,
     LISANS_KOSULLU,
     TICARI_ENGELLI,
     TICARI_MANUEL,
+    TICARI_ONAYLANDI,
     TICARI_ONAY_UYGUN,
     TICARI_ONAY_UYGUN_DEGIL,
+    TICARI_REDDEDILDI,
     TICARI_UYGUN,
 )
 
@@ -66,10 +66,9 @@ def lisans_metni_riskleri(metin: str) -> list[str]:
 def riskleri_bul(metin: str) -> list[str]:
     """Metindeki risk kategorilerini kelime eşleşmesiyle döndürür."""
     kucuk = turkce_kucult(metin)
-    kelimeler = {parca for parca in re.split(r"[^a-z0-9]+", kucuk) if parca}
     bulunan: list[str] = []
     for kategori, terimler in RISK_TERIMLERI.items():
-        if any(terim in kelimeler or terim in kucuk for terim in terimler):
+        if any(terim in kucuk for terim in terimler):
             bulunan.append(kategori)
     return bulunan
 
@@ -78,9 +77,6 @@ def ticari_degerlendir(aday: Aday) -> dict[str, Any]:
     """Adayı ticari kullanım açısından sınıflandırır."""
     if aday.lisans_sinifi == LISANS_KOSULLU:
         return {"durum": TICARI_ENGELLI, "riskler": ["lisans kosullu"]}
-    engel = str(aday.ek.get("engel") or "").strip()
-    if engel:
-        return {"durum": TICARI_ENGELLI, "riskler": [engel]}
     metin = " ".join((aday.risk_metni, aday.baslik, aday.aciklama))
     riskler = riskleri_bul(metin)
     if riskler:
@@ -115,4 +111,4 @@ def onay_kaydi(karar: str, onaylayan: str, not_metni: str) -> dict[str, str]:
 
 def onay_durumu(karar: str) -> str:
     """Onay kararını kayıt durumuna çevirir."""
-    return "onaylandi" if karar == TICARI_ONAY_UYGUN else "reddedildi"
+    return TICARI_ONAYLANDI if karar == TICARI_ONAY_UYGUN else TICARI_REDDEDILDI

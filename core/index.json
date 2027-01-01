@@ -4,12 +4,12 @@
     "sp-dizayn-masaustu": "ad4f32697eacd96118ed517bf5c9f82a3918dbd4755bafc968584733935f6ad1",
     "sp-dizayn-web-uygulama": "bb80222fbe70d09c71b694a7d417f37b807e6102bda07086522b9634262e8819",
     "sp-google-web-ai": "7fba09c197c8b104ea17b68c529efe024e87b91d7aab656f67e4a2fe29389580",
-    "sp-gorsel-tedarik": "e5c310883cbc07c6a8f31a0d46ff83bb689cc8a1cc72c99b21d9c1dd0c998fa9",
+    "sp-gorsel-tedarik": "9d5508a80e2e3fd55b30ac81d1591caa2bba09c3d1474796985238c90525c465",
     "sp-mimari-masaustu": "6dd918a43c3c5861c94275763f3cf4ecf45ca4ceed104b7b3935ff18a3b72f35",
     "sp-mimari-web-site": "72126cf93a42550ecbc477b372904d3cf5d15ab0c07f7eae16742ec0a9ee540d",
     "sp-mimari-web-spa": "a370e3a9816854511282ee4a5673d9075ef99ff8f2cda6a25d6cf53c60070431",
     "sp-mimari-web-uygulama": "3c9ce4df590761f530ca456d27a881efdbc2a59300d44edadad6976fb129d2fa",
-    "sp-video-tedarik": "8da4a93b84deaf993d53d626879ee82e9e5a0815c8eeea4599083b0b7532ac15",
+    "sp-video-tedarik": "5a8682ef0d37745cf3e2974b5737c6cd660bc43f131d0d31e42ec0517547ff84",
     "sp-zen-dizayn": "e60af8456a18e0ee25aa11ee79370c6306e8aa03dacd355e39b83d8530f0c06e"
   },
   "skilller": [
@@ -130,13 +130,13 @@
       "aciklamaKarakter": 208,
       "govde": {
         "satir": 96,
-        "karakter": 9494,
-        "tahminToken": 2374
+        "karakter": 9565,
+        "tahminToken": 2392
       },
       "referanslar": [
         {
           "yol": "references/kaynak-api-sozlesmesi.md",
-          "bayt": 8187
+          "bayt": 8124
         },
         {
           "yol": "references/tarayici-yakalama.md",
@@ -144,7 +144,7 @@
         },
         {
           "yol": "references/ticari-guvenlik.md",
-          "bayt": 7518
+          "bayt": 7413
         },
         {
           "yol": "requirements.txt",
@@ -160,11 +160,11 @@
         },
         {
           "yol": "scripts/tedarik/cli.py",
-          "bayt": 37068
+          "bayt": 37008
         },
         {
           "yol": "scripts/tedarik/guvenlik.py",
-          "bayt": 4435
+          "bayt": 4230
         },
         {
           "yol": "scripts/tedarik/hata.py",
@@ -172,59 +172,55 @@
         },
         {
           "yol": "scripts/tedarik/indirici.py",
-          "bayt": 13843
+          "bayt": 13545
         },
         {
           "yol": "scripts/tedarik/kaynaklar/__init__.py",
-          "bayt": 541
+          "bayt": 492
         },
         {
           "yol": "scripts/tedarik/kaynaklar/_yardimci.py",
-          "bayt": 4787
+          "bayt": 2521
         },
         {
           "yol": "scripts/tedarik/kaynaklar/openverse.py",
-          "bayt": 4248
+          "bayt": 4178
         },
         {
           "yol": "scripts/tedarik/kaynaklar/pexels.py",
-          "bayt": 3684
+          "bayt": 3552
         },
         {
           "yol": "scripts/tedarik/kaynaklar/pixabay.py",
-          "bayt": 3806
+          "bayt": 3672
         },
         {
           "yol": "scripts/tedarik/kaynaklar/unsplash.py",
-          "bayt": 6117
+          "bayt": 5709
         },
         {
           "yol": "scripts/tedarik/kaynaklar/wikimedia.py",
-          "bayt": 4867
+          "bayt": 4796
         },
         {
           "yol": "scripts/tedarik/manifest.py",
-          "bayt": 10086
+          "bayt": 10172
         },
         {
           "yol": "scripts/tedarik/model.py",
-          "bayt": 1785
+          "bayt": 1116
         },
         {
           "yol": "scripts/tedarik/ortak.py",
-          "bayt": 11174
+          "bayt": 11466
         },
         {
           "yol": "scripts/tedarik/renk.py",
-          "bayt": 3206
+          "bayt": 3002
         },
         {
           "yol": "scripts/tedarik/sabitler.py",
-          "bayt": 1873
-        },
-        {
-          "yol": "scripts/tedarik/yakalayici.py",
-          "bayt": 6326
+          "bayt": 1457
         },
         {
           "yol": "scripts/tedarik/yonlendirme.py",
@@ -267,7 +263,7 @@
       "referanslar": [
         {
           "yol": "references/artefakt-ve-temizlik.md",
-          "bayt": 3997
+          "bayt": 3985
         },
         {
           "yol": "references/kabul-kapilari.md",
@@ -291,7 +287,7 @@
         },
         {
           "yol": "references/surum-damgasi.md",
-          "bayt": 3175
+          "bayt": 3167
         },
         {
           "yol": "references/surumler-ve-bagimlilik.md",
@@ -299,7 +295,7 @@
         },
         {
           "yol": "references/uretim-betigi.md",
-          "bayt": 4607
+          "bayt": 4597
         },
         {
           "yol": "references/veri-tabani-sqlite.md",
@@ -529,22 +525,22 @@
       "yol": "sp-video-tedarik/SKILL.md",
       "aciklamaKarakter": 238,
       "govde": {
-        "satir": 139,
-        "karakter": 19936,
-        "tahminToken": 4984
+        "satir": 140,
+        "karakter": 19577,
+        "tahminToken": 4895
       },
       "referanslar": [
         {
           "yol": "references/tarayici-video-yakalama.md",
-          "bayt": 6718
+          "bayt": 6753
         },
         {
           "yol": "references/ticari-guvenlik-video.md",
-          "bayt": 6134
+          "bayt": 6132
         },
         {
           "yol": "references/video-api-sozlesmesi.md",
-          "bayt": 9574
+          "bayt": 9573
         },
         {
           "yol": "requirements.txt",
@@ -552,15 +548,30 @@
         },
         {
           "yol": "scripts/test_video_tedarik.py",
-          "bayt": 14877
+          "bayt": 18159
         },
         {
           "yol": "scripts/video_tedarik.py",
-          "bayt": 68171
+          "bayt": 65154
         }
       ],
-      "tetikler": [],
-      "olumsuzTetikler": [],
+      "tetikler": [
+        "stok video",
+        "video tedarik",
+        "arka plan videosu",
+        "video indir",
+        "video kırpma",
+        "video optimize",
+        "filigransız video",
+        "sessiz video"
+      ],
+      "olumsuzTetikler": [
+        "ai video",
+        "ai üretimi",
+        "hls",
+        "drm",
+        "youtube"
+      ],
       "composes": [],
       "elIle": false
     },

@@ -5,15 +5,15 @@ import { readFileSync, readdirSync, statSync, writeFileSync, existsSync, mkdirSy
 import { homedir } from 'node:os'
 import { createHash } from 'node:crypto'
 import { gunzipSync } from 'node:zlib'
-import { join, resolve, isAbsolute, extname, sep, dirname } from 'node:path'
+import { join, resolve, isAbsolute, extname, sep, dirname, basename } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 
-export const CEPHE_UST_SINIR = 64 * 1024
-export const ACIKLAMA_SERT_SINIR = 480
-export const ACIKLAMA_HEDEF_SINIR = 240
-export const GOVDE_SATIR_SINIR = 500
-export const GOVDE_TOKEN_UYARI = 5000
+const CEPHE_UST_SINIR = 64 * 1024
+const ACIKLAMA_SERT_SINIR = 480
+const ACIKLAMA_HEDEF_SINIR = 240
+const GOVDE_SATIR_SINIR = 500
+const GOVDE_TOKEN_UYARI = 5000
 
 function hata(kod, ileti) {
   const e = new Error(ileti)
@@ -29,7 +29,7 @@ export function onBilgiAyir(metin) {
   const girisler = []
   for (const satir of fm.split(/\r?\n/)) {
     const km = satir.match(/^([A-Za-z0-9_-]+):[ \t]?(.*)$/)
-    if (km && !/^\s/.test(satir)) girisler.push({ anahtar: km[1], deger: km[2] })
+    if (km) girisler.push({ anahtar: km[1], deger: km[2] })
     else if (girisler.length) girisler[girisler.length - 1].deger += '\n' + satir
   }
   const alanlar = {}
@@ -63,9 +63,9 @@ function govdeAyir(metin) {
 }
 
 // indeks listelemesine girmeyecek makine uretimi klasor, ek ve ad kumeleri
-export const INDEKS_DISI_KLASORLER = new Set(['__pycache__', 'node_modules', '.git'])
-export const INDEKS_DISI_EKLER = new Set(['.pyc', '.pyo'])
-export const INDEKS_DISI_ADLAR = new Set(['.DS_Store', 'Thumbs.db'])
+const INDEKS_DISI_KLASORLER = new Set(['__pycache__', 'node_modules', '.git'])
+const INDEKS_DISI_EKLER = new Set(['.pyc', '.pyo'])
+const INDEKS_DISI_ADLAR = new Set(['.DS_Store', 'Thumbs.db'])
 
 // tek dizin gezici: dosya basina (tam yol, kok e gore yol) verir; atla dogru dondururse girdi atlanir
 function dizinGez(kok, ziyaret, atla = () => false) {
@@ -163,10 +163,10 @@ export function indeksiKur(kokDizin, secenek = {}) {
         tahminToken: tokenEst(govde),
       },
       referanslar,
-      tetikler: m.tetikler ?? [],
-      olumsuzTetikler: m.olumsuzTetikler ?? [],
-      composes: m.composes ?? [],
-      elIle: m.elIle ?? false,
+      tetikler: Array.isArray(m.tetikler) ? m.tetikler.filter((x) => typeof x === 'string') : [],
+      olumsuzTetikler: Array.isArray(m.olumsuzTetikler) ? m.olumsuzTetikler.filter((x) => typeof x === 'string') : [],
+      composes: Array.isArray(m.composes) ? m.composes.filter((c) => c && typeof c.skill === 'string') : [],
+      elIle: m.elIle === true,
     })
   }
   if (secenek.hatalar) {
@@ -204,23 +204,26 @@ export function indeksiYaz(kokDizin, indeks = undefined) {
   return { yol: 'core/index.json', ozet: createHash('sha256').update(icerik).digest('hex') }
 }
 
-export const PUAN_TETIK = 10
-export const PUAN_AD_TOKEN = 5
-export const PUAN_ACIKLAMA_TOKEN = 1
-export const PUAN_ESIK = 10
-export const PUAN_BYPASS = 1000
+const PUAN_TETIK = 10
+const PUAN_AD_TOKEN = 5
+const PUAN_ACIKLAMA_TOKEN = 1
+const PUAN_ESIK = 10
+const PUAN_BYPASS = 1000
+const TABAN_AD_TOKEN = 3
+const TABAN_ACIKLAMA_TOKEN = 1
+const TABAN_EN_COK = 5
 
 const DURDUR_KELIMELER = new Set([
   've', 'bir', 'için', 'ile', 'şu', 'bu', 'da', 'de', 'ne', 'en', 'gibi', 'olarak',
   'çok', 'her', 'kendi', 'yalnız', 'sadece', 'kullan', 'kullanma', 'kullanılır',
-  'durumda', 'durumlarında', 'ilgili', 'tarafından', 'şu', 'şunlara', 'bunlara',
+  'durumda', 'durumlarında', 'ilgili', 'tarafından', 'şunlara', 'bunlara',
 ])
 
 function tokenla(katlanmisMetin) {
   return katlanmisMetin.match(/[\p{L}\p{N}]+/gu) ?? []
 }
 
-export function ikincilAnahtar(metin) {
+function ikincilAnahtar(metin) {
   return turkceKatla(metin).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('ı', 'i')
 }
 
@@ -239,7 +242,7 @@ function negasyonuTemizle(katlanmisMetin) {
   }).join(' ')
 }
 
-export function skoruHesapla(skill, katlanmisMetin) {
+function skoruHesapla(skill, katlanmisMetin) {
   const temizMetin = negasyonuTemizle(katlanmisMetin)
   const ikincilMetin = ikincilAnahtar(temizMetin)
   const icerir = (parca) => temizMetin.includes(turkceKatla(parca)) || ikincilMetin.includes(ikincilAnahtar(parca))
@@ -277,8 +280,8 @@ export function skoruHesapla(skill, katlanmisMetin) {
   return { puan, gerekceler, bypass: false, elendi: false }
 }
 
-export const COMPOSE_DERINLIK = 2
-export const BLOK_TOKEN_UST = 400
+const COMPOSE_DERINLIK = 2
+const BLOK_TOKEN_UST = 400
 
 export function bloguUret(sonuc) {
   if (!sonuc.oneri.length && !sonuc.bagimliliklar.length) return ''
@@ -338,8 +341,8 @@ export function yetenekCoz(indeks, metin, secenek = {}) {
   return sonuc
 }
 
-export const KAPI_DOGRU_TABAN = 50
-export const KAPI_GURULTU_TAVAN = 35
+const KAPI_DOGRU_TABAN = 50
+const KAPI_GURULTU_TAVAN = 35
 
 export function tabanCizgiCoz(indeks, metin) {
   const metinTokenlari = new Set(tokenla(turkceKatla(metin)))
@@ -347,14 +350,14 @@ export function tabanCizgiCoz(indeks, metin) {
   for (const s of indeks.skilller) {
     let puan = 0
     for (const t of turkceKatla(s.ad).split('-')) {
-      if (t.length > 2 && t !== 'sp' && metinTokenlari.has(t)) puan += 3
+      if (t.length > 2 && t !== 'sp' && metinTokenlari.has(t)) puan += TABAN_AD_TOKEN
     }
     const aciklamaTokenlari = new Set(tokenla(turkceKatla(s.aciklama)).filter((t) => !DURDUR_KELIMELER.has(t)))
-    for (const t of aciklamaTokenlari) if (metinTokenlari.has(t)) puan += 1
+    for (const t of aciklamaTokenlari) if (metinTokenlari.has(t)) puan += TABAN_ACIKLAMA_TOKEN
     if (puan > 0) oneri.push({ id: s.id, puan })
   }
   oneri.sort((a, b) => b.puan - a.puan || a.id.localeCompare(b.id))
-  return { oneri: oneri.slice(0, 5) }
+  return { oneri: oneri.slice(0, TABAN_EN_COK) }
 }
 
 export function metrikleriHesapla(vakalar, cozumler) {
@@ -518,7 +521,7 @@ function kurProfiliniGuncelle({ harness, kok, hedef, mod, hookMu, seviye }) {
   }
 }
 
-export const HARNESS_HEDEFLERI = {
+const HARNESS_HEDEFLERI = {
   // codex yolu dogrulanmali; digerleri README/hedef tablosundan
   opencode: () => join(homedir(), '.config', 'opencode', 'skills'),
   claude: () => join(homedir(), '.claude', 'skills'),
@@ -668,6 +671,8 @@ export function kurCalistir(secenek = {}) {
         kopyaBirimiIsle({ birim: b, kaynakKok, isaretYolu, sonuc })
         continue
       }
+      // junction istenen işaretli kopya kaldırılır; aşağıda bağlantı yeniden kurulur
+      rmSync(b.dest, { recursive: true, force: true })
     }
     let kuruldu = false
     if (mod === 'junction' && !varMi(b.dest)) {
@@ -679,7 +684,7 @@ export function kurCalistir(secenek = {}) {
     if (!kuruldu) {
       cpSync(b.kaynak, b.dest, {
         recursive: true,
-        filter: (k) => !k.replaceAll('\\', '/').endsWith('/sp-core.test.mjs'),
+        filter: (k) => !KOPYA_KARSILASTIRMA_DISI.has(basename(k)),
       })
       // junction basarisiz olup kopyaya dusulmusse de isaret yazilir; sonraki kosu kendi kopyasini yabanci sanmaz
       writeFileSync(isaretYolu, kaynakKok, 'utf8')
@@ -755,11 +760,11 @@ export function kirikBaglantilariTemizle({ kok, hedef, indeks }) {
   return { kaldirilan }
 }
 
-export const GIT_VARSAYILAN_ZAMAN_ASIMI_SN = 30
-export const GIT_FETCH_ZAMAN_ASIMI_SN = 120
-export const GIT_ORTAMI = { GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' }
-export const UZAK_SUNUCU = 'github.com'
-export const UZAK_DEPO = 'spgroupenerji/skills'
+const GIT_VARSAYILAN_ZAMAN_ASIMI_SN = 30
+const GIT_FETCH_ZAMAN_ASIMI_SN = 120
+const GIT_ORTAMI = { GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' }
+const UZAK_SUNUCU = 'github.com'
+const UZAK_DEPO = 'spgroupenerji/skills'
 const DAMGA_BICIMI = /^v\d{12}$/
 const VARSAYILAN_DAL = 'main'
 const VARSAYILAN_ICERIK_DIZINI = 'sp-skills'
@@ -899,16 +904,16 @@ export function gitIcerigiGetir({ kok, damga = null, ez = false, ortam = process
   return { damga, onceki, commit, temizlenen, yayimlanmamis, dal }
 }
 
-export const ARSIV_TABANI = {
+const ARSIV_TABANI = {
   api: 'https://api.github.com/repos/spgroupenerji/skills',
   arsiv: 'https://github.com/spgroupenerji/skills/archive/refs/tags',
 }
-export const INDIRME_ZAMAN_ASIMI_MS = 60000
-export const INDIRME_EN_COK_BAYT = 64 * 1024 * 1024
-export const API_ZAMAN_ASIMI_MS = 30000
-export const API_SAYFA_BOYUTU = 100
-export const KISA_COMMIT_UZUNLUK = 7
-export const ISTEK_UST_BILGILERI = { 'User-Agent': 'sp-skills', Accept: 'application/vnd.github+json' }
+const INDIRME_ZAMAN_ASIMI_MS = 60000
+const INDIRME_EN_COK_BAYT = 64 * 1024 * 1024
+const API_ZAMAN_ASIMI_MS = 30000
+const API_SAYFA_BOYUTU = 100
+const KISA_COMMIT_UZUNLUK = 7
+const ISTEK_UST_BILGILERI = { 'User-Agent': 'sp-skills', Accept: 'application/vnd.github+json' }
 // baglanti hatasinda ipucu uretmek icin taranacak proxy ortam degiskenleri
 const PROXY_ORTAM_ANAHTARLARI = ['HTTPS_PROXY', 'https_proxy', 'HTTP_PROXY', 'http_proxy']
 
@@ -1305,7 +1310,7 @@ function syncSecenekleriniOku(argv) {
   const surumHam = bayrakOku(argv, '--surum', undefined)
   if (surumHam !== undefined && !DAMGA_BICIMI.test(surumHam)) return null
   const seviyeHam = bayrakOku(argv, '--level', null)
-  if (seviyeHam !== null && (!/^\d+$/.test(seviyeHam) || Number(seviyeHam) > 2)) return null
+  if (seviyeHam !== null && seviyeCoz(seviyeHam) === null) return null
   const harnessHam = bayrakOku(argv, '--harness', undefined)
   if (harnessHam !== undefined && !HARNESS_HEDEFLERI[harnessHam]) return null
   const modHam = bayrakOku(argv, '--mode', undefined)
@@ -1317,7 +1322,7 @@ function syncSecenekleriniOku(argv) {
     ez: argv.includes('--ez'),
     harness: harnessHam,
     hook: argv.includes('--hook'),
-    seviye: seviyeHam !== null ? Number(seviyeHam) : undefined,
+    seviye: seviyeHam !== null ? seviyeCoz(seviyeHam) : undefined,
     mod: modHam,
     dest: bayrakOku(argv, '--dest', undefined),
   }
@@ -1427,7 +1432,7 @@ export function doctorCalistir(kok) {
   const readmeYolu = join(kok, 'README.md')
   if (existsSync(readmeYolu)) {
     const mtxt = readFileSync(readmeYolu, 'utf8')
-    for (const m of mtxt.matchAll(/\[`([^`]+)`\]\(([^)]+)\)\s*\|\s*(v\d{12})/g)) katalog.set(m[1], m[3])
+    for (const m of mtxt.matchAll(/\[`([^`]+)`\]\(([^)]+)\)\s*\|\s*(v[^\s|]+)/g)) if (DAMGA_BICIMI.test(m[3])) katalog.set(m[1], m[3])
   } else {
     hatalar.push({ kod: 'katalog-yok', ileti: 'README.md bulunamadi' })
   }
@@ -1450,7 +1455,7 @@ export function doctorCalistir(kok) {
     } else if (s.aciklamaKarakter > ACIKLAMA_HEDEF_SINIR) {
       uyarilar.push({ kod: 'aciklama-hedef', skill: s.id, ileti: `${s.aciklamaKarakter} karakter > ${ACIKLAMA_HEDEF_SINIR} hedefi` })
     }
-    if (!/^v\d{12}$/.test(s.surum || '')) {
+    if (!DAMGA_BICIMI.test(s.surum || '')) {
       hatalar.push({ kod: 'damga-bicimi', skill: s.id, ileti: `surum bicimi bozuk: ${s.surum}` })
     } else if (katalog.get(s.id) !== s.surum) {
       hatalar.push({ kod: 'damga-uyumsuz', skill: s.id, ileti: `katalog: ${katalog.get(s.id) ?? 'yok'} != cephe: ${s.surum}` })
@@ -1532,7 +1537,12 @@ function bayrakOku(argv, ad, varsayilan) {
   return i >= 0 && argv[i + 1] ? argv[i + 1] : varsayilan
 }
 
-export function modulKoku(modulUrl = import.meta.url) {
+function seviyeCoz(ham) {
+  const s = String(ham)
+  return /^[0-2]$/.test(s) ? Number(s) : null
+}
+
+function modulKoku(modulUrl = import.meta.url) {
   // modul URLsinin bir ust dizini (core/ ustu) depo kokudur; normalize edilir
   return resolve(fileURLToPath(new URL('..', modulUrl)))
 }
@@ -1586,9 +1596,14 @@ async function anaCalistir(argv) {
       else console.log(`${acikla} puan=${skor.puan} elendi=${skor.elendi} bypass=${skor.bypass} gerekceler=${skor.gerekceler.join(', ')}`)
       return 0
     }
-    const enCok = Number(bayrakOku(argv, '--max', '5')) || 5
+    const maxHam = bayrakOku(argv, '--max', '5')
     const seviyeHam = bayrakOku(argv, '--level', '1')
-    const seviye = /^\d+$/.test(String(seviyeHam)) ? Number(seviyeHam) : 1
+    const seviye = seviyeCoz(seviyeHam)
+    if (!/^[1-9]\d*$/.test(String(maxHam)) || seviye === null) {
+      console.error('kullanim: resolve --text "<mesaj>" [--json] [--max N] [--level 0|1|2] [--explain <id>]')
+      return 2
+    }
+    const enCok = Number(maxHam)
     const sonuc = yetenekCoz(indeks, metin, { enCok, seviye })
     if (argv.includes('--json')) {
       console.log(JSON.stringify(sonuc, null, 2))
@@ -1603,7 +1618,7 @@ async function anaCalistir(argv) {
     try {
       const zarf = bayrakOku(argv, '--harness', 'generic')
       const seviyeHam = bayrakOku(argv, '--level', '1')
-      const seviye = /^\d+$/.test(String(seviyeHam)) ? Number(seviyeHam) : 1
+      const seviye = seviyeCoz(seviyeHam) ?? 1
       const girdi = hookGirdisiOku(readFileSync(0, 'utf8'))
       if (!girdi) return 0
       const kokKullan = bayrakOku(argv, '--root', null) ?? girdi.cwd ?? '.'
@@ -1665,12 +1680,12 @@ async function anaCalistir(argv) {
     const harness = bayrakOku(argv, '--harness', null)
     const mod = bayrakOku(argv, '--mode', 'junction')
     // tasarım §11.15: mod yalnız junction|copy olabilir, aksi kullanım hatasıdır
-    if (!harness || !HARNESS_HEDEFLERI[harness] || (mod !== 'junction' && mod !== 'copy')) {
+    const seviyeHam = bayrakOku(argv, '--level', '1')
+    const seviye = seviyeCoz(seviyeHam)
+    if (!harness || !HARNESS_HEDEFLERI[harness] || (mod !== 'junction' && mod !== 'copy') || seviye === null) {
       console.error('kullanim: install --harness opencode|claude|codex|dsh [--dest <dir>] [--mode junction|copy] [--hook] [--level 0|1|2]')
       return 2
     }
-    const seviyeHam = bayrakOku(argv, '--level', '1')
-    const seviye = /^\d+$/.test(String(seviyeHam)) ? Number(seviyeHam) : 1
     const hookIstenildi = argv.includes('--hook')
     const sonuc = kurCalistir({
       harness,

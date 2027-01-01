@@ -21,11 +21,11 @@ Ticari kullanımda güvenli, filigransız, telifli ses barındırmayan, filtre/a
 - **Koşullu kaynaklar elenir:** `kosullu` (CC-BY, CC-BY-SA, CC-ND, Videvo Attribution, Dareful CC-BY 4.0, ESO CC-BY 4.0, Vidsplay zorumlu link, Pond5 Free bireysel atıflı) adaylar döndürülmez.
 - **Mixkit Restricted License tuzağı:** mixkit.co iki lisansla gelir: Stock Video Free License (`serbest-ticari`) ve Stock Video Restricted License (yalnız kişisel/eğitim; ticari kullanım yasak). Tarayıcı yakalamasında sayfadaki lisans bağlantısı `videoRestricted`/`Restricted License` ise aday Çıkış 8 ile reddedilir; `--lisans` metninde "restricted" geçen `kaydet` çağrısı da reddedilir.
 - **DVIDS feragatname ve askerî işaret kuralı:** DVIDS görüntüleri kamu malı olsa da ticari kullanımda `"The appearance of U.S. Department of War (DoW) visual information does not imply or constitute DoW endorsement."` feragatnamesi zorunludur ve ayırt edici ABD askerî işaretleri (kuyruk/tekne numarası, birlik arması, servis adı) gizlenmelidir. `dvids` indirmesi `--feragatname-kabul` olmadan kapalıdır; açıldığında `credits.json` içine `zorunlu_feragatname: true` yazılır.
-- **AI üretimi videolar ve AI eğitimi yasağı:** Coverr (`is_ai_generated: true`), Pixabay ve Pexels'ta AI üretimi videolar olabilir; varsayılan `--ai-haric` filtresi bunları dışlar (istisna için `--ai-dahil`). İndirilen stok videolar hiçbir AI/ML veri seti veya model eğitimi/fine-tune boru hattına sokulamaz; Pexels/Pixabay/Coverr koşulları bunu yasaklar.
+- **AI üretimi videolar ve AI eğitimi yasağı:** Coverr (`is_ai_generated: true`), Pixabay ve Pexels'ta AI üretimi videolar olabilir; bunlar varsayılan olarak dışlanır (istisna için `--ai-dahil`). İndirilen stok videolar hiçbir AI/ML veri seti veya model eğitimi/fine-tune boru hattına sokulamaz; Pexels/Pixabay/Coverr koşulları bunu yasaklar.
 - **NASA ve Prelinger özel sınırları:** NASA görüntülerinde NASA insignia/logotype/mührü ve aktif NASA çalışanı/astronot yüzü tanıtım/ticari materyalde kullanılamaz; NASA onayı ima edilmez. Internet Archive/Prelinger öğelerinde koleksiyon adına güvenilmez, öğe bazında `licenseurl` (publicdomain/zero-1.0) doğrulanır.
 - **Flickr ve Vimeo koşulları:** Flickr API çağrıları yalnız `FLICKR_COMMERCIAL_KEY=true` (ticari anahtar) varsa etkinleşir; aksi halde kaynak devre dışıdır ve otomatik zincirden çıkarılmıştır. Vimeo `download`/`play` linkleri 24 saatte sona erer; kalıcı `vimeo.com/<id>` sayfa URL'si `credits.json`'a yazılır, dosya anında yerel diske indirilir.
-- **Coverr API ayrımı:** Coverr'ın ücretsiz (Demo) API/MCP katmanı uygulama veya gönderi düzeyinde `"Videos by Coverr (coverr.co)"` atfı şart koşar (`kosullu` sayılır); Coverr API yalnız ücretli/Pro anahtar (`COVERR_PRO=true`) veya `--atif-kabul` bayrağı varsa çağrılır. Buna karşılık `coverr.co` web sitesinden tarayıcı yoluyla indirilen videolar atıfsız `serbest-ticari` sınıfındadır.
-- **Ses (Audio) güvenliği:** Arka plan/hero/B-roll videolarında varsayılan davranış `--sessiz` (`ffmpeg -an`) ile ses kanalını tamamen sökmektir. Sesli kullanım açıkça istenirse yalnızca `kamu-mali` veya ses lisansı doğrulanmış kaynak kullanılır; arka planda radyo/müzik/insan diyaloğu duyulan stok klip ticari projeye sokulmaz.
+- **Coverr API ayrımı:** Coverr'ın ücretsiz (Demo) API/MCP katmanı uygulama veya gönderi düzeyinde `"Videos by Coverr (coverr.co)"` atfı şart koşar (`kosullu` sayılır); Coverr API yalnız ücretli/Pro anahtar (`COVERR_PRO=true`) varsa çağrılır. Buna karşılık `coverr.co` web sitesinden tarayıcı yoluyla indirilen videolar atıfsız `serbest-ticari` sınıfındadır.
+- **Ses (Audio) güvenliği:** Arka plan/hero/B-roll videolarında varsayılan davranış `--sessiz` (`ffmpeg -an`) ile ses kanalını tamamen sökmektir. Sesli kullanım açıkça istenirse yalnızca `kamu-mali` kaynak kullanılır; arka planda radyo/müzik/insan diyaloğu duyulan stok klip ticari projeye sokulmaz.
 - **Hotlink yasaktır:** Videolarda CDN hotlink yapılmaz (Pexels/Pixabay/Wikimedia politikası ve bant genişliği riski); her video yerel arşive indirilir, optimize edilir ve kendi sunucumuzdan/CDN'imizden sunulur.
 - **Kare yakalama vs. özgün dosya:** Video için ekran kaydı (screen recording) **alınmaz** (kare düşmesi ve sıkıştırma bozulması yaratır); tarayıcı yolu yalnız sayfadaki özgün `.mp4`/`.webm`/`.mov` dosyasını indirir. HLS/DASH (`.m3u8`/`.mpd`) veya DRM korumalı akışlar kazınmaz.
 - API anahtarları (`PEXELS_API_KEY`, `PIXABAY_API_KEY`, `COVERR_API_KEY`, `VIMEO_ACCESS_TOKEN`, `FLICKR_API_KEY`, `DVIDS_API_KEY`) yalnız `.env` veya ortam değişkeninde tutulur; komuta, loga veya commit'e yazılmaz.
@@ -41,7 +41,7 @@ Her adımda bir üst yöntem yetersizse alt yönteme geç; alt yöntem ticari ka
 4. **Konu API kaynaklarında yoksa (Tarayıcıyla Küratörlü Tedarik):** Bölüm 2'deki tarayıcı yöntemiyle küratörlü video kütüphanelerinden tedarik et; kaynak listesi ve kurallar Bölüm 2'dedir.
 5. **Seçim ve Çok Kareli Denetim:** Adayları `onizle` ile poster + süre/çözünürlük galerisinde karşılaştır; indirilen adayın temas sayfasını (`<ad>-denetim.webp` — hibrit örnekleme: ilk 0.5 sn + son 0.5 sn + eşit aralıklı kareler + `select='gt(scene,0.35)'` sahne kesmeleri, en fazla 12 kare) `read_image` ile incele. Video başında olmayıp sonradan kadraja giren kişi, marka veya filigran olup olmadığını doğrula.
 
-**Çözünürlük kuralı:** Videolarda yapay piksel büyütme (upscale) varsayılan olarak **yapılmaz** (bulanıklık ve yapay doku üretir). Hedef en az `1920x1080` (yatay) veya `1080x1920` (dikey) özgün çözünürlüktür; yalnız eski/tarihî `kamu-mali` arşiv görüntülerinde açıkça `--buyut` verilirse Lanczos ölçekleme uygulanır ve `buyutuldu: true` yazılır.
+**Çözünürlük kuralı:** Videolarda yapay piksel büyütme (upscale) varsayılan olarak **yapılmaz** (bulanıklık ve yapay doku üretir). Hedef en az `1920x1080` (yatay) veya `1080x1920` (dikey) özgün çözünürlüktür; araç piksel büyütme uygulamaz.
 
 ## 2. Tarayıcıyla tedarik (Küratörlü Kaynaklar)
 
@@ -77,15 +77,15 @@ Ajan belirli birkaç siteye bağlı kalmaz; `--kaynak auto` seçilen kategorinin
 ### Kaynak Bazlı Kritik Kurallar Özeti
 
 - **Anahtarlı API'ler:**
-  - `pexels` (`PEXELS_API_KEY`) & `pixabay` (`PIXABAY_API_KEY`): `serbest-ticari`. En geniş HD/4K MP4 havuzu. Pixabay'da `video_type=film|animation` seçilebilir.
+  - `pexels` (`PEXELS_API_KEY`) & `pixabay` (`PIXABAY_API_KEY`): `serbest-ticari`. En geniş HD/4K MP4 havuzu.
   - `vimeo_cc0` (`VIMEO_ACCESS_TOKEN`): `kamu-mali`. `filter=CC0`; `download` dizisi `video_files` kapsamı gerektirir, indirme linkleri 24 saatte sona erer; kalıcı `vimeo.com/<id>` sayfa URL'si kaydedilir, dosya anında yerel diske indirilir.
   - `flickr_cc0` (`FLICKR_API_KEY`): `kamu-mali`; yalnız `FLICKR_COMMERCIAL_KEY=true` ortam değişkeni varsa çağrılır (Aralık 2026 kısıtı: error 22/4, Pro şartı). `media=videos`, `license=9,10` (CC0 ve Public Domain Mark); `flickr.photos.getSizes` içinden `Site MP4`/`HD MP4` alınır; hatada sessizce sonraki kaynağa düşülür.
   - `dvids` (`DVIDS_API_KEY`): `kamu-mali` (ABD Savunma Bakanlığı arşivi). Mühendislik, havacılık, denizcilik ve afet lojistiği için ham çekim; ticari kullanımda DoW feragatnamesi ve askerî işaret gizleme kuralı nedeniyle `--feragatname-kabul` zorunlu, kayıtta `zorunlu_feragatname: true`.
   - `coverr` (`COVERR_API_KEY`): Yalnız `COVERR_PRO=true` ortam değişkeni tanımlıysa serbest-ticari API olarak açılır; aksi halde coverr.co tarayıcı yolundan kullanılır. API aramasında AI videolar `is_ai_generated:false` filtresiyle dışlanır.
 - **Anahtarsız Açık API'ler (Her Zaman Hazır):**
-  - `nasa`: https://nasa.gov — anahtarsız çalışır (kamu-mali). Dönen collection.json manifestosundan ~orig.mp4 veya ~large.mp4 çekilir. Üçüncü taraf telif şerhi olmayan kayıtlar alınır; NASA onayı ima edilmez. NASA insignia/logotype/mührü kamu malı değildir; aktif NASA çalışanı/astronot yüzü ve logo tanıtım/ticari materyalde kullanılamaz (AI görsellerinde/logo eğitiminde de yasaktır).
+  - `nasa`: https://nasa.gov — anahtarsız çalışır (kamu-mali). Dönen collection.json manifestosundan `~orig` bağlantısı `~orig.mp4` olarak çekilir. Üçüncü taraf telif şerhi olmayan kayıtlar alınır; NASA onayı ima edilmez. NASA insignia/logotype/mührü kamu malı değildir; aktif NASA çalışanı/astronot yüzü ve logo tanıtım/ticari materyalde kullanılamaz (AI görsellerinde/logo eğitiminde de yasaktır).
   - `wikimedia`: MediaWiki API (filetype:video) — anahtarsız çalışır. Yalnız `extmetadata.LicenseShortName` değeri CC0 veya Public domain olanlar kabul edilir (kamu-mali). Wikimedia yalnızca açık kodek (.webm VP9/AV1, .ogv) tutar; indir komutu FFmpeg ile tarayıcı uyumlu .mp4 (H.264) kopyasını otomatik üretir.
-  - `loc` (Library of Congress): https://loc.gov — anahtarsız çalışır (kamu-mali). Yalnız açık erişimli/telifsiz (rights_advisory temiz) MP4 varlıkları döndürülür; hız limiti için backoff/jitter uygulanır ve `fa=online-format:video` fasetiyle katalog dışı etkinlik kayıtları elenir.
+  - `loc` (Library of Congress): https://loc.gov — anahtarsız çalışır (kamu-mali). `fa=online-format:video` fasetiyle katalog dışı etkinlik kayıtları elenir; `rights_advisory` ve MP4 varlık uygunluğu ticari değerlendirme/onay öncesi kayıt sayfasından doğrulanır.
   - `internet_archive`: https://archive.org — anahtarsız çalışır (kamu-mali). Yalnız `mediatype:movies` VE `licenseurl:(*publicdomain* OR *zero/1.0*)` filtresiyle sorgulanır; metadata/<id> üzerinden .mp4 dosyası çekilir. Öğe bazında `metadata.licenseurl` doğrulanır; Prelinger gibi koleksiyonlarda yetim/telifli eser bulunabilir, koleksiyon adına güvenilmez.
 - **Openverse notu:** Openverse API mevcut sürümde yalnızca görsel ve ses (images, audio) uç noktalarını destekler, video API'si yoktur; bu yüzden video aramalarında çağrılmaz.
 
@@ -105,7 +105,7 @@ Tam lisans sınırları için `references/ticari-guvenlik-video.md`, uç nokta s
    - Web için optimize edilmiş video(lar) (-movflags +faststart, varsayılan sessiz -an; `-pix_fmt yuv420p -profile:v high`, çift sayı scale; taramalıda `bwdif`, HDR'da bt709 tonemap),
    - Temsili/aydınlık kareden `thumbnail` filtresiyle LCP uyumlu `<ad>-poster.webp` görseli,
    - Hibrit örneklemeden (baş 0.5 sn + son 0.5 sn + eşit aralık + `select='gt(scene,0.35)'` sahne kesmeleri, en fazla 12 kare) `<ad>-denetim.webp` temas sayfası,
-   - Her dosya için `sha256`, gerçek ses akışı doğrulaması (`denetle`) ve poster üzerinden renk (wcag_aa) kontrast özeti + hazır `<video>` HTML şablonu.
+   - Her dosya için `sha256` ve gerçek ses akışı doğrulaması (`denetle`) yapılır.
 5. **Çok kareli görsel denetim (Zorunlu Kapı):** `<ad>-denetim.webp` dosyasını `read_image` ile incele. Karelerin hiçbirinde tanınabilir yüz, marka/logo, plaka, sonradan beliren abone ol/kanal filigranı, altyazı veya bozuk kare (artifact) yoksa:
    `onayla --id <kayit-id> --karar uygun --onaylayan "<ad>" --not "hibrit kareler denetlendi: yüz/marka/filigran yok, sessiz"`
    Varsa `--karar uygun-degil` ile işaretle ve sıradaki adaya geç.
@@ -118,20 +118,21 @@ Tam lisans sınırları için `references/ticari-guvenlik-video.md`, uç nokta s
 | Komut | İşlev | Ağ / Araç |
 | --- | --- | --- |
 | `kaynaklar` | Kayıtlı video kaynakları, lisans sınıfı, API anahtarları, ffmpeg/ffprobe, Pillow ve tarayıcı araç durumu | yok |
-| `ara` / `toplu-ara` | Normalize video aday listesi; varsayılan `--ai-haric` AI videoları dışlar, `--ai-dahil` ile dahil edilir | 1-2 API |
+| `ara` / `toplu-ara` | Normalize video aday listesi; AI üretimi videolar varsayılan olarak dışlanır, `--ai-dahil` ile dahil edilir | 1-2 API |
 | `onizle` | Arama JSON'undan posterli ve meta verili HTML karşılaştırma galerisi | yok |
 | `indir` | Stok/arşiv adayını indirir (`--max-boyut-mb 250`), FFmpeg ile HDR/deinterlace/even-scale+sessiz kodlar, poster + hibrit denetim kareleri + sha256 üretir, credits.json günceller; DVIDS `--feragatname-kabul` ister | CDN + FFmpeg |
 | `kaydet` | Tarayıcı/yerel videoyu lisans doğrulaması, poster, hibrit denetim kareleri ve sha256 ile arşive ekler; Mixkit Restricted / DVIDS feragatname kapıları | 0-1 varlık + FFmpeg |
 | `onayla` / `denetle` | Denetim kararını işler; `denetle` onaysız + eksik + sha256 uyuşmayan + gerçek ses akışı kalmış kayıtları yakalar ve onayı geçersiz sayar | yok |
 
 - Tüm bayraklar ve çıkış kodları için `python scripts/video_tedarik.py --help` çalıştır:
+  - 2: Kullanım hatası (eksik/geçersiz bayrak veya dosya)
   - 3: API anahtarı yok/geçersiz
   - 4: Sonuç yok
   - 5: Hız limiti (Rate limit)
   - 6: Doğrulama veya ffmpeg/ffprobe eksik
   - 7: Kodek/dosya bozuk veya süre/çözünürlük eşik altı
   - 8: Ticari lisans, koşullu atıf veya ses/hotlink riski
-- ffmpeg yoksa: indir/kaydet özgün .mp4 dosyasını olduğu gibi kaydeder ancak --sessiz, HDR/deinterlace, .webm→.mp4 dönüşümü (Wikimedia) ve hibrit denetim karesi üretilemeyeceği için çıkış 6 uyarısı verir; ticari onay öncesi ortamda ffmpeg bulunması zorunludur.
+- ffmpeg veya ffprobe yoksa `indir`/`kaydet` işleme başlamadan çıkış 6 ile durur; ticari onay öncesi ortamda ffmpeg ve ffprobe bulunması zorunludur.
 - Arka plan videolarında hedef dosya boyutu kuralı: 10-15 saniyelik 1080p sessiz klip için CRF 23-26 ile ≤ 6-8 MB hedeflenir; daha ağır dosyalar LCP ve bant genişliğini bozar.
 - Bayrak özeti: `--sessiz` varsayılandır; `--sesli` yalnız kamu-mali + açık istek (aksi çıkış 8). `--sure-kirp 0,15` = 0-15 sn aralığı (tek sayı = ilk N sn). `--min-sure/--max-sure` süre filtresi; `--cikti` arama JSON yolu; `--arama` indir aday kaynağı; `--referer` tarayıcının doğal başlığı; `--varlik-url` özgün dosya URL'si. API anahtarları `.env` veya ortamdan okunur; `requirements.txt` Pillow ister, ffmpeg/ffprobe sistemde bulunmalıdır.
 

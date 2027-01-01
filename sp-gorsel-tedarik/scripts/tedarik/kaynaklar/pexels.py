@@ -26,7 +26,6 @@ class PexelsKaynak:
     varsayilan_taban = "https://api.pexels.com"
     taban_ortami = "GORSEL_API_TABANI_PEXELS"
     gorsel_hostlari: tuple[str, ...] = ("images.pexels.com",)
-    kota_basliklari: tuple[str, ...] = ("X-Ratelimit-Limit", "X-Ratelimit-Remaining", "X-Ratelimit-Reset")
 
     def _aday(self, foto: Any) -> Aday | None:
         kimlik = tam_sayi(alan(foto, "id"))
@@ -84,6 +83,3 @@ class PexelsKaynak:
         if aday is None:
             raise AracHatasi(CIKIS_BULUNAMADI, "Pexels fotoğrafı bulunamadı.")
         return aday
-
-
-KAYNAK = PexelsKaynak()

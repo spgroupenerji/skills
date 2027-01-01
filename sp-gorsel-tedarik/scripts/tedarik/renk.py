@@ -6,20 +6,8 @@ import io
 import re
 from typing import Any
 
+from .ortak import pil_al
 from .sabitler import WCAG_AA_ESIGI
-
-_PIL: Any = None
-
-
-def _pil() -> Any | None:
-    global _PIL
-    if _PIL is None:
-        try:
-            from PIL import Image
-            _PIL = Image
-        except ImportError:
-            _PIL = False
-    return _PIL or None
 
 
 def hex_coz(deger: str) -> tuple[int, int, int] | None:
@@ -64,7 +52,7 @@ def metin_onerisi(baskin: str) -> dict[str, Any]:
 
 def renk_analizi(govde: bytes) -> dict[str, Any]:
     """Görsel baytlarından baskın renk, palet ve metin önerisi üretir."""
-    Image = _pil()
+    Image = pil_al()
     if Image is None:
         return {"durum": "atlandi", "neden": "Pillow yok"}
     try:

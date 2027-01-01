@@ -325,7 +325,6 @@ def _tetikle_ve_indir(aday: Aday, tanim: Any, ayar: argparse.Namespace) -> dict[
     ad = manifest.ad_benzersiz(manifest_veri, slug_uret(ayar.ad), aday.kaynak, str(aday.kimlik))
     dosyalar, indirme_uyarilari = indirici.indir(
         plan, klasor, ad, int(ayar.kalite), bool(ayar.uzerine_yaz), tanim.gorsel_hostlari,
-        getattr(tanim, "indirme_basliklari", None) or None,
     )
     uyarilar.extend(indirme_uyarilari)
     atif = indirici.atif_html_uret(aday, _gorunen_ad(tanim.ad), tanim.atif_zorunlu)

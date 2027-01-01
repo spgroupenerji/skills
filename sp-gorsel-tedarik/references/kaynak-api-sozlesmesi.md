@@ -1,7 +1,7 @@
 # Kaynak API Sözleşmesi
 
 Doğrulama tarihi: 2026-11-08; resmî doküman + canlı API çağrıları. Kaynak sözleşmeleri değişebilir: yayın öncesi resmî belgeden yeniden doğrula, uygulamada `references/` ile `scripts/tedarik/kaynaklar/` aynı yayında güncellenir.
-Araç ortak kuralları: yalnız HTTPS, açıklayıcı User-Agent (`sp-gorsel-tedarik/1.0 (SP GROUP; info@spgroupenerji.com)`), 3 deneme ve 1-2-4 sn geri çekilme, `Retry-After` desteği, JSON 2 MB / görsel 30 MB üst sınırı, görsel imza doğrulaması, atomik yazma. Test için taban URL `GORSEL_API_TABANI_<KAYNAK>` ile, kaynak CDN tabanı `GORSEL_CDN_TABANI_<KAYNAK>` ile ezilir.
+Araç ortak kuralları: yalnız HTTPS, açıklayıcı User-Agent (`sp-gorsel-tedarik/1.0 (SP GROUP; info@spgroupenerji.com)`), 3 deneme ve 1-2-4 sn geri çekilme, `Retry-After` desteği, JSON 2 MB / görsel 30 MB üst sınırı, görsel imza doğrulaması, atomik yazma. Test için taban URL `GORSEL_API_TABANI_<KAYNAK>` ile ezilir.
 
 ## Ortam anahtarları
 
@@ -84,4 +84,4 @@ API anahtarı olmayan veya konunun stokta bulunmadığı durumda `kaydet` komutu
 
 ## Adaptör sözleşmesi (bakım için)
 
-Her kaynak `scripts/tedarik/kaynaklar/<ad>.py` içinde `class XKaynak` ve `KAYNAK = XKaynak()` tanımlar; `Kaynak` protokolü `model.py`'dedir: `ara(istek, anahtar, taban)`, `detay(kimlik, anahtar, taban)` ve sınıf değişkenleri (`ad`, `lisans_adi`, `yerel_indirme`, `atif_zorunlu`, `anahtar_ortami`, `varsayilan_taban`, `taban_ortami`, `gorsel_hostlari`, `kota_basliklari`). Adaptör lisans süzgecini kendi içinde yapar ve `kosullu` aday döndürmez; görsel URL'lerini `host_guvenli` ile doğrular. Yeni kaynak eklemek: yeni modül + `kaynaklar/__init__.py` registry satırı + `references/` güncellemesi + test.
+Her kaynak `scripts/tedarik/kaynaklar/<ad>.py` içinde `class XKaynak` tanımlar ve `kaynaklar/__init__.py` içindeki `KAYNAKLAR` sözlüğüne eklenir: `ara(istek, anahtar, taban)`, `detay(kimlik, anahtar, taban)` ve sınıf değişkenleri (`ad`, `lisans_adi`, `yerel_indirme`, `atif_zorunlu`, `anahtar_ortami`, `varsayilan_taban`, `taban_ortami`, `gorsel_hostlari`). Adaptör lisans süzgecini kendi içinde yapar ve `kosullu` aday döndürmez; görsel URL'lerini `host_guvenli` ile doğrular. Yeni kaynak eklemek: yeni modül + `kaynaklar/__init__.py` registry satırı + `references/` güncellemesi + test.

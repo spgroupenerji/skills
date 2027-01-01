@@ -12,7 +12,7 @@ Her şey diğerinde `kosullu` olarak sınıflandırılır ve **el edilir**.
 | Kaynak | Sınıf | Notlar |
 | --- | --- | --- |
 | Pexels (PEXELS_API_KEY) | serbest-ticari | HD/4K MP4, atıfsız ticari |
-| Pixabay (PIXABAY_API_KEY) | serbest-ticari | `video_type=film\|animation` |
+| Pixabay (PIXABAY_API_KEY) | serbest-ticari | Anahtarlı arama; `videos.large` MP4 |
 | Vimeo CC0 (VIMEO_ACCESS_TOKEN) | kamu-mali | `filter=CC0`; `download`/`play` linkleri 24 saatte sona erer, kalıcı sayfa URL'si kaydedilir |
 | Flickr CC0 (FLICKR_API_KEY) | kamu-mali | Yalnız `FLICKR_COMMERCIAL_KEY=true`; `media=videos`, `license=9,10`; error 22/4 → devre dışı |
 | DVIDS (DVIDS_API_KEY) | kamu-mali | `--feragatname-kabul` zorunlu; DoW feragatnamesi + askerî işaret gizleme; `zorunlu_feragatname: true` |
@@ -20,7 +20,7 @@ Her şey diğerinde `kosullu` olarak sınıflandırılır ve **el edilir**.
 | Coverr web (tarayıcı) | serbest-ticari | Ücretsiz katman webinden atıfsız; Premium/filigranlı elenir |
 | NASA | kamu-mali | Anahtarsız, collection.json ~orig.mp4; insignia/logo ve astronot yüzü ticari materyalde kullanılamaz |
 | Wikimedia | kamu-mali | Sadece CC0 / Public domain, .webm/.ogv |
-| LoC | kamu-mali | Anahtarsız, temiz rights_advisory MP4; backoff/jitter + `fa=online-format:video` |
+| LoC | kamu-mali | Anahtarsız, `fa=online-format:video`; rights_advisory ve MP4 uygunluğu onay öncesi sayfadan doğrulanır |
 | Internet Archive | kamu-mali | `mediatype:movies` + publicdomain/zero/1.0; öğe bazında licenseurl doğrulanır (Prelinger yetim eser riski) |
 | Mixkit (Free License) | serbest-ticari | Yalnız Stock Video Free License sayfaları |
 | Mixkit (Restricted License) | kosullu | Yalnız kişisel/eğitim; ticari yasak → elenir (videoRestricted) |
@@ -62,7 +62,7 @@ Aşağıdaki her biri `ticari_durum` alanını `engelli` / `manuel_dogrulama_ger
 | Shutterstock / Adobe / Getty / Artgrid | Sponsorlu önizleme, filigranlı | Kaynak olarak kabul edilmez |
 | Mixkit Restricted License | Ticari kullanım kesinlikle yasak | `kosullu` → elenir (Çıkış 8) |
 | DVIDS | Ticari kullanımda DoW feragatnamesi + askerî işaret gizleme | `--feragatname-kabul` yoksa kapalı |
-| Coverr / Pixabay / Pexels AI içerik | AI üretimi video + AI eğitimi yasağı | `--ai-haric` varsayılan; AI eğitimi kuralı |
+| Coverr / Pixabay / Pexels AI içerik | AI üretimi video + AI eğitimi yasağı | AI videolar varsayılan olarak dışlanır (`--ai-dahil` istisna); AI eğitimi kuralı |
 | NASA | İnsignia/logo kamu malı değil; astronot/çalışan yüzü | Ticari materyalde kullanılamaz |
 | Prelinger / Archive.org | Yetim eser / telifli film | Öğe bazlı licenseurl doğrulaması |
 
