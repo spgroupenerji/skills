@@ -60,22 +60,16 @@ WEBP_OLCU_GOVDE = (
     + (8).to_bytes(3, "little") + (5).to_bytes(3, "little")
     + b"JUNK" + (30).to_bytes(4, "little") + b"0" * 30
 )
-KAYNAK_ADLARI = {
-    "pexels", "pixabay", "unsplash", "openverse", "wikimedia",
-    "smithsonian", "met", "artic", "cooperhewitt", "nasa", "polyhaven", "flickr",
-}
-ANAHTARSIZLAR = ("openverse", "wikimedia", "met", "artic", "cooperhewitt", "nasa", "polyhaven")
-ANAHTARLILAR = ("pexels", "pixabay", "unsplash", "smithsonian", "flickr")
+KAYNAK_ADLARI = {"pexels", "pixabay", "unsplash", "openverse", "wikimedia"}
+ANAHTARSIZLAR = ("openverse", "wikimedia")
+ANAHTARLILAR = ("pexels", "pixabay", "unsplash")
 GIZLI_ORTAMLAR = (
-    "PEXELS_API_KEY", "PIXABAY_API_KEY", "UNSPLASH_ACCESS_KEY", "FLICKR_API_KEY",
-    "SI_OPEN_ACCESS_API_KEY", "SMITHSONIAN_API_KEY", "OPENVERSE_API_TOKEN",
+    "PEXELS_API_KEY", "PIXABAY_API_KEY", "UNSPLASH_ACCESS_KEY", "OPENVERSE_API_TOKEN",
 )
 ANAHTARLAR = {
     "PEXELS_API_KEY": "test-pexels",
     "PIXABAY_API_KEY": "test-pixabay",
     "UNSPLASH_ACCESS_KEY": "test-unsplash",
-    "FLICKR_API_KEY": "test-flickr",
-    "SI_OPEN_ACCESS_API_KEY": "test-smithsonian",
 }
 
 
@@ -152,50 +146,6 @@ class SahteSunucu:
         if isleyici is None:
             return 404, {"hata": f"bilinmeyen yol: {yol}"}, {}
         return isleyici(yol, sorgu)
-
-    def _artic(self, yol: str, sorgu: dict[str, str]) -> tuple[int, Any, dict[str, str]]:
-        if "/iiif/" in yol:
-            return 200, JPEG_GOVDE, {}
-        if yol.rstrip("/").endswith("/artworks/search"):
-            return 200, {"pagination": {"total": 2}, "data": [self._artic_eser("1", True), self._artic_eser("2", False)]}, {}
-        if "/artworks/" in yol:
-            kimlik = yol.rstrip("/").rsplit("/", 1)[-1]
-            return 200, {"data": self._artic_eser(kimlik, kimlik != "2")}, {}
-        return 404, {"hata": "artic yolu"}, {}
-
-    def _artic_eser(self, kimlik: str, kamu: bool) -> dict[str, Any]:
-        return {
-            "id": int(kimlik) if kimlik.isdigit() else 0,
-            "title": "Tablo",
-            "image_id": f"img-{kimlik}",
-            "is_public_domain": kamu,
-            "artist_display": "Sanatci",
-            "department_title": "Prints and Drawings",
-            "thumbnail": {"width": 1600, "height": 1200},
-        }
-
-    def _cooperhewitt(self, yol: str, sorgu: dict[str, str]) -> tuple[int, Any, dict[str, str]]:
-        if "/img/" in yol:
-            return 200, JPEG_GOVDE, {}
-        graphql = sorgu.get("query", "")
-        if "object(id:" in graphql:
-            return 200, {"data": {"object": [self._cooper_nesne("object-1")]}}, {}
-        return 200, {"data": {"object": [self._cooper_nesne("object-1"), self._cooper_nesne("object-2", cc0=False)]}}, {}
-
-    def _cooper_nesne(self, kimlik: str, cc0: bool = True) -> dict[str, Any]:
-        taban = self.gorsel("cooperhewitt", kimlik)
-        return {
-            "id": kimlik,
-            "summary": {"title": "Sandalye"},
-            "multimedia": [{
-                "id": f"media-{kimlik}", "cc0": cc0, "type": "image",
-                "original": {"format": "jpeg", "url": f"{taban}.jpg", "measurements": {"dimensions": [
-                    {"dimension": "width", "units": "pixels", "value": 1600},
-                    {"dimension": "height", "units": "pixels", "value": 1200},
-                ]}},
-                "large": {"format": "jpeg", "url": f"{taban}-large.jpg"},
-            }],
-        }
 
     def _pexels(self, yol: str, sorgu: dict[str, str]) -> tuple[int, Any, dict[str, str]]:
         if "/img/" in yol:
@@ -362,125 +312,6 @@ class SahteSunucu:
             }],
         }
 
-    def _met(self, yol: str, sorgu: dict[str, str]) -> tuple[int, Any, dict[str, str]]:
-        if "/img/" in yol:
-            return 200, JPEG_GOVDE, {}
-        if "/v1.1/search" in yol or yol.rstrip("/").endswith("/search"):
-            return 200, {"total": 2, "objectIDs": [1, 2]}, {}
-        if "/objects/" in yol:
-            return self._met_nesne(yol.rstrip("/").rsplit("/", 1)[-1])
-        return 404, {"hata": "met yolu"}, {}
-
-    def _met_nesne(self, kimlik: str) -> tuple[int, Any, dict[str, str]]:
-        if kimlik not in {"1", "2"}:
-            return 404, {"hata": "nesne yok"}, {}
-        taban = self.gorsel("met", kimlik)
-        kamu = kimlik == "1"
-        return 200, {
-            "objectID": int(kimlik),
-            "title": "Quail and Millet" if kamu else "Telifli Eser",
-            "isPublicDomain": kamu,
-            "primaryImage": f"{taban}-buyuk.jpg", "primaryImageSmall": f"{taban}-kucuk.jpg",
-            "objectURL": f"https://www.metmuseum.org/art/collection/search/{kimlik}",
-            "artistDisplayName": "Sanatci", "objectDate": "1900", "medium": "Yagliboya",
-            "creditLine": "Hediye", "tags": [{"term": "Birds"}],
-        }, {}
-
-    def _smithsonian(self, yol: str, sorgu: dict[str, str]) -> tuple[int, Any, dict[str, str]]:
-        if "/img/" in yol:
-            return 200, JPEG_GOVDE, {}
-        if "/content/" in yol:
-            return 200, {"response": {"rowCount": 1, "rows": [self._smithsonian_satir("edan-1", "CC0")]}}, {}
-        if yol.rstrip("/").endswith("/search"):
-            satirlar = [self._smithsonian_satir("edan-1", "CC0"), self._smithsonian_satir("edan-2", "Kisitli")]
-            return 200, {"status": 200, "response": {"rowCount": len(satirlar), "rows": satirlar}}, {}
-        return 404, {"hata": "smithsonian yolu"}, {}
-
-    def _smithsonian_satir(self, kimlik: str, erisim: str) -> dict[str, Any]:
-        taban = self.gorsel("smithsonian", kimlik)
-        return {
-            "id": kimlik, "title": "Muze nesnesi",
-            "content": {
-                "descriptiveNonRepeating": {
-                    "online_media": {"media": [{
-                        "content": f"{taban}.jpg", "thumbnail": f"{taban}-thumb.jpg",
-                        "idsId": kimlik, "usage": {"access": erisim},
-                        "width": 1600, "height": 1200,
-                    }]},
-                    "metadata_usage": {"access": erisim},
-                },
-                "freetext": {"name": [{"content": "Sanatci"}]},
-            },
-            "creditLine": "Hediye",
-        }
-
-    def _nasa(self, yol: str, sorgu: dict[str, str]) -> tuple[int, Any, dict[str, str]]:
-        if "/img/" in yol:
-            return 200, JPEG_GOVDE, {}
-        if "/asset/" in yol:
-            kimlik = yol.rstrip("/").rsplit("/", 1)[-1]
-            boyutlar = ("orig.tif", "large.jpg", "medium.jpg", "small.jpg", "thumb.jpg")
-            return 200, [self.gorsel("nasa", f"{kimlik}~{boyut}") for boyut in boyutlar], {}
-        if yol.rstrip("/").endswith("/search"):
-            return self._nasa_arama()
-        return 404, {"hata": "nasa yolu"}, {}
-
-    def _nasa_arama(self) -> tuple[int, Any, dict[str, str]]:
-        kimlik = "PIA123"
-        linkler = [
-            {"href": self.gorsel("nasa", f"{kimlik}~{boyut}"), "rel": "preview", "render": "image"}
-            for boyut in ("orig.tif", "large.jpg", "medium.jpg", "small.jpg", "thumb.jpg")
-        ]
-        oge = {
-            "href": "https://images-api.nasa.gov/search?nasa_id=PIA123",
-            "data": [{
-                "nasa_id": kimlik, "title": "Nebula", "description": "Derin uzay",
-                "keywords": ["space"], "center": "JPL",
-                "date_created": "2020-01-01T00:00:00Z", "secondary_creator": "",
-            }],
-            "links": linkler,
-        }
-        return 200, {"collection": {"items": [oge], "links": []}}, {}
-
-    def _polyhaven(self, yol: str, sorgu: dict[str, str]) -> tuple[int, Any, dict[str, str]]:
-        if "/img/" in yol:
-            return 200, JPEG_GOVDE, {}
-        if "/files/" in yol:
-            return 200, self._polyhaven_dosyalar(yol.rstrip("/").rsplit("/", 1)[-1]), {}
-        if "/info/" in yol:
-            return 200, {"name": "Brick Wall", "authors": {"Rob Tuytel": "CC0"}, "date": 1600000000, "categories": ["textures"], "tags": []}, {}
-        return 404, {"hata": "polyhaven yolu"}, {}
-
-    def _polyhaven_dosyalar(self, kimlik: str) -> dict[str, Any]:
-        taban = self.gorsel("polyhaven", kimlik)
-        dosyalar: dict[str, Any] = {"Diffuse": {}, "Nor": {}}
-        for cozunurluk, _genislik in (("1k", 1024), ("2k", 2048), ("4k", 4096), ("8k", 8192), ("16k", 16384)):
-            dosyalar["Diffuse"][cozunurluk] = {
-                "jpg": {"url": f"{taban}-diffuse-{cozunurluk}.jpg", "md5": "a", "size": 1000},
-            }
-            if cozunurluk in ("1k", "2k"):
-                dosyalar["Nor"][cozunurluk] = {
-                    "png": {"url": f"{taban}-nor-{cozunurluk}.png", "md5": "b", "size": 1000},
-                }
-        return dosyalar
-
-    def _flickr(self, yol: str, sorgu: dict[str, str]) -> tuple[int, Any, dict[str, str]]:
-        if "/img/" in yol:
-            return 200, JPEG_GOVDE, {}
-        if "getInfo" in sorgu.get("method", ""):
-            return 200, {"photo": self._flickr_foto("11", 9), "stat": "ok"}, {}
-        return 200, {"photos": {"page": 1, "pages": 1, "perpage": 20, "total": 2,
-                                "photo": [self._flickr_foto("11", 9), self._flickr_foto("12", 7)]}, "stat": "ok"}, {}
-
-    def _flickr_foto(self, kimlik: str, lisans: int) -> dict[str, Any]:
-        taban = self.gorsel("flickr", kimlik)
-        return {
-            "id": kimlik, "owner": "1@N01", "secret": "s", "server": "1", "farm": 1,
-            "title": "Tarihi kopru", "license": lisans, "owner_name": "Ada Nur",
-            "url_sq": f"{taban}-sq.jpg", "url_m": f"{taban}-m.jpg",
-            "url_l": f"{taban}-l.jpg", "url_o": f"{taban}-o.jpg",
-        }
-
     def _kaydet(self, yol: str, _sorgu: dict[str, str]) -> tuple[int, Any, dict[str, str]]:
         if yol.endswith("/yonlendir"):
             return 302, b"", {"Location": "/kaydet/img.png"}
@@ -518,14 +349,6 @@ class GorselTedarikTest(unittest.TestCase):
             "GORSEL_API_TABANI_UNSPLASH": f"{taban}/unsplash",
             "GORSEL_API_TABANI_OPENVERSE": f"{taban}/openverse/v1",
             "GORSEL_API_TABANI_WIKIMEDIA": f"{taban}/wikimedia",
-            "GORSEL_API_TABANI_MET": f"{taban}/met/public/collection",
-            "GORSEL_API_TABANI_SMITHSONIAN": f"{taban}/smithsonian/v1.0",
-            "GORSEL_API_TABANI_NASA": f"{taban}/nasa",
-            "GORSEL_API_TABANI_POLYHAVEN": f"{taban}/polyhaven",
-            "GORSEL_API_TABANI_FLICKR": f"{taban}/flickr/services/rest/",
-            "GORSEL_API_TABANI_ARTIC": f"{taban}/artic",
-            "GORSEL_CDN_TABANI_ARTIC": f"{taban}/artic/iiif",
-            "GORSEL_API_TABANI_COOPERHEWITT": f"{taban}/cooperhewitt",
         }
 
     def ortam(self, anahtarlar: bool = True, ek: dict[str, str] | None = None, pil_siz: bool = False) -> dict[str, str]:
@@ -597,12 +420,12 @@ class GorselTedarikTest(unittest.TestCase):
             self.assertIn("yerel_indirme", kayit)
         self.assertEqual(self.istekler(), [])
 
-    def test_02_auto_kategori_sanat_met_ve_artic(self) -> None:
+    def test_02_auto_kategori_sanat_openverse_wikimedia(self) -> None:
         veri = self.basarili(self.calistir("ara", "--konu", "tablo", "--kategori", "sanat", "--adet", "2", anahtarlar=False))
-        self.assertEqual(veri["kaynaklar"], ["met", "artic"])
-        self.assertEqual({sonuc["kaynak"] for sonuc in veri["sonuclar"]}, {"met", "artic"})
-        self.assertTrue(any("/v1.1/search" in str(kayit["yol"]) for kayit in self.istekler("/met")))
-        self.assertTrue(any("/artworks/search" in str(kayit["yol"]) for kayit in self.istekler("/artic")))
+        self.assertEqual(veri["kaynaklar"], ["openverse", "wikimedia"])
+        self.assertEqual({sonuc["kaynak"] for sonuc in veri["sonuclar"]}, {"openverse", "wikimedia"})
+        self.assertTrue(any("/images/" in str(kayit["yol"]) for kayit in self.istekler("/openverse")))
+        self.assertTrue(any("/w/api.php" in str(kayit["yol"]) for kayit in self.istekler("/wikimedia")))
 
     def test_03_pexels_normalize_ve_atif(self) -> None:
         veri = self.basarili(self.calistir("ara", "--kaynak", "pexels", "--konu", "quail", "--adet", "5"))
@@ -673,55 +496,13 @@ class GorselTedarikTest(unittest.TestCase):
         self.assertEqual(sorgu.get("gsrnamespace"), "6")
         self.assertEqual(veri["sonuclar"][0]["lisans"]["sinif"], "kamu-mali")
 
-    def test_10_met_v11_akisi_ve_ispublicdomain_suzme(self) -> None:
-        veri = self.basarili(self.calistir("ara", "--kaynak", "met", "--konu", "quail", "--adet", "3", anahtarlar=False))
-        self.assertEqual([sonuc["kimlik"] for sonuc in veri["sonuclar"]], ["1"])
-        aramalar = self.istekler("/met")
-        self.assertTrue(any("/v1.1/search" in str(kayit["yol"]) for kayit in aramalar))
-        self.assertEqual(len([kayit for kayit in aramalar if "/v1/objects/" in str(kayit["yol"])]), 2)
-        self.assertIn("hasImages", next(kayit["sorgu"] for kayit in aramalar if "/v1.1/search" in str(kayit["yol"])))
-
-    def test_11_nasa_orig_tif_yerine_jpg(self) -> None:
-        veri = self.basarili(self.calistir("ara", "--kaynak", "nasa", "--konu", "nebula", "--adet", "2", anahtarlar=False))
-        self.assertEqual(len(veri["sonuclar"]), 1)
-        sonuc = veri["sonuclar"][0]
-        self.assertIn("~large", sonuc["gorsel"]["indir"])
-        self.assertNotIn("~orig", json.dumps(veri, ensure_ascii=False))
-        self.assertTrue(any("/nasa/asset/PIA123" in str(kayit["yol"]) for kayit in self.istekler("/nasa")))
-
-    def test_12_flickr_license_9_10_ve_7_suzme(self) -> None:
-        veri = self.basarili(self.calistir("ara", "--kaynak", "flickr", "--konu", "tarih", "--adet", "4"))
-        self.assertEqual([sonuc["kimlik"] for sonuc in veri["sonuclar"]], ["11"])
-        sorgu = self.istekler("/flickr")[0]["sorgu"]
-        self.assertEqual(sorgu.get("license"), "9,10")
-        self.assertEqual(sorgu.get("safe_search"), "1")
-        self.assertEqual(sorgu.get("method"), "flickr.photos.search")
-        self.assertEqual(veri["sonuclar"][0]["lisans"]["sinif"], "kamu-mali")
-
-    def test_13_smithsonian_cc0_olmayan_medya_suzme(self) -> None:
-        veri = self.basarili(self.calistir("ara", "--kaynak", "smithsonian", "--konu", "museum"))
-        self.assertEqual([sonuc["kimlik"] for sonuc in veri["sonuclar"]], ["edan-1"])
-        sorgu = self.istekler("/smithsonian")[0]["sorgu"]
-        self.assertEqual(sorgu.get("api_key"), "test-smithsonian")
-        self.assertEqual(sorgu.get("type"), "edanmdm")
-        self.assertEqual(veri["sonuclar"][0]["lisans"]["sinif"], "kamu-mali")
-
-    def test_14_polyhaven_doku_varyant_esleme(self) -> None:
-        veri = self.basarili(self.calistir("indir", "--kaynak", "polyhaven", "--id", "brick_01", "--ad", "tugla-doku", "--genislikler", "1024", "--format", "jpg", anahtarlar=False))
-        self.assertEqual(veri["durum"], "indirildi")
-        yollar = self.gorsel_istekleri()
-        self.assertTrue(yollar)
-        self.assertTrue(all("diffuse" in yol.lower() for yol in yollar), yollar)
-        self.assertTrue(any("/polyhaven/files/brick_01" in str(kayit["yol"]) for kayit in self.istekler("/polyhaven")))
-        self.assertEqual(veri["dosyalar"][0]["bicim"], "jpg")
-
     def test_15_ticari_heuristik_insan_manuel_kosullu_engelli(self) -> None:
         veri = self.basarili(self.calistir("ara", "--kaynak", "pexels", "--konu", "businessman", "--adet", "3"))
         self.assertEqual(len(veri["sonuclar"]), 1)
         ticari = veri["sonuclar"][0]["ticari"]
         self.assertEqual(ticari["durum"], "manuel_dogrulama_gerekli")
         self.assertIn("insan", ticari["riskler"])
-        aday = Aday(kaynak="flickr", kimlik="7", baslik="kosullu lisans", genislik=100, yukseklik=100,
+        aday = Aday(kaynak="pexels", kimlik="7", baslik="kosullu lisans", genislik=100, yukseklik=100,
                     lisans_adi="CC BY 4.0", lisans_sinifi=LISANS_KOSULLU, sayfa_url="",
                     varyantlar=(Varyant(100, "http://127.0.0.1/x.jpg"),))
         degerlendirme = guvenlik.ticari_degerlendir(aday)
@@ -858,31 +639,6 @@ class GorselTedarikTest(unittest.TestCase):
         self.assertEqual(len(self.istekler("/pexels/v1/search")), 3)
 
 
-    def test_27_artic_kamu_mali_filtresi_ve_iiif(self) -> None:
-        veri = self.basarili(self.calistir("ara", "--kaynak", "artic", "--konu", "tablo", "--adet", "3", anahtarlar=False))
-        self.assertTrue(veri["sonuclar"])
-        for sonuc in veri["sonuclar"]:
-            self.assertEqual(sonuc["kaynak"], "artic")
-            self.assertEqual(sonuc["lisans"]["sinif"], "kamu-mali")
-            self.assertNotEqual(sonuc["kimlik"], "2")
-            self.assertIn("/full/", sonuc["gorsel"]["indir"])
-            self.assertIn(",/0/default.jpg", sonuc["gorsel"]["indir"])
-        kayit = self.istekler("/artic")[0]
-        self.assertEqual(kayit["sorgu"].get("query[term][is_public_domain]"), "true")
-        self.assertIn("fields", kayit["sorgu"])
-
-    def test_28_artic_indirme_referer_ve_renk_alani(self) -> None:
-        veri = self.basarili(self.calistir(
-            "indir", "--kaynak", "artic", "--id", "1", "--ad", "aic-tablo",
-            "--genislikler", "640", "--format", "jpg", anahtarlar=False))
-        self.assertEqual(veri["durum"], "indirildi")
-        self.assertTrue((self.kok / veri["dosyalar"][0]["yol"]).is_file())
-        gorsel_istek = next(kayit for kayit in self.sunucu.kayitlar if "/artic/iiif/" in str(kayit["yol"]))
-        self.assertEqual(gorsel_istek["basliklar"].get("referer"), "https://www.artic.edu/")
-        self.assertIn("renk", veri)
-        manifest = self.manifest_oku()
-        self.assertIn("renk", manifest["kayitlar"][0])
-
     def test_29_renk_kontrast_ve_palet(self) -> None:
         from tedarik import renk
         self.assertEqual(renk.kontrast_orani("#ffffff", "#000000"), 21.0)
@@ -901,28 +657,6 @@ class GorselTedarikTest(unittest.TestCase):
         self.assertEqual(analiz["durum"], "ok")
         self.assertTrue(analiz["baskin"].startswith("#"))
         self.assertEqual(len(analiz["palet"]), 1)
-
-    def test_30_artic_kamu_mali_olmayan_reddedilir(self) -> None:
-        cp = self.calistir("indir", "--kaynak", "artic", "--id", "2", "--ad", "kamu-disi", "--klasor", "assets/img", anahtarlar=False)
-        self.assertEqual(cp.returncode, 8, cp.stderr)
-        self.assertIn("kamu malı", cp.stderr)
-
-
-
-    def test_31_cooperhewitt_cc0_suzme_ve_indirme(self) -> None:
-        veri = self.basarili(self.calistir("ara", "--kaynak", "cooperhewitt", "--konu", "chair", "--adet", "2", anahtarlar=False))
-        self.assertTrue(veri["sonuclar"])
-        for sonuc in veri["sonuclar"]:
-            self.assertEqual(sonuc["kaynak"], "cooperhewitt")
-            self.assertEqual(sonuc["lisans"]["sinif"], "kamu-mali")
-            self.assertNotEqual(sonuc["kimlik"], "object-2")
-        indirme = self.basarili(self.calistir(
-            "indir", "--kaynak", "cooperhewitt", "--id", "object-1", "--ad", "ch-sandalye",
-            "--genislikler", "640", "--format", "jpg", anahtarlar=False))
-        self.assertEqual(indirme["durum"], "indirildi")
-        self.assertTrue((self.kok / indirme["dosyalar"][0]["yol"]).is_file())
-
-
 
     def test_32_kaydet_yerel_png_manifest(self) -> None:
         (self.kok / "kaynak.png").write_bytes(PNG_GOVDE)

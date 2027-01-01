@@ -13,7 +13,7 @@
 
 2.1. Değişen PHP dosyaları sözdizimi denetiminden geçer: php -l.
 2.2. Statik grep seti: `SELECT *`, controller ve sayfa dizinlerinde PDO veya SQL metni, `style=` kullanımı, keyfi `[...]` değer kalıpları, özel `rounded-(kutu|panel)`/`!important`, `:root`/elle CSS sınıfı, emoji, ikinci ikon seti, harici script, dinamik sürüm etiketi.
-2.3. Tarayıcı kontrolü Chrome DevTools ile yapılır: Console hatasızlığı, Network 4xx/5xx, Accessibility sekmesi, reduced-motion emülasyonu, 320px yatay kaydırma.
+2.3. Tarayıcı kontrolü tarayıcı geliştirici araçlarıyla yapılır: konsol hatasızlığı, ağ 4xx/5xx, erişilebilirlik denetimi, reduced-motion emülasyonu, 320px yatay kaydırma.
 2.4. Geliştirmede CSP, HSTS, SRI ve gzip kapıları çalıştırılmaz; bunlar release kapısıdır.
 2.5. Hızlı kontrol tam ölçüm değildir; release kaydı yerine geçmez.
 

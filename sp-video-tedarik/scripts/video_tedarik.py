@@ -1001,7 +1001,8 @@ def cmd_kaynaklar(_args: argparse.Namespace) -> int:
     print("ffmpeg:", "var" if ffmpeg_var() else "yok")
     print("ffprobe:", "var" if ffprobe_var() else "yok")
     print("Pillow:", "var" if pillow_var() else "yok")
-    print("DevTools MCP:", "kullanılabilir (tarayici.video-yakalama.md references'a bakın)")
+    sarmalayici = Path.home() / ".agents" / "agents-tr" / "tarayici" / "tarayici.mjs"
+    print("Tarayıcı aracı:", f"sarmalayıcı bulundu ({sarmalayici})" if sarmalayici.is_file() else "sarmalayıcı yok; tarayıcı geliştirici araçları çalışma anında doğrulanır")
     return CIKIS_BASARILI
 
 

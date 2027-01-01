@@ -1,7 +1,7 @@
 ---
 name: sp-mimari-web-uygulama
 description: "Oturumlu rol tabanlı PHP panel mimarisi: oturum/yetki/CSRF, katman sınırları, SSR + htmx, MySQL. Kullan: yeni panel modülünde, yetki akışında. Kullanma: statik tanıtım sitesinde, Vite SPA işinde."
-version: "v202612150423"
+version: "v202701010326"
 ---
 
 # sp-mimari-web-uygulama
@@ -17,7 +17,7 @@ Oturumlu, rol tabanlı PHP panel uygulamalarının mimari sözleşmesi. Varsayı
 0.4. Bilgi: sürüm, API ve davranış varsayılmaz; çalışma anında context7 veya resmî kaynaktan doğrulanır; doğrulanamayan bilgi "doğrulanmalı" etiketiyle verilir.
 0.5. Araç: işe göre seçilir, gerektiğinde hibrit kullanılır; erişim hatasında tanı (izin, kurulum, indeks, sürüm, yol), basit çözüm, çözülemezse işe başlamadan kullanıcıya bildir (anayasa §4).
 0.6. Kanıt: kanıtsız "tamamlandı" yoktur; kabul kapıları yalnız release veya risk tetiklediğinde yüklenir (references/kabul-kapilari.md).
-0.7. Yayın anında: push et; canlı çıktıyı/controller'ı Chrome DevTools ile gerçekten kontrol et; deploy ve webhook yapısı kodu çekmeli, çekmiyorsa yayın kapanmaz.
+0.7. Yayın anında: push et; canlı çıktıyı/controller'ı tarayıcı geliştirici araçlarıyla gerçekten kontrol et; deploy ve webhook yapısı kodu çekmeli, çekmiyorsa yayın kapanmaz.
 0.8. Kimlik: deploy sonrası verilen kalıcı giriş bilgisi yalnız yerel secret deposunda (.env / işletim sistemi kimlik kasası) tutulur; kalıcı bellekte yalnız referansı saklanır; depoya, kitaba, uzağa ve loga yazılmaz; sonraki oturumda tekrar sorulmaz.
 
 ## 1. Kapsam ve kimlik
@@ -101,7 +101,7 @@ Oturumlu, rol tabanlı PHP panel uygulamalarının mimari sözleşmesi. Varsayı
 | Alan | Geliştirme (varsayılan) | Release/prod kapıları |
 |---|---|---|
 | Ön yüz | Şablonda saf Tailwind; yerel geliştirme için Standalone CLI (`--watch`) veya geçici Play CDN | Standalone CLI tek minify CSS çıktısı; sıfır Node/Play CDN, CSP/HSTS, SRI (htmx/iconify), gzip bütçesi, Lighthouse |
-| Doğrulama | php -l, grep seti, Chrome DevTools | Tüm kabul kapıları ve ölçüm kayıtları |
+| Doğrulama | php -l, grep seti, tarayıcı geliştirici araçları | Tüm kabul kapıları ve ölçüm kayıtları |
 | Veri | Yerel şema, ölçeklenmiş EXPLAIN | Göç disiplini, yedek/onay, yetki ayrımı |
 | Dağıtım | Yok | ff-only, HMAC, rollback kaydı, sağlık kontrolü |
 | Değişmez | Oturum/CSRF, yetki, sır, erişilebilirlik, veri bütünlüğü, Türkçe imlâ | Aynı |
@@ -115,7 +115,7 @@ Oturumlu, rol tabanlı PHP panel uygulamalarının mimari sözleşmesi. Varsayı
 9.1. Sınır: bu beceri panel mimarisini bağlar; statik site mimarisi, estetik dil ve yapısal UI tasarımı kapsam dışıdır.
 9.2. Aynı hüküm başka beceride varsa oraya atıf verilir; kopya hüküm üretilmez; süreç ve araç disiplini anayasa §2 ve §4'tedir.
 9.3. Release kapıları references/kabul-kapilari.md içindedir; her kapı komut veya araç, beklenen sonuç ve tarihle kayda geçer.
-9.4. Geliştirme hızlı kontrolü: değişen PHP dosyalarında php -l, statik grep seti, Chrome DevTools Console/Network/Accessibility; bu kontrol tam ölçüm değildir.
+9.4. Geliştirme hızlı kontrolü: değişen PHP dosyalarında php -l, statik grep seti, tarayıcı geliştirici araçlarında konsol/ağ/erişilebilirlik denetimi; bu kontrol tam ölçüm değildir.
 
 - [ ] Etkilenen PHP dosyaları php -l ile hatasız.
 - [ ] SQL yalnız DAO katmanında; controller ve istemci kodunda SQL metni veya PDO çağrısı yok.

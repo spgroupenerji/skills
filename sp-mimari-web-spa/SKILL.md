@@ -1,7 +1,7 @@
 ---
 name: sp-mimari-web-spa
 description: "Vite + React SPA, LiteSpeed PHP REST API mimarisi: kök yayını, /api yönlendirmesi, Python veri servisi, CSRF, sözleşme-önce API. Kullan: React SPA + PHP API kurulumunda. Kullanma: SSR panelde, statik sitede."
-version: "v202612150423"
+version: "v202701010326"
 ---
 
 # sp-mimari-web-spa
@@ -17,7 +17,7 @@ Vite ile derlenen React SPA, LiteSpeed üzerinde PHP REST API ve aynı sunucudak
 0.4. Bilgi: sürüm, API ve davranış varsayılmaz; çalışma anında context7 veya resmî kaynaktan doğrulanır; doğrulanamayan bilgi "doğrulanmalı" etiketiyle verilir.
 0.5. Araç: işe göre seçilir, gerektiğinde hibrit kullanılır; erişim hatasında tanı (izin, kurulum, indeks, sürüm, yol), basit çözüm, çözülemezse işe başlamadan kullanıcıya bildir (anayasa §4).
 0.6. Kanıt: kanıtsız "tamamlandı" yoktur; kabul kapıları yalnız release veya risk tetiklediğinde yüklenir (references/kabul-kapilari.md).
-0.7. Yayın anında: çıktıyı depo köküne üret, commit'le, push'la; GitHub kancası `git merge --ff-only` ile çeker ve arka plan servisini yeniden başlatır; canlıyı Chrome DevTools ile kontrol et; kanca çekmiyorsa veya servis ayağa kalkmıyorsa yayın kapanmaz (references/webhook-dagitim.md).
+0.7. Yayın anında: çıktıyı depo köküne üret, commit'le, push'la; GitHub kancası `git merge --ff-only` ile çeker ve arka plan servisini yeniden başlatır; canlıyı tarayıcı geliştirici araçlarıyla kontrol et; kanca çekmiyorsa veya servis ayağa kalkmıyorsa yayın kapanmaz (references/webhook-dagitim.md).
 0.8. Kimlik: deploy sonrası verilen kalıcı giriş bilgisi yalnız yerel secret deposunda (.env / işletim sistemi kimlik kasası) tutulur; kalıcı bellekte yalnız referansı saklanır; depoya, kitaba, uzağa ve loga yazılmaz; sonraki oturumda tekrar sorulmaz.
 
 ## 1. Kapsam ve sınır

@@ -1,7 +1,7 @@
 # Erişilebilirlik ve Hareket Kontrol Listesi
 
 > `sp-dizayn-web-uygulama` becerisinin eki. WCAG 2.2 AA ölçütlerini, klavye/odak/duyuru desenlerini ve hareket kontrolünü ölçülebilir adımlara çevirir.
-> Doğrulama: WCAG 2.2 (W3C Recommendation, 12 Aralık 2024); MDN `prefers-reduced-motion`; Chrome DevTools erişilebilirlik ve rendering panelleri.
+> Doğrulama: WCAG 2.2 (W3C Recommendation, 12 Aralık 2024); MDN `prefers-reduced-motion`; tarayıcı geliştirici araçlarının erişilebilirlik ve rendering panelleri.
 
 ## 1. Bağlayıcı ölçütler
 
@@ -15,7 +15,7 @@
 | 2.4.3 Odak sırası | A | odak DOM sırasını izler | Tab turu |
 | 2.4.7 Görünür odak | AA | `focus-visible` halkası görünür | Tab turu |
 | 2.4.11 Odak gizlenmemesi | AA | yapışkan üst çubuk ve sidebar odağı örtmez | kaydırmalı klavye turu |
-| 2.5.8 Hedef boyutu | AA | etkileşim hedefi ≥24x24 CSS px | DevTools ölçümü |
+| 2.5.8 Hedef boyutu | AA | etkileşim hedefi ≥24x24 CSS px | geliştirici araçları ölçümü |
 | 3.3.1 Hata tanımlama | A | hata alanı işaret eder, metin Türkçedir | form testi |
 | 3.3.2 Etiketler | A | her alan görünür etiketlidir | form testi |
 | 4.1.2 Ad, rol, değer | A | `aria-current`, `aria-sort`, `aria-busy` | erişilebilirlik ağacı |
@@ -67,7 +67,7 @@ Bu tablo asgari kümedir; eksik ölçüt WCAG 2.2 AA hedefini düşürür.
 - Azaltılmış hareket: her hareketli öğe `motion-reduce:transition-none motion-reduce:transform-none motion-reduce:animate-none` taşır; JS animasyonu `matchMedia('(prefers-reduced-motion: reduce)')` ile atlanır.
 - Dekoratif, sürekli, otomatik oynatılan animasyon yoktur.
 - Yükleme göstergesi spinner + "Yükleniyor" metni + `aria-busy` taşır; durum yalnız spinner ile anlatılmaz.
-- DevTools → Rendering → "Emulate CSS prefers-reduced-motion: reduce" seçilir; geçişlerin durduğu doğrulanır.
+- Tarayıcı geliştirici araçlarının rendering panelinden "Emulate CSS prefers-reduced-motion: reduce" seçilir; geçişlerin durduğu doğrulanır.
 
 ## 7. Doğrulama adımları
 

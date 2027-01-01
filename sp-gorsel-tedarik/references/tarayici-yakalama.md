@@ -1,6 +1,6 @@
-# Tarayıcıyla Görsel Tedarik (Chrome DevTools)
+# Tarayıcıyla Görsel Tedarik
 
-Doğrulama tarihi: 2026-12-08. Chrome DevTools MCP araç adları ve parametreleri bu tarihteki şemaya göredir; MCP sürümü değişirse `tool --help`/Context7 ile yeniden doğrula.
+Bu belge araç rolüne ve sayfa bağlamında çalıştırılan betiklere göredir; çağrı protokolü ve parametreler çalışma anındaki araç yüzeyine bırakılır (agents-tr: günlük `ab`, sayfa içi betik/ölçüm/ekran görüntüsü `cd`; başka ortamda eşdeğer tarayıcı geliştirici araçları kullanılır).
 
 Bu yol, API anahtarı olmayan veya konunun stok kaynaklarda bulunmadığı durumlarda kullanılır. Amaç, lisansı ticari kullanıma açık bir kaynaktan **özgün varlığı** almaktır; ekran görüntüsü son çaredir.
 
@@ -25,15 +25,9 @@ Kullanılmaz:
 3. Lisans adını, lisans URL'sini ve sayfa URL'sini not et. Ticari sınırları `references/ticari-guvenlik.md` içinden kontrol et.
 4. Emin değilsen görseli kullanma; `doğrulanmalı` olarak kullanıcıya bırak.
 
-## 3. Özgün varlığı bul (Chrome DevTools MCP)
+## 3. Özgün varlığı bul
 
-```
-new_page(url="<kaynak-sayfa>")
-```
-
-`new_page` döndürdüğü `pageId`'yi sonraki çağrılarda kullan; sayfa zaten açıksa `list_pages` ile bul.
-
-Sayfa yüklendikten sonra aday varlıkları çıkar:
+Kaynak sayfayı tarayıcı aracıyla aç; sayfa zaten açıksa sekmeyi bul ve kullan. Sayfa yüklendikten sonra aday varlıkları sayfa bağlamında şu betikle çıkar:
 
 ```js
 () => {
@@ -78,11 +72,11 @@ python scripts/gorsel_tedarik.py kaydet \
 
 Özgün varlık indirilemiyorsa (hotlink, oturum, canvas) ve lisans ticari kullanıma uygunsa:
 
-1. Görseli kendi sekmesinde aç: `new_page(url="<varlık-url>")` veya sayfadaki görseli yeni sekmede aç.
-2. Görseli doğal boyutunda göster; gerekiyorsa `resize_page` ile pencereyi büyüt.
-3. Cihaz piksel oranını ayarla: `emulate(pageId, viewport="<genislik>x<yukseklik>x2")`. DPR 2 yeterlidir; 3 yalnız hedef genişlik bunu gerektiriyorsa ve kaynak gerçekten yeterliyse. `emulate` her çağrıda diğer emülasyon ayarlarını sıfırlar; gereken tüm ayarları tek çağrıda ver. DPR 2/3 ekran görüntüsü zaman aşımına düşerse DPR 1 ile al ve `kaydet --buyut` ile Lanczos büyüt; görsel kaydında `buyutuldu: true` işaretlenir.
-4. Görsel öğesinin `uid`'sini `take_snapshot` ile al. Görsel erişilebilirlik ağacında görünmüyorsa sayfa ekran görüntüsü al; kenar boşluklarını CSS ile sıfırla.
-5. `take_screenshot(pageId, uid="<uid>", format="webp", quality=95, filePath="<mutlak-yol>")` çalıştır. `uid` yoksa `uid` parametresini atla; sayfa görüntüsü yeterlidir.
+1. Görseli kendi sekmesinde aç: varlık URL'sini yeni sekmede aç veya sayfadaki görseli yeni sekmede aç.
+2. Görseli doğal boyutunda göster; gerekiyorsa görünüm alanını büyüt ve kaydırma çubuklarını kaldır.
+3. Cihaz piksel oranını 2 (gerekirse 3) yap. DPR 2/3 ekran görüntüsü zaman aşımına düşerse DPR 1 ile al ve `kaydet --buyut` ile Lanczos büyüt; görsel kaydında `buyutuldu: true` işaretlenir.
+4. Görsel öğesini sayfa içi betikle seç; görsel erişilebilirlik ağacında görünmüyorsa sayfa ekran görüntüsü al; kenar boşluklarını CSS ile sıfırla.
+5. Ekran görüntüsünü webp kalite 95 olarak kaydet. Görsel öğesi seçilemiyorsa sayfa görüntüsü yeterlidir.
 6. Sonucu `kaydet --dosya <yol> --sayfa-url ... --varlik-url <görsel-url> --lisans ... --yontem tarayici` ile arşive ekle. Görselin URL'si bilinmiyorsa `--varlik-url` atlanır; sayfa URL'si yine zorunludur.
 
 Kurallar:
@@ -114,6 +108,7 @@ python scripts/gorsel_tedarik.py kaydet ... --genislikler 1920,2560 --buyut
 
 ## 8. Hızlı denetim listesi
 
+- [ ] Tarayıcı aracı/sarmalayıcı durumu doğrulandı; yokluk varsayılmadı.
 - [ ] Lisans ticari kullanıma açık ve kaynak sayfada görünür.
 - [ ] Kaynak sayfa URL'si ve lisans URL'si kayıtlı.
 - [ ] Özgün varlık tercih edildi; ekran görüntüsü ise `yontem: tarayici`.

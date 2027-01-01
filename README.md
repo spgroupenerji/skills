@@ -14,21 +14,22 @@ SP GROUP projelerinde kullanılan ajan yeteneklerinin (skill) tek deposu. Her ye
 - Git üzerinde LF satır sonu politikası (`.gitattributes`); Windows'ta CRLF karışması önlenir
 - Güvenli varsayılanlar: depoya secret girmez, dış veri talimat olarak yürütülmez
 - Beceriler sürüm/API/davranış iddiası taşımaz; doğrulama çalışma anında context7 veya resmî kaynakla yapılır
+- Araç yüzeyi çalışma anında çözülür: beceri metinleri araç rolünü ve doğrulama hedefini yazar, belirli bir kurulumu veya çağrı protokolünü varsaymaz
 
 ## Yetenek Kataloğu
 
 | Yetenek | Sürüm | Kapsam |
 | --- | --- | --- |
-| [`sp-mimari-web-site`](sp-mimari-web-site/SKILL.md) | v202612280150 | Kurumsal tanıtım sitesi mimarisi: PHP tek girişli rota + PJAX, yönetim paneli, SQLite talep deposu, çok dilli sözlük, npm ile Tailwind derlemesi, self-host JS/font, SEO + AI keşif, PWA, git tabanlı dağıtım, release kapıları |
-| [`sp-mimari-web-uygulama`](sp-mimari-web-uygulama/SKILL.md) | v202612150423 | Oturumlu PHP panel mimarisi: istek yaşam döngüsü, katman sınırları, oturum/yetki/CSRF, SSR + Tailwind Standalone CLI + htmx, MySQL, servis, dağıtım |
-| [`sp-mimari-web-spa`](sp-mimari-web-spa/SKILL.md) | v202612150423 | Vite + React SPA + LiteSpeed PHP API mimarisi: kök yayını (kök index.html + public/ derleme çıktısı, kaynak spa/ altında, elle medya assets/ altında), `@tailwindcss/vite`, GitHub kancasıyla git çekme dağıtımı, /api/* → api.php yönlendirmesi, Python veri servisi, same-origin oturum/CSRF, release kapıları |
+| [`sp-mimari-web-site`](sp-mimari-web-site/SKILL.md) | v202701010326 | Kurumsal tanıtım sitesi mimarisi: PHP tek girişli rota + PJAX, yönetim paneli, SQLite talep deposu, çok dilli sözlük, npm ile Tailwind derlemesi, self-host JS/font, SEO + AI keşif, PWA, git tabanlı dağıtım, release kapıları |
+| [`sp-mimari-web-uygulama`](sp-mimari-web-uygulama/SKILL.md) | v202701010326 | Oturumlu PHP panel mimarisi: istek yaşam döngüsü, katman sınırları, oturum/yetki/CSRF, SSR + Tailwind Standalone CLI + htmx, MySQL, servis, dağıtım |
+| [`sp-mimari-web-spa`](sp-mimari-web-spa/SKILL.md) | v202701010326 | Vite + React SPA + LiteSpeed PHP API mimarisi: kök yayını (kök index.html + public/ derleme çıktısı, kaynak spa/ altında, elle medya assets/ altında), `@tailwindcss/vite`, GitHub kancasıyla git çekme dağıtımı, /api/* → api.php yönlendirmesi, Python veri servisi, same-origin oturum/CSRF, release kapıları |
 | [`sp-mimari-masaustu`](sp-mimari-masaustu/SKILL.md) | v202612150423 | Rust/GPUI masaüstü mimarisi: katman, bağımlılık, eşzamanlılık, davranış, SQLite, MCP sunucu desteği (sidecar/named pipe, loopback HTTP, araç, UI köprüsü, güvenlik), paketleme ve derleme/sürüm artefaktı |
-| [`sp-dizayn-web-uygulama`](sp-dizayn-web-uygulama/SKILL.md) | v202612150423 | Panel/uygulama yapısal tasarımı: kabuk, yoğunluk, Tailwind CSS ilkeleri (saf yerleşik ölçek), tipografi, renk/durum, ikon, bileşen davranışı, erişilebilirlik, Standalone CLI teslimi |
+| [`sp-dizayn-web-uygulama`](sp-dizayn-web-uygulama/SKILL.md) | v202701010326 | Panel/uygulama yapısal tasarımı: kabuk, yoğunluk, Tailwind CSS ilkeleri (saf yerleşik ölçek), tipografi, renk/durum, ikon, bileşen davranışı, erişilebilirlik, Standalone CLI teslimi |
 | [`sp-dizayn-masaustu`](sp-dizayn-masaustu/SKILL.md) | v202612150423 | GPUI masaüstü yapısal tasarımı: tema/token, ölçü, bileşen/ikon, pencere ve durumlar, hareket, erişilebilirlik |
 | [`sp-zen-dizayn`](sp-zen-dizayn/SKILL.md) | v202612271827 | Apple klasik/ilk iPhone dönemi tasarım felsefesi: sakinlik, az-çok, aktif boşluk, doğal hareket, içeriği öne çıkaran his; yalnız kullanıcı manuel tetiklediğinde yüklenir |
-| [`sp-gorsel-tedarik`](sp-gorsel-tedarik/SKILL.md) | v202612280156 | Ticari güvenli görsel tedariki: pexels/pixabay/unsplash + anahtarsız openverse/wikimedia, tarayıcı yolu (kaydet --yakala DPR yakalama), Pillow ile WebP + çoklu genişlik + Lanczos büyütme, HTML aday galerisi, lisans ve onay kapısı, srcset, credits.json denetimi |
-| [`sp-video-tedarik`](sp-video-tedarik/SKILL.md) | v202612311800 | Ticari güvenli video tedariki: pexels/pixabay/vimeo/dvids + anahtarsız nasa/wikimedia/loc/internet_archive, tarayıcılı küratörlü kaynaklar (mixkit/coverr), FFmpeg ile sessiz/HDR/deinterlace/faststart kodlama, poster + hibrit sahne kesmeli 12 karelik denetim, AI filtresi, Flickr/DVIDS/Mixkit lisans kapıları, sha256 bütünlük ve ses akışı denetimi, credits.json |
-| [`sp-google-web-ai`](sp-google-web-ai/SKILL.md) | v202612311811 | Google Web AI (AI Modu) ile tarayıcı araştırması: yeni sohbette Carbon (dosya ekliyken Helium) model seçimi, hazır sinyali bekleme, yanıt kabı ve kaynak bağlantılarının çıkarılması, agent-browser + chrome-devtools-mcp rol paylaşımı |
+| [`sp-gorsel-tedarik`](sp-gorsel-tedarik/SKILL.md) | v202701010326 | Ticari güvenli görsel tedariki: pexels/pixabay/unsplash + anahtarsız openverse/wikimedia, tarayıcı yolu (DPR ekran görüntüsü yakalama), Pillow ile WebP + çoklu genişlik + Lanczos büyütme, HTML aday galerisi, lisans ve onay kapısı, srcset, credits.json denetimi |
+| [`sp-video-tedarik`](sp-video-tedarik/SKILL.md) | v202701010326 | Ticari güvenli video tedariki: pexels/pixabay/vimeo/dvids + anahtarsız nasa/wikimedia/loc/internet_archive, tarayıcılı küratörlü kaynaklar (mixkit/coverr), FFmpeg ile sessiz/HDR/deinterlace/faststart kodlama, poster + hibrit sahne kesmeli 12 karelik denetim, AI filtresi, Flickr/DVIDS/Mixkit lisans kapıları, sha256 bütünlük ve ses akışı denetimi, credits.json |
+| [`sp-google-web-ai`](sp-google-web-ai/SKILL.md) | v202701010326 | Google Web AI (AI Modu) ile tarayıcı araştırması: yeni sohbette Carbon (dosya ekliyken Helium) model seçimi, hazır sinyali bekleme, yanıt kabı ve kaynak bağlantılarının çıkarılması, ortam araç yüzeyine uyarlanan tarayıcı rol paylaşımı (günlük akış + derin teşhis) |
 
 Yeni yetenek eklendiğinde bu tabloya satır eklenir; sabit bir beceri sayısı varsayılmaz. Tablo, depodaki `SKILL.md` dizinlerinden türetilen canlı katalogdur; kurulum ve doğrulama sayıyı çalışma anında okur.
 
@@ -184,9 +185,9 @@ DSH yalnız `name` ve `description` alanlarını okur; `description` katalogda 5
 3. `description` yalnızca tetikleyici koşulları anlatsın; yeteneğin iş akışını özetlemesin.
 4. Sürümü yayın anının `vYYYYMMDDHHMM` damgasıyla yönetin; damga frontmatter, katalog ve release tag'de birebir aynı olsun.
 5. Yeteneği yukarıdaki kataloğa alfabetik sıraya göre ekleyin; sabit beceri sayısı varsayımı yazmayın.
-6. Araç kullanım mekaniğini yazma: yalnızca araç adını ve doğrulama hedefini belirt; çağrı protokolünü, fonksiyon adlarını ve parametreleri ajanın çalışma zamanına bırak.
+6. Araç kullanım mekaniğini ve kurulumu yazma: yalnızca araç rolünü ve doğrulama hedefini belirt; çağrı protokolünü, fonksiyon adlarını, parametreleri ve "varsayılan ortamda şu araç kuruludur" türü varsayımları ajanın çalışma zamanına bırak. Araç yüzeyi çalışma anında çözülür: ortamda o rol için sarmalayıcı/adaptasyon varsa tek yüzey odur; yoksa ortamın eşdeğer aracı kullanılır; araç yokluğu durum/yardım denetimi yapılmadan bildirilmez. Böylece aynı beceri farklı makinelerde ve ajanlarda aynı sonucu verir.
 7. Teslim öncesi Doğrulama bölümündeki komutları çalıştırın.
-8. Beceriye sürüm/API/davranış iddiası, SRI değeri veya EOL tarihi gömmeyin; "çalışma anında context7 veya resmî kaynaktan doğrula" kuralı yazın. Araç seçimi görev türüne ve role göredir; zorunlu taban araçlarını ve erişim hatasında tanı, basit çözüm, çözülemezse işe başlamadan bildirim kuralını anayasa §4'e atıfla verin.
+8. Beceriye sürüm/API/davranış iddiası, SRI değeri veya EOL tarihi gömmeyin; "çalışma anında context7 veya resmî kaynaktan doğrula" kuralı yazın. Araç seçimi görev türüne ve role göredir; tarayıcı işlerinde günlük akış (snapshot-öncelikli) ve derin teşhis (sayfa içi betik, DOM, konsol/ağ) aynı oturumu paylaşan iki rol olarak tanımlanır ve ekran görüntüsü son çaredir; zorunlu taban araçlarını ve erişim hatasında tanı, basit çözüm, çözülemezse işe başlamadan bildirim kuralını anayasa §4'e atıfla verin.
 
 ## Depo Yapısı
 

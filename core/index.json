@@ -2,14 +2,14 @@
   "surum": 1,
   "kaynakOzetleri": {
     "sp-dizayn-masaustu": "ad4f32697eacd96118ed517bf5c9f82a3918dbd4755bafc968584733935f6ad1",
-    "sp-dizayn-web-uygulama": "8fde028cd463dc229d8c77b98e8664a33a669abad857d88d1913fe6313c94128",
-    "sp-google-web-ai": "f7b2ae6212cf398580e172766056248d0d7b27b64f785e2b9d2a8aefe82e4bd6",
-    "sp-gorsel-tedarik": "69c0491139d9fb8aef3321427175083177d9b41dddb65ccda4ea20d0a7b4a84a",
+    "sp-dizayn-web-uygulama": "bb80222fbe70d09c71b694a7d417f37b807e6102bda07086522b9634262e8819",
+    "sp-google-web-ai": "7fba09c197c8b104ea17b68c529efe024e87b91d7aab656f67e4a2fe29389580",
+    "sp-gorsel-tedarik": "e5c310883cbc07c6a8f31a0d46ff83bb689cc8a1cc72c99b21d9c1dd0c998fa9",
     "sp-mimari-masaustu": "6dd918a43c3c5861c94275763f3cf4ecf45ca4ceed104b7b3935ff18a3b72f35",
-    "sp-mimari-web-site": "ae5249bd2ec7aaea31c9c8ca71c34f6a2e6bc669bf8eccce3a898b132774f4ae",
-    "sp-mimari-web-spa": "1b517820b92d1baa4cfd93cca4154172ba9436ac0caccaefae2d49328fd8198e",
-    "sp-mimari-web-uygulama": "0e02291d209f9bda5a7a7e906003885afb2614184aaeea3d2c3c4cb3cb2878e0",
-    "sp-video-tedarik": "d7a46dfbd8ab0269753dedef1a7d97b57f18e473257d2f1b060f08f7c6a9b3ea",
+    "sp-mimari-web-site": "72126cf93a42550ecbc477b372904d3cf5d15ab0c07f7eae16742ec0a9ee540d",
+    "sp-mimari-web-spa": "a370e3a9816854511282ee4a5673d9075ef99ff8f2cda6a25d6cf53c60070431",
+    "sp-mimari-web-uygulama": "3c9ce4df590761f530ca456d27a881efdbc2a59300d44edadad6976fb129d2fa",
+    "sp-video-tedarik": "8da4a93b84deaf993d53d626879ee82e9e5a0815c8eeea4599083b0b7532ac15",
     "sp-zen-dizayn": "e60af8456a18e0ee25aa11ee79370c6306e8aa03dacd355e39b83d8530f0c06e"
   },
   "skilller": [
@@ -58,7 +58,7 @@
       "id": "sp-dizayn-web-uygulama",
       "ad": "sp-dizayn-web-uygulama",
       "aciklama": "Oturumlu panel arayüzünün yapısal tasarımı: kabuk, yoğunluk, tipografi, durum renkleri, WCAG 2.2 AA. Kullan: panel ekranı, SCADA/dashboard tasarlarken. Kullanma: tanıtım sitesinde, salt estetik dilde.",
-      "surum": "v202612150423",
+      "surum": "v202701010326",
       "yol": "sp-dizayn-web-uygulama/SKILL.md",
       "aciklamaKarakter": 200,
       "govde": {
@@ -69,7 +69,7 @@
       "referanslar": [
         {
           "yol": "references/erisilebilirlik-hareket.md",
-          "bayt": 6168
+          "bayt": 6239
         },
         {
           "yol": "references/token-bilesenler.md",
@@ -98,13 +98,13 @@
       "id": "sp-google-web-ai",
       "ad": "sp-google-web-ai",
       "aciklama": "Google Web AI (AI Modu) ile tarayıcıdan araştırma: Carbon ile sorar, dosyada Helium'a geçer, yanıt ve kaynakları getirir. Kullan: Google Web AI ile araştır, sp google web ai, AI Modu ara. Kullanma: Gemini sohbeti, arama API'si, kazıma.",
-      "surum": "v202612311811",
+      "surum": "v202701010326",
       "yol": "sp-google-web-ai/SKILL.md",
       "aciklamaKarakter": 235,
       "govde": {
-        "satir": 77,
-        "karakter": 7411,
-        "tahminToken": 1853
+        "satir": 79,
+        "karakter": 8266,
+        "tahminToken": 2067
       },
       "referanslar": [],
       "tetikler": [
@@ -124,27 +124,27 @@
     {
       "id": "sp-gorsel-tedarik",
       "ad": "sp-gorsel-tedarik",
-      "aciklama": "Ticari güvenli görsel tedariki: lisanslı kaynaklar, DevTools yakalama, piksel büyütme, credits.json denetimi. Kullan: görsel bul/indir, stok fotoğraf, görseli büyüt denildiğinde. Kullanma: AI üretimi, kazıma.",
-      "surum": "v202612280156",
+      "aciklama": "Ticari güvenli görsel tedariki: lisanslı kaynaklar, tarayıcı yakalama, piksel büyütme, credits.json denetimi. Kullan: görsel bul/indir, stok fotoğraf, görseli büyüt denildiğinde. Kullanma: AI üretimi, kazıma.",
+      "surum": "v202701010326",
       "yol": "sp-gorsel-tedarik/SKILL.md",
       "aciklamaKarakter": 208,
       "govde": {
-        "satir": 94,
-        "karakter": 9394,
-        "tahminToken": 2349
+        "satir": 96,
+        "karakter": 9494,
+        "tahminToken": 2374
       },
       "referanslar": [
         {
           "yol": "references/kaynak-api-sozlesmesi.md",
-          "bayt": 15367
+          "bayt": 8187
         },
         {
           "yol": "references/tarayici-yakalama.md",
-          "bayt": 6961
+          "bayt": 6816
         },
         {
           "yol": "references/ticari-guvenlik.md",
-          "bayt": 10263
+          "bayt": 7518
         },
         {
           "yol": "requirements.txt",
@@ -160,7 +160,7 @@
         },
         {
           "yol": "scripts/tedarik/cli.py",
-          "bayt": 37230
+          "bayt": 37068
         },
         {
           "yol": "scripts/tedarik/guvenlik.py",
@@ -176,7 +176,7 @@
         },
         {
           "yol": "scripts/tedarik/kaynaklar/__init__.py",
-          "bayt": 964
+          "bayt": 541
         },
         {
           "yol": "scripts/tedarik/kaynaklar/_yardimci.py",
@@ -224,11 +224,15 @@
         },
         {
           "yol": "scripts/tedarik/yakalayici.py",
-          "bayt": 6310
+          "bayt": 6326
+        },
+        {
+          "yol": "scripts/tedarik/yonlendirme.py",
+          "bayt": 1002
         },
         {
           "yol": "scripts/test_gorsel_tedarik.py",
-          "bayt": 59778
+          "bayt": 45405
         }
       ],
       "tetikler": [
@@ -328,14 +332,14 @@
     {
       "id": "sp-mimari-web-site",
       "ad": "sp-mimari-web-site",
-      "aciklama": "Kurumsal tanıtım sitesi mimarisi: PHP tek girişli rota + PJAX, yönetim paneli, SQLite talep deposu, çok dilli sözlük katmanı, npm ile Tailwind derlemesi, self-host JS/font, SEO ve AI keşif, PWA, git tabanlı dağıtım. Kullan: kurumsal/tanıtım sitesi kurulumunda, yayına almada. Kullanma: tam panel uygulamasında, SPA'da, yalnız tasarımda.",
-      "surum": "v202612280150",
+      "aciklama": "Kurumsal site: PHP tek girişli rota + PJAX, panel, SQLite talep, çok dilli sözlük, Tailwind derlemesi, self-host JS/font, SEO/AI keşif, PWA, git dağıtımı. Kullan: kurumsal site kurulumu, yayın. Kullanma: tam panel, SPA, yalnız tasarım.",
+      "surum": "v202701010326",
       "yol": "sp-mimari-web-site/SKILL.md",
-      "aciklamaKarakter": 336,
+      "aciklamaKarakter": 235,
       "govde": {
         "satir": 106,
-        "karakter": 12168,
-        "tahminToken": 3042
+        "karakter": 12181,
+        "tahminToken": 3046
       },
       "referanslar": [
         {
@@ -386,13 +390,13 @@
       "id": "sp-mimari-web-spa",
       "ad": "sp-mimari-web-spa",
       "aciklama": "Vite + React SPA, LiteSpeed PHP REST API mimarisi: kök yayını, /api yönlendirmesi, Python veri servisi, CSRF, sözleşme-önce API. Kullan: React SPA + PHP API kurulumunda. Kullanma: SSR panelde, statik sitede.",
-      "surum": "v202612150423",
+      "surum": "v202701010326",
       "yol": "sp-mimari-web-spa/SKILL.md",
       "aciklamaKarakter": 207,
       "govde": {
         "satir": 150,
-        "karakter": 15264,
-        "tahminToken": 3816
+        "karakter": 15277,
+        "tahminToken": 3820
       },
       "referanslar": [
         {
@@ -405,7 +409,7 @@
         },
         {
           "yol": "references/kabul-kapilari.md",
-          "bayt": 4328
+          "bayt": 4342
         },
         {
           "yol": "references/litespeed-yonlendirme.md",
@@ -455,13 +459,13 @@
       "id": "sp-mimari-web-uygulama",
       "ad": "sp-mimari-web-uygulama",
       "aciklama": "Oturumlu rol tabanlı PHP panel mimarisi: oturum/yetki/CSRF, katman sınırları, SSR + htmx, MySQL. Kullan: yeni panel modülünde, yetki akışında. Kullanma: statik tanıtım sitesinde, Vite SPA işinde.",
-      "surum": "v202612150423",
+      "surum": "v202701010326",
       "yol": "sp-mimari-web-uygulama/SKILL.md",
       "aciklamaKarakter": 195,
       "govde": {
         "satir": 130,
-        "karakter": 12865,
-        "tahminToken": 3217
+        "karakter": 12914,
+        "tahminToken": 3229
       },
       "referanslar": [
         {
@@ -470,7 +474,7 @@
         },
         {
           "yol": "references/kabul-kapilari.md",
-          "bayt": 4468
+          "bayt": 4485
         },
         {
           "yol": "references/kimlik-guvenlik.md",
@@ -520,19 +524,19 @@
     {
       "id": "sp-video-tedarik",
       "ad": "sp-video-tedarik",
-      "aciklama": "Ticari güvenli video tedariki: çoklu API ve açık arşivler, DevTools medya yakalama, FFmpeg ses temizliği/dönüştürme/poster çıkarma, çok kareli denetim ve credits.json kaydı. Kullan: stok video bul/indir, arka plan videosu, B-roll, videoyu kırp/optimize et denildiğinde. Kullanma: AI video üretimi, HLS/DRM kazıma, YouTube/sosyal medya indirme.",
-      "surum": "v202612311800",
+      "aciklama": "Güvenli video tedariki: stok/açık arşiv, tarayıcı yakalama, FFmpeg dönüştürme, çok kareli denetim, credits.json. Kullan: stok video bul/indir, arka plan/B-roll, kırp/optimize et. Kullanma: AI üretimi, HLS/DRM kazıma, YouTube/sosyal medya.",
+      "surum": "v202701010326",
       "yol": "sp-video-tedarik/SKILL.md",
-      "aciklamaKarakter": 343,
+      "aciklamaKarakter": 238,
       "govde": {
-        "satir": 173,
-        "karakter": 23262,
-        "tahminToken": 5816
+        "satir": 139,
+        "karakter": 19936,
+        "tahminToken": 4984
       },
       "referanslar": [
         {
           "yol": "references/tarayici-video-yakalama.md",
-          "bayt": 6548
+          "bayt": 6718
         },
         {
           "yol": "references/ticari-guvenlik-video.md",
@@ -540,7 +544,7 @@
         },
         {
           "yol": "references/video-api-sozlesmesi.md",
-          "bayt": 9751
+          "bayt": 9574
         },
         {
           "yol": "requirements.txt",
@@ -552,7 +556,7 @@
         },
         {
           "yol": "scripts/video_tedarik.py",
-          "bayt": 69546
+          "bayt": 68171
         }
       ],
       "tetikler": [],

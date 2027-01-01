@@ -43,7 +43,7 @@ def sarmalayici_yolu() -> Path:
 
 
 def _cd(arguman: list[str], yol: Path) -> str:
-    """Sarmalayıcı üzerinden bir chrome-devtools komutu çalıştırır; başarısızsa uyum hatası yükseltir."""
+    """Sarmalayıcı üzerinden bir tarayıcı geliştirici aracı komutu çalıştırır; başarısızsa uyum hatası yükseltir."""
     if not yol.is_file():
         raise AracHatasi(
             CIKIS_UYUM,
@@ -65,7 +65,7 @@ def _cd(arguman: list[str], yol: Path) -> str:
 
 
 def _betik_sonucu(cikti: str) -> Any:
-    """evaluate_script çıktısındaki JSON bloğunu çıkarır."""
+    """Sayfa içi betik çıktısındaki JSON bloğunu çıkarır."""
     eslesme = BETIK_SONUCU.search(cikti)
     if eslesme is None:
         raise AracHatasi(CIKIS_UYUM, "Tarayıcı betik sonucu okunamadı.", cikti.strip()[:180])

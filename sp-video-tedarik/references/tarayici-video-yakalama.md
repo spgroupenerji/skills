@@ -1,6 +1,6 @@
-# sp-video-tedarik — Tarayıcıyla Video Yakalama (DevTools)
+# sp-video-tedarik — Tarayıcıyla Video Yakalama
 
-Bu belge, API'si olmayan ancak ticari lisansı temiz kütüphanelerden (`mixkit.co`, `coverr.co` web, `isorepublic.com`, `freenaturestock.com`, `focastock.com`, `splitshire.com`, `lifeofvids.com`) özgün video dosyasını almak için Chrome DevTools MCP seçicilerini ve sponsorlu kutu eleme kurallarını tanımlar.
+Bu belge, API'si olmayan ancak ticari lisansı temiz kütüphanelerden (`mixkit.co`, `coverr.co` web, `isorepublic.com`, `freenaturestock.com`, `focastock.com`, `splitshire.com`, `lifeofvids.com`) özgün video dosyasını almak için sayfa bağlamındaki seçicileri ve sponsorlu kutu eleme kurallarını tanımlar. Araç yüzeyi çalışma anında çözülür (agents-tr: günlük `ab`, sayfa içi betik/DOM/ağ incelemesi `cd`; başka ortamda eşdeğer tarayıcı geliştirici araçları).
 
 ## 1. Kullanım Koşulları
 
@@ -13,19 +13,19 @@ Tarayıcı yolu yalnız şu durumlarda kullanılır:
 ## 2. Adım Adım Yakalama Akışı
 
 1. **Lisansı ve sponsor ayrımını doğrula:** Birçok ücretsiz video sitesi arama sonuçlarının üstüne/arasına Shutterstock veya iStock sponsorlu kutuları yerleştirir. URL'nin ve lisans metninin gerçekten platformun kendi ücretsiz ticari lisansına veya CC0'a ait olduğunu sayfada doğrula; sayfa ve lisans URL'sini kaydet. Mixkit'te sayfadaki lisans bağlantısında `videoRestricted` / `Restricted License` geçiyorsa adayı hemen ele (Çıkış 8) — bu videolar yalnız kişisel/eğitim kullanımına açıktır, reklam/sosyal medya pazarlaması ve ticari kullanım yasaktır.
-2. **Sayfayı aç:** Chrome DevTools MCP ile `new_page` / `navigate_page` çalıştır.
-3. **Özgün video URL'sini bul:** `evaluate_script` ile şu sırayla dene:
+2. **Sayfayı aç:** Kaynak sayfayı tarayıcı aracıyla aç; gerekirse sekme değiştir veya gezin.
+3. **Özgün video URL'sini bul:** Sayfa bağlamında sayfa içi betik çalıştırarak şu sırayla dene:
    - Sayfadaki resmi "Download Free / HD / 4K" düğmesinin `href` bağlantısını oku.
    - Yoksa `<video>` ve `<source>` etiketlerindeki `currentSrc` / `src` adreslerini ve `videoWidth` / `videoHeight` değerlerini oku. Önizleme düşük çözünürlüklü (`_preview.mp4`, `_small.mp4`) ise indirme bağlantısındaki tam çözünürlüklü `.mp4` varlığını tercih et.
-   - Gerekirse `list_network_requests` ile `media` / `.mp4` isteklerini kontrol et.
+   - Gerekirse ağ isteklerini inceleyerek `media` / `.mp4` isteklerini kontrol et.
    - Sayfa/DOM kara listesi: `premium`, `watermark`, `sponsored`, `istockphoto`, `shutterstock`, `plus` (`Premium`/`Plus` plan etiketi), `_preview`/`_small` düşük çözünürlük, HLS/DASH (`m3u8`/`mpd`) içeren URL veya DOM sınıfları; bunlardan herhangi biri varsa adayı atla.
 4. **Özgün dosyayı indir:** `kaydet --url <video-url> --referer <sayfa-url> --sayfa-url <sayfa-url> --lisans "<lisans>" --lisans-sinifi <kamu-mali|serbest-ticari> --ad <seo-ad> --sessiz`.
    - `--referer` yalnız tarayıcının doğal gönderdiği sayfa adresidir; sahte başlık veya DRM / token atlatma kullanılmaz.
 5. **Tarayıcı indirmesiyle geldiyse:** Dosya tarayıcı üzerinden diske indiyse `kaydet --dosya <yerel-yol> --sayfa-url <sayfa-url> --varlik-url <video-url> --lisans "<lisans>" --lisans-sinifi <sınıf> --yontem tarayici --ad <seo-ad> --sessiz` ile arşive al; araç otomatik olarak `ffprobe` doğrulamasını, poster üretimini ve 5 karelik denetim tablosunu çıkarır.
 
-## 3. Önerilen DevTools JS Seçicileri
+## 3. Önerilen Sayfa Bağlamı Seçicileri
 
-Aşağıdaki seçiciler `evaluate_script` içinde örnek kullanım içindir; siteye göre ayarlanmalıdır.
+Aşağıdaki seçiciler sayfa bağlamında çalıştırılacak betiklerde örnek kullanımdır; siteye göre ayarlanmalıdır.
 
 ```js
 // 1. "Download Free / HD / 4K" düğmesi
@@ -39,7 +39,7 @@ const videoWidth = video ? video.videoWidth : 0;
 const videoHeight = video ? video.videoHeight : 0;
 const sources = Array.from(document.querySelectorAll('source[src]')).map(s => s.src);
 
-// 3. Ağ üzerinden .mp4 istekleri (list_network_requests ile eşdeğer)
+// 3. Ağ üzerinden .mp4 istekleri (tarayıcı geliştirici araçlarındaki ağ incelemesiyle)
 // Performance üzerinden media / .mp4 isteklerini filtrele.
 ```
 

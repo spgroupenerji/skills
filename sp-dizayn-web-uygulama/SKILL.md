@@ -1,7 +1,7 @@
 ---
 name: sp-dizayn-web-uygulama
 description: "Oturumlu panel arayüzünün yapısal tasarımı: kabuk, yoğunluk, tipografi, durum renkleri, WCAG 2.2 AA. Kullan: panel ekranı, SCADA/dashboard tasarlarken. Kullanma: tanıtım sitesinde, salt estetik dilde."
-version: "v202612150423"
+version: "v202701010326"
 ---
 
 # sp-dizayn-web-uygulama

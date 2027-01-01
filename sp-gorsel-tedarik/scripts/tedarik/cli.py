@@ -57,10 +57,14 @@ from .sabitler import (
 
 
 def _gorunen_ad(ad: str) -> str:
-    return {"pexels": "Pexels", "pixabay": "Pixabay", "unsplash": "Unsplash", "openverse": "Openverse",
-            "wikimedia": "Wikimedia Commons", "smithsonian": "Smithsonian", "met": "The Met", "artic": "Art Institute of Chicago", "cooperhewitt": "Cooper Hewitt",
-            "nasa": "NASA", "polyhaven": "Poly Haven", "flickr": "Flickr",
-            KAYNAK_TARAYICI: "Tarayıcı"}.get(ad, ad.title())
+    return {
+        "pexels": "Pexels",
+        "pixabay": "Pixabay",
+        "unsplash": "Unsplash",
+        "openverse": "Openverse",
+        "wikimedia": "Wikimedia Commons",
+        KAYNAK_TARAYICI: "Tarayıcı",
+    }.get(ad, ad.title())
 
 
 def _json_yaz(veri: Any, akis: Any = None) -> None:

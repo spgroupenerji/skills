@@ -14,7 +14,7 @@
 2.1. Değişen dosyalarda tip kontrolü veya lint ve etkilenen testler çalışır.
 2.2. Vite dev sunucusunda HMR ile ana akış kontrol edilir; API çağrıları PHP'ye gider.
 2.3. Dev modda tam prod build, bundle ölçümü ve deploy yapılmaz.
-2.4. Tarayıcı kontrolü Chrome DevTools ile yapılır: Console hatasızlığı, Network 4xx/5xx, erişilebilirlik sekmesi.
+2.4. Tarayıcı kontrolü tarayıcı geliştirici araçlarıyla yapılır: konsol hatasızlığı, ağ 4xx/5xx, erişilebilirlik denetimi.
 2.5. Hızlı kontrol tam ölçüm değildir; release kanıtı yerine geçmez.
 
 ## 3. Release — build ve kök yayın

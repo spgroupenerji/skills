@@ -100,7 +100,7 @@ Her kaynak, `ara` çağrısı sonucu aşağıdaki alanları içeren liste dönd�
 ### 2.10 Coverr (`coverr`) — serbest-ticari, koşullu
 
 - API: yalnız `COVERR_PRO=true` ortam değişkeni tanımlıysa açılır.
-- Aksi halde `coverr.co` web sitesi tarayıcı yoluyla (DevTools) kullanılır; atıfsız `serbest-ticari`.
+- Aksi halde `coverr.co` web sitesi tarayıcı yoluyla kullanılır; atıfsız `serbest-ticari`.
 - AI içerik: `is_ai_generated: true` olan videolar varsayılan `--ai-haric` filtresiyle dışlanır (API sorgusunda `filter=is_ai_generated:false`).
 - Premium/Plus video önizlemeleri (filigranlı) ve sponsorlu kutular tarayıcı yakalayıcısında kara listededir.
 
