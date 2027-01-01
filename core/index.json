@@ -3,7 +3,7 @@
   "kaynakOzetleri": {
     "sp-dizayn-masaustu": "6b085453c8ede18bbd49db0cbf435dc0809adc2c17012a08ac2060a2f26f2669",
     "sp-dizayn-web-uygulama": "fef1835eb35b58527c6b0f6ca8be5ce8979176639a04ae633739bb4f90cb9f07",
-    "sp-google-web-ai": "7fba09c197c8b104ea17b68c529efe024e87b91d7aab656f67e4a2fe29389580",
+    "sp-google-web-ai": "e90c71dde189999c8d875497f10a4158406f4a14a2eb281dd5c6a664d0a64fd5",
     "sp-gorsel-tedarik": "9d5508a80e2e3fd55b30ac81d1591caa2bba09c3d1474796985238c90525c465",
     "sp-kutuphane-ara": "82312108e069ddfcaebd304d59f1bde382786166167b3d8ecab5a81cb7a90d9e",
     "sp-mimari-masaustu": "c25c211641ae15fe1612d4101ceb55116e5b2c3f8073f2e1675b16f642f871cf",
@@ -98,26 +98,31 @@
     {
       "id": "sp-google-web-ai",
       "ad": "sp-google-web-ai",
-      "aciklama": "Google Web AI (AI Modu) ile tarayıcıdan araştırma: Carbon ile sorar, dosyada Helium'a geçer, yanıt ve kaynakları getirir. Kullan: Google Web AI ile araştır, sp google web ai, AI Modu ara. Kullanma: Gemini sohbeti, arama API'si, kazıma.",
-      "surum": "v202701010326",
+      "aciklama": "Google Web AI (AI Modu) tarayıcı araştırması. Kullan: Google Web AI ile araştır, sp google web ai, web ai ile araştır, AI Modu ile araştır. Kullanma: Gemini sohbeti, arama API'si, kazıma.",
+      "surum": "v202701020142",
       "yol": "sp-google-web-ai/SKILL.md",
-      "aciklamaKarakter": 235,
+      "aciklamaKarakter": 187,
       "govde": {
-        "satir": 79,
-        "karakter": 8266,
-        "tahminToken": 2067
+        "satir": 68,
+        "karakter": 10160,
+        "tahminToken": 2540
       },
       "referanslar": [],
       "tetikler": [
         "google web ai",
-        "sp google web ai",
-        "web ai",
-        "ai modu",
+        "web ai ile",
+        "web ai araştır",
+        "ai modu ile",
+        "ai modu'nu",
+        "ai modunu",
+        "ai modunda",
+        "ai modu'nda",
         "google ai mode"
       ],
       "olumsuzTetikler": [
         "gemini sohbeti",
-        "arama api"
+        "arama api",
+        "kazıma"
       ],
       "composes": [],
       "elIle": false

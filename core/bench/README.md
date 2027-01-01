@@ -97,3 +97,21 @@ Hüküm: **seviye 1** — doğru@5 %96 ≥ %50 tabanı; yanlış tetik %0 ≤ %3
 Kalan iki sapma mevcut otomatik beceri vakalarıdır: heldout'ta `sp-gorsel-tedarik-held2` eksik,
 dev'de `sp-video-tedarik-dev3` çift öneri. Manuel becerilerde pozitif vakalar açık ad bypass'ıyla
 çözülür; motor tarafında tetik ayarı yapılmadı.
+
+## sp-google-web-ai inceleme düzeltmeleri — 2027-01-02
+
+`sp-google-web-ai` gözden geçirildi: `hl=tr` yeni sohbet, başlık sayısı + hazır sinyali + akış durumu
+ile bekleme, son yanıt kabı (`nextElementSibling`) ve kaynak ayıklama, model/dosya/takip/hata/gizlilik
+kuralları netleştirildi; gövde 84 → 73 satır, açıklama 235 → 187 karakter oldu. Tetikler daraltıldı
+(`ai modu` ve `web ai` tek başına tetik olmaktan çıkarıldı; `web ai ile`, `web ai araştır`, `ai modu ile`,
+`ai modu'nu`, `ai modunu`, `ai modunda`, `ai modu'nda` eklendi), olumsuz tetiklere `kazıma` eklendi ve
+iki olumsuz dev vakası eklendi (`neg-dev4`: "AI Modu nedir?"; `neg-dev5`: "web ai nedir?") — 12 skill, 65 vaka:
+
+| Küme | Resolver doğru@5 | Resolver yanlış | Baz doğru@5 | Baz yanlış |
+| --- | --- | --- | --- | --- |
+| dev (n=39) | %100 | %3 | %100 | %90 |
+| heldout (n=26) | %96 | %0 | %100 | %85 |
+
+Hüküm: **seviye 1** — doğru@5 %96 ≥ %50 tabanı; yanlış tetik %0 ≤ %35 tavanı ve bazın (%85) altında.
+Kalan iki sapma mevcut otomatik beceri vakalarıdır: heldout'ta `sp-gorsel-tedarik-held2` eksik,
+dev'de `sp-video-tedarik-dev3` çift öneri.

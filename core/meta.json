@@ -52,8 +52,8 @@
     "elIle": true
   },
   "sp-google-web-ai": {
-    "tetikler": ["google web ai", "sp google web ai", "web ai", "ai modu", "google ai mode"],
-    "olumsuzTetikler": ["gemini sohbeti", "arama api"],
+    "tetikler": ["google web ai", "web ai ile", "web ai araştır", "ai modu ile", "ai modu'nu", "ai modunu", "ai modunda", "ai modu'nda", "google ai mode"],
+    "olumsuzTetikler": ["gemini sohbeti", "arama api", "kazıma"],
     "composes": []
   },
   "sp-kutuphane-ara": {

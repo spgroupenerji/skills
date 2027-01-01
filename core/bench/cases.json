@@ -71,6 +71,8 @@
   { "id": "neg-held1", "text": "matematik ödevimde ikinci dereceden denklemi nasıl çözerim", "expect": [], "kind": "negative", "kumesi": "heldout" },
   { "id": "neg-held2", "text": "bu hafta sonu hangi filmi izleyelim", "expect": [], "kind": "negative", "kumesi": "heldout" },
   { "id": "neg-held3", "text": "toplantı notlarını özetler misin", "expect": [], "kind": "negative", "kumesi": "heldout" },
+  { "id": "neg-dev4", "text": "AI Modu nedir, nasıl kullanılır?", "expect": [], "kind": "negative", "kumesi": "dev" },
+  { "id": "neg-dev5", "text": "web ai nedir?", "expect": [], "kind": "negative", "kumesi": "dev" },
 
   { "id": "sinir-1", "text": "AI görsel üretimi değil, telifsiz görsel bul", "expect": ["sp-gorsel-tedarik"], "kind": "boundary", "kumesi": "dev" },
   { "id": "sinir-2", "text": "Gemini sohbeti değil, AI Modu ile araştır", "expect": ["sp-google-web-ai"], "kind": "boundary", "kumesi": "heldout" }
