@@ -79,3 +79,21 @@ vaka metinleri beceri adını açıkça taşır (12 skill, 63 vaka). Tetik ve a�
 | heldout (n=26) | %74 | %23 | %96 | %81 |
 
 Hüküm: **seviye 1** — doğru@5 %74 ≥ %50 tabanı; yanlış tetik %23 ≤ %35 tavanı ve bazın (%81) altında.
+
+## Manuel tetik matrisi — 2027-01-02
+
+`sp-google-web-ai`, `sp-gorsel-tedarik` ve `sp-video-tedarik` dışındaki 6 beceriye `elIle: true`
+eklendi; bu becerilerin 30 olumlu vaka metni beceri adını açıkça taşıyacak şekilde güncellendi ve
+iki sınır vakası otomatik becerilerin negasyon sınamasına taşındı (12 skill, 63 vaka). Otomatik üç
+becerinin tetik/açıklamasına dokunulmadı; manuel 6 becerinin açıklamasına manuel koşul öneki,
+gövdesine `## Yükleme koşulu` eklendi:
+
+| Küme | Resolver doğru@5 | Resolver yanlış | Baz doğru@5 | Baz yanlış |
+| --- | --- | --- | --- | --- |
+| dev (n=37) | %100 | %3 | %100 | %89 |
+| heldout (n=26) | %96 | %0 | %100 | %85 |
+
+Hüküm: **seviye 1** — doğru@5 %96 ≥ %50 tabanı; yanlış tetik %0 ≤ %35 tavanı ve bazın (%85) altında.
+Kalan iki sapma mevcut otomatik beceri vakalarıdır: heldout'ta `sp-gorsel-tedarik-held2` eksik,
+dev'de `sp-video-tedarik-dev3` çift öneri. Manuel becerilerde pozitif vakalar açık ad bypass'ıyla
+çözülür; motor tarafında tetik ayarı yapılmadı.

@@ -1,15 +1,15 @@
 {
   "surum": 1,
   "kaynakOzetleri": {
-    "sp-dizayn-masaustu": "ad4f32697eacd96118ed517bf5c9f82a3918dbd4755bafc968584733935f6ad1",
-    "sp-dizayn-web-uygulama": "bb80222fbe70d09c71b694a7d417f37b807e6102bda07086522b9634262e8819",
+    "sp-dizayn-masaustu": "6b085453c8ede18bbd49db0cbf435dc0809adc2c17012a08ac2060a2f26f2669",
+    "sp-dizayn-web-uygulama": "fef1835eb35b58527c6b0f6ca8be5ce8979176639a04ae633739bb4f90cb9f07",
     "sp-google-web-ai": "7fba09c197c8b104ea17b68c529efe024e87b91d7aab656f67e4a2fe29389580",
     "sp-gorsel-tedarik": "9d5508a80e2e3fd55b30ac81d1591caa2bba09c3d1474796985238c90525c465",
     "sp-kutuphane-ara": "82312108e069ddfcaebd304d59f1bde382786166167b3d8ecab5a81cb7a90d9e",
-    "sp-mimari-masaustu": "6dd918a43c3c5861c94275763f3cf4ecf45ca4ceed104b7b3935ff18a3b72f35",
-    "sp-mimari-web-site": "72126cf93a42550ecbc477b372904d3cf5d15ab0c07f7eae16742ec0a9ee540d",
-    "sp-mimari-web-spa": "a370e3a9816854511282ee4a5673d9075ef99ff8f2cda6a25d6cf53c60070431",
-    "sp-mimari-web-uygulama": "3c9ce4df590761f530ca456d27a881efdbc2a59300d44edadad6976fb129d2fa",
+    "sp-mimari-masaustu": "c25c211641ae15fe1612d4101ceb55116e5b2c3f8073f2e1675b16f642f871cf",
+    "sp-mimari-web-site": "af5ec628efd6470d27964969fb501ae6594ae63dd94282166858abd5d87b4aa8",
+    "sp-mimari-web-spa": "9b827bd5be5df45063c11537a0832062ffc5496354a0a9f64b13a151b1721edd",
+    "sp-mimari-web-uygulama": "9282d29381a4ec4b8f0fcc524b5e10a9b3a73241dce3de6cabcaacf7d72d0cb1",
     "sp-video-tedarik": "5a8682ef0d37745cf3e2974b5737c6cd660bc43f131d0d31e42ec0517547ff84",
     "sp-zen-dizayn": "e60af8456a18e0ee25aa11ee79370c6306e8aa03dacd355e39b83d8530f0c06e"
   },
@@ -17,14 +17,14 @@
     {
       "id": "sp-dizayn-masaustu",
       "ad": "sp-dizayn-masaustu",
-      "aciklama": "GPUI masaüstü arayüzünün yapısal tasarımı: tema tokenları, erişilebilirlik. Kullan: GPUI arayüzü kurarken, masaüstü pencere yerleşiminde, bileşen durumu belirlerken. Kullanma: yalnız estetik tarifinde, yalnız Rust mimarisinde.",
-      "surum": "v202612150423",
+      "aciklama": "Yalnız kullanıcı manuel tetiklerse yükle: GPUI masaüstü arayüzünün yapısal tasarımı: tema tokenları, erişilebilirlik. Kullan: GPUI arayüzü, pencere yerleşimi, bileşen durumları. Kullanma: salt estetik, salt Rust mimarisi.",
+      "surum": "v202701020103",
       "yol": "sp-dizayn-masaustu/SKILL.md",
-      "aciklamaKarakter": 226,
+      "aciklamaKarakter": 221,
       "govde": {
-        "satir": 92,
-        "karakter": 7053,
-        "tahminToken": 1764
+        "satir": 96,
+        "karakter": 7314,
+        "tahminToken": 1829
       },
       "referanslar": [
         {
@@ -53,19 +53,19 @@
         "panel arayüzü"
       ],
       "composes": [],
-      "elIle": false
+      "elIle": true
     },
     {
       "id": "sp-dizayn-web-uygulama",
       "ad": "sp-dizayn-web-uygulama",
-      "aciklama": "Oturumlu panel arayüzünün yapısal tasarımı: kabuk, yoğunluk, tipografi, durum renkleri, WCAG 2.2 AA. Kullan: panel ekranı, SCADA/dashboard tasarlarken. Kullanma: tanıtım sitesinde, salt estetik dilde.",
-      "surum": "v202701010326",
+      "aciklama": "Yalnız kullanıcı manuel tetiklerse yükle: Oturumlu panel arayüzünün yapısal tasarımı: kabuk, yoğunluk, tipografi, durum renkleri, WCAG 2.2 AA. Kullan: panel ekranı, SCADA/dashboard. Kullanma: tanıtım sitesi, salt estetik.",
+      "surum": "v202701020103",
       "yol": "sp-dizayn-web-uygulama/SKILL.md",
-      "aciklamaKarakter": 200,
+      "aciklamaKarakter": 221,
       "govde": {
-        "satir": 119,
-        "karakter": 12344,
-        "tahminToken": 3086
+        "satir": 123,
+        "karakter": 12605,
+        "tahminToken": 3152
       },
       "referanslar": [
         {
@@ -93,7 +93,7 @@
         "statik site"
       ],
       "composes": [],
-      "elIle": false
+      "elIle": true
     },
     {
       "id": "sp-google-web-ai",
@@ -294,14 +294,14 @@
     {
       "id": "sp-mimari-masaustu",
       "ad": "sp-mimari-masaustu",
-      "aciklama": "Rust/GPUI masaüstü mimarisi: katmanlar, bağımlılık, sidecar taşıma, eşzamanlılık, SQLite, MCP sunucu, release exe. Kullan: yeni uygulama kurulumunda, katman kararında, SQLite göçünde. Kullanma: görsel tasarımda, web/panelde.",
-      "surum": "v202612150423",
+      "aciklama": "Yalnız kullanıcı manuel tetiklerse yükle: Rust/GPUI masaüstü mimarisi: katman, bağımlılık, sidecar, eşzamanlılık, SQLite, MCP, release exe. Kullan: yeni uygulama, katman kararı, SQLite göçü. Kullanma: görsel tasarım, web/panel.",
+      "surum": "v202701020103",
       "yol": "sp-mimari-masaustu/SKILL.md",
-      "aciklamaKarakter": 224,
+      "aciklamaKarakter": 227,
       "govde": {
-        "satir": 124,
-        "karakter": 13289,
-        "tahminToken": 3323
+        "satir": 128,
+        "karakter": 13550,
+        "tahminToken": 3388
       },
       "referanslar": [
         {
@@ -366,19 +366,19 @@
           "mode": "required"
         }
       ],
-      "elIle": false
+      "elIle": true
     },
     {
       "id": "sp-mimari-web-site",
       "ad": "sp-mimari-web-site",
-      "aciklama": "Kurumsal site: PHP tek girişli rota + PJAX, panel, SQLite talep, çok dilli sözlük, Tailwind derlemesi, self-host JS/font, SEO/AI keşif, PWA, git dağıtımı. Kullan: kurumsal site kurulumu, yayın. Kullanma: tam panel, SPA, yalnız tasarım.",
-      "surum": "v202701010326",
+      "aciklama": "Yalnız kullanıcı manuel tetiklerse yükle: Kurumsal site: PHP tek girişli rota + PJAX, panel, SQLite talep, çok dilli sözlük, Tailwind, self-host JS/font, SEO/AI, PWA, git dağıtımı. Kullan: kurumsal site, yayın. Kullanma: tam panel, SPA.",
+      "surum": "v202701020103",
       "yol": "sp-mimari-web-site/SKILL.md",
-      "aciklamaKarakter": 235,
+      "aciklamaKarakter": 236,
       "govde": {
-        "satir": 106,
-        "karakter": 12181,
-        "tahminToken": 3046
+        "satir": 110,
+        "karakter": 12442,
+        "tahminToken": 3111
       },
       "referanslar": [
         {
@@ -423,19 +423,19 @@
         "masaüstü"
       ],
       "composes": [],
-      "elIle": false
+      "elIle": true
     },
     {
       "id": "sp-mimari-web-spa",
       "ad": "sp-mimari-web-spa",
-      "aciklama": "Vite + React SPA, LiteSpeed PHP REST API mimarisi: kök yayını, /api yönlendirmesi, Python veri servisi, CSRF, sözleşme-önce API. Kullan: React SPA + PHP API kurulumunda. Kullanma: SSR panelde, statik sitede.",
-      "surum": "v202701010326",
+      "aciklama": "Yalnız kullanıcı manuel tetiklerse yükle: Vite + React SPA, LiteSpeed PHP REST API mimarisi: kök yayını, /api yönlendirmesi, Python veri servisi, CSRF, sözleşme-önce API. Kullan: React SPA + PHP API. Kullanma: SSR panel, statik site.",
+      "surum": "v202701020103",
       "yol": "sp-mimari-web-spa/SKILL.md",
-      "aciklamaKarakter": 207,
+      "aciklamaKarakter": 233,
       "govde": {
-        "satir": 150,
-        "karakter": 15277,
-        "tahminToken": 3820
+        "satir": 154,
+        "karakter": 15538,
+        "tahminToken": 3885
       },
       "referanslar": [
         {
@@ -492,19 +492,19 @@
           "mode": "required"
         }
       ],
-      "elIle": false
+      "elIle": true
     },
     {
       "id": "sp-mimari-web-uygulama",
       "ad": "sp-mimari-web-uygulama",
-      "aciklama": "Oturumlu rol tabanlı PHP panel mimarisi: oturum/yetki/CSRF, katman sınırları, SSR + htmx, MySQL. Kullan: yeni panel modülünde, yetki akışında. Kullanma: statik tanıtım sitesinde, Vite SPA işinde.",
-      "surum": "v202701010326",
+      "aciklama": "Yalnız kullanıcı manuel tetiklerse yükle: Oturumlu rol tabanlı PHP panel mimarisi: oturum/yetki/CSRF, katman sınırları, SSR + htmx, MySQL. Kullan: yeni panel modülü, yetki akışı. Kullanma: statik site, Vite SPA.",
+      "surum": "v202701020103",
       "yol": "sp-mimari-web-uygulama/SKILL.md",
-      "aciklamaKarakter": 195,
+      "aciklamaKarakter": 211,
       "govde": {
-        "satir": 130,
-        "karakter": 12914,
-        "tahminToken": 3229
+        "satir": 134,
+        "karakter": 13175,
+        "tahminToken": 3294
       },
       "referanslar": [
         {
@@ -558,7 +558,7 @@
           "mode": "required"
         }
       ],
-      "elIle": false
+      "elIle": true
     },
     {
       "id": "sp-video-tedarik",

@@ -1,10 +1,14 @@
 ---
 name: sp-dizayn-web-uygulama
-description: "Oturumlu panel arayüzünün yapısal tasarımı: kabuk, yoğunluk, tipografi, durum renkleri, WCAG 2.2 AA. Kullan: panel ekranı, SCADA/dashboard tasarlarken. Kullanma: tanıtım sitesinde, salt estetik dilde."
-version: "v202701010326"
+description: "Yalnız kullanıcı manuel tetiklerse yükle: Oturumlu panel arayüzünün yapısal tasarımı: kabuk, yoğunluk, tipografi, durum renkleri, WCAG 2.2 AA. Kullan: panel ekranı, SCADA/dashboard. Kullanma: tanıtım sitesi, salt estetik."
+version: "v202701020103"
 ---
 
 # sp-dizayn-web-uygulama
+
+## Yükleme koşulu
+
+Bu beceri yalnız kullanıcı manuel tetiklediğinde yüklenir: kullanıcı beceriyi adıyla çağırdığında veya açıkça bu alanda çalışma istediğinde. Kullanıcı istemeden, başka bir becerinin önerisi veya `composes` bağımlılığıyla otomatik yüklenmez.
 
 Oturumlu panel, gösterge tablosu ve uygulama ekranlarının yapısal tasarımı. Amaç dekorasyon değil **tam uygulama hissi**dir: her sayfa aynı kabuğu, aynı katalog bileşenlerini ve aynı davranışları taşır; kullanıcı yeni bir modülde hiçbir şeyi yeniden öğrenmez.
 

@@ -1,10 +1,14 @@
 ---
 name: sp-mimari-masaustu
-description: "Rust/GPUI masaüstü mimarisi: katmanlar, bağımlılık, sidecar taşıma, eşzamanlılık, SQLite, MCP sunucu, release exe. Kullan: yeni uygulama kurulumunda, katman kararında, SQLite göçünde. Kullanma: görsel tasarımda, web/panelde."
-version: "v202612150423"
+description: "Yalnız kullanıcı manuel tetiklerse yükle: Rust/GPUI masaüstü mimarisi: katman, bağımlılık, sidecar, eşzamanlılık, SQLite, MCP, release exe. Kullan: yeni uygulama, katman kararı, SQLite göçü. Kullanma: görsel tasarım, web/panel."
+version: "v202701020103"
 ---
 
 # sp-mimari-masaustu
+
+## Yükleme koşulu
+
+Bu beceri yalnız kullanıcı manuel tetiklediğinde yüklenir: kullanıcı beceriyi adıyla çağırdığında veya açıkça bu alanda çalışma istediğinde. Kullanıcı istemeden, başka bir becerinin önerisi veya `composes` bağımlılığıyla otomatik yüklenmez.
 
 Rust ve GPUI Kit ile geliştirilen yerel çizimli masaüstü uygulamalarının mimari sözleşmesi. Katman, bağımlılık, eşzamanlılık, davranış, hata/gizlilik, SQLite, MCP sunucu desteği, paketleme, derleme ve sürüm artefaktı burada tanımlanır; görsel tasarım ayrı tasarım becerisinin alanıdır.
 

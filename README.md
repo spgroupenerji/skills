@@ -1,11 +1,11 @@
 # SP GROUP Skill Kütüphanesi
 
-SP GROUP projelerinde kullanılan ajan yeteneklerinin (skill) tek deposu. Her yetenek kendi dizininde bir `SKILL.md` dosyasıyla tanımlanır; `description` alanındaki tetikleyicilerle Claude Code, Cursor, Windsurf, Codex CLI, DeepSeek Harness (DSH) ve MCP host platformlarında otomatik yüklenir. Depoya zamanla yeni yetenekler eklenir; katalog ve kurallar bu belgede güncel tutulur.
+SP GROUP projelerinde kullanılan ajan yeteneklerinin (skill) tek deposu. Her yetenek kendi dizininde bir `SKILL.md` dosyasıyla tanımlanır. Yetenekler varsayılan olarak yalnız kullanıcı manuel tetiklediğinde yüklenir; yalnız `sp-google-web-ai`, `sp-gorsel-tedarik` ve `sp-video-tedarik` otomatik tetiklenir. `core/meta.json` içindeki `elIle` alanı bu ayrımı uygular; `description` alanı Claude Code, Cursor, Windsurf, Codex CLI, DeepSeek Harness (DSH) ve MCP host platformlarında tetik ve sınır bilgisini taşır. Depoya zamanla yeni yetenekler eklenir; katalog ve kurallar bu belgede güncel tutulur.
 
 ## Özellikler
 
 - Yetenek başına tek dizin ve tek `SKILL.md`; derleme, paketleme veya servis bağımlılığı yoktur
-- `description` tetikleyicileriyle otomatik yüklenen, platformdan bağımsız yetenek tanımları
+- Manuel tetik varsayılanı ve yalnız üç tedarik/araştırma becerisinde otomatik tetik açık olan platformdan bağımsız yetenek tanımları
 - Tek katalog tablosu ve yeni yetenek ekleme kuralları ile ölçeklenen depo düzeni
 - Sabit beceri/kaynak sayısı varsayımı yoktur; katalog ve kurulum depodaki dizinlerden çalışma anında keşfedilir
 - `core/` çekirdeği: üretilen dizin, çevrimdışı çözümleyici, `doctor` kapıları, bench ölçümü, harness kurulumu ve damga kilitli senkron (bkz. Core bölümü)
@@ -20,19 +20,19 @@ SP GROUP projelerinde kullanılan ajan yeteneklerinin (skill) tek deposu. Her ye
 
 | Yetenek | Sürüm | Kapsam |
 | --- | --- | --- |
-| [`sp-mimari-web-site`](sp-mimari-web-site/SKILL.md) | v202701010326 | Kurumsal tanıtım sitesi mimarisi: PHP tek girişli rota + PJAX, yönetim paneli, SQLite talep deposu, çok dilli sözlük, npm ile Tailwind derlemesi, self-host JS/font, SEO + AI keşif, PWA, git tabanlı dağıtım, release kapıları |
-| [`sp-mimari-web-uygulama`](sp-mimari-web-uygulama/SKILL.md) | v202701010326 | Oturumlu PHP panel mimarisi: istek yaşam döngüsü, katman sınırları, oturum/yetki/CSRF, SSR + Tailwind Standalone CLI + htmx, MySQL, servis, dağıtım |
-| [`sp-mimari-web-spa`](sp-mimari-web-spa/SKILL.md) | v202701010326 | Vite + React SPA + LiteSpeed PHP API mimarisi: kök yayını (kök index.html + public/ derleme çıktısı, kaynak spa/ altında, elle medya assets/ altında), `@tailwindcss/vite`, GitHub kancasıyla git çekme dağıtımı, /api/* → api.php yönlendirmesi, Python veri servisi, same-origin oturum/CSRF, release kapıları |
-| [`sp-mimari-masaustu`](sp-mimari-masaustu/SKILL.md) | v202612150423 | Rust/GPUI masaüstü mimarisi: katman, bağımlılık, eşzamanlılık, davranış, SQLite, MCP sunucu desteği (sidecar/named pipe, loopback HTTP, araç, UI köprüsü, güvenlik), paketleme ve derleme/sürüm artefaktı |
-| [`sp-dizayn-web-uygulama`](sp-dizayn-web-uygulama/SKILL.md) | v202701010326 | Panel/uygulama yapısal tasarımı: kabuk, yoğunluk, Tailwind CSS ilkeleri (saf yerleşik ölçek), tipografi, renk/durum, ikon, bileşen davranışı, erişilebilirlik, Standalone CLI teslimi |
-| [`sp-dizayn-masaustu`](sp-dizayn-masaustu/SKILL.md) | v202612150423 | GPUI masaüstü yapısal tasarımı: tema/token, ölçü, bileşen/ikon, pencere ve durumlar, hareket, erişilebilirlik |
+| [`sp-mimari-web-site`](sp-mimari-web-site/SKILL.md) | v202701020103 | Kurumsal tanıtım sitesi mimarisi: PHP tek girişli rota + PJAX, yönetim paneli, SQLite talep deposu, çok dilli sözlük, npm ile Tailwind derlemesi, self-host JS/font, SEO + AI keşif, PWA, git tabanlı dağıtım, release kapıları; yalnız kullanıcı manuel tetiklediğinde yüklenir |
+| [`sp-mimari-web-uygulama`](sp-mimari-web-uygulama/SKILL.md) | v202701020103 | Oturumlu PHP panel mimarisi: istek yaşam döngüsü, katman sınırları, oturum/yetki/CSRF, SSR + Tailwind Standalone CLI + htmx, MySQL, servis, dağıtım; yalnız kullanıcı manuel tetiklediğinde yüklenir |
+| [`sp-mimari-web-spa`](sp-mimari-web-spa/SKILL.md) | v202701020103 | Vite + React SPA + LiteSpeed PHP API mimarisi: kök yayını (kök index.html + public/ derleme çıktısı, kaynak spa/ altında, elle medya assets/ altında), `@tailwindcss/vite`, GitHub kancasıyla git çekme dağıtımı, /api/* → api.php yönlendirmesi, Python veri servisi, same-origin oturum/CSRF, release kapıları; yalnız kullanıcı manuel tetiklediğinde yüklenir |
+| [`sp-mimari-masaustu`](sp-mimari-masaustu/SKILL.md) | v202701020103 | Rust/GPUI masaüstü mimarisi: katman, bağımlılık, eşzamanlılık, davranış, SQLite, MCP sunucu desteği (sidecar/named pipe, loopback HTTP, araç, UI köprüsü, güvenlik), paketleme ve derleme/sürüm artefaktı; yalnız kullanıcı manuel tetiklediğinde yüklenir |
+| [`sp-dizayn-web-uygulama`](sp-dizayn-web-uygulama/SKILL.md) | v202701020103 | Panel/uygulama yapısal tasarımı: kabuk, yoğunluk, Tailwind CSS ilkeleri (saf yerleşik ölçek), tipografi, renk/durum, ikon, bileşen davranışı, erişilebilirlik, Standalone CLI teslimi; yalnız kullanıcı manuel tetiklediğinde yüklenir |
+| [`sp-dizayn-masaustu`](sp-dizayn-masaustu/SKILL.md) | v202701020103 | GPUI masaüstü yapısal tasarımı: tema/token, ölçü, bileşen/ikon, pencere ve durumlar, hareket, erişilebilirlik; yalnız kullanıcı manuel tetiklediğinde yüklenir |
 | [`sp-zen-dizayn`](sp-zen-dizayn/SKILL.md) | v202612271827 | Apple klasik/ilk iPhone dönemi tasarım felsefesi: sakinlik, az-çok, aktif boşluk, doğal hareket, içeriği öne çıkaran his; yalnız kullanıcı manuel tetiklediğinde yüklenir |
-| [`sp-gorsel-tedarik`](sp-gorsel-tedarik/SKILL.md) | v202701010326 | Ticari güvenli görsel tedariki: pexels/pixabay/unsplash + anahtarsız openverse/wikimedia, tarayıcı yolu (DPR ekran görüntüsü yakalama), Pillow ile WebP + çoklu genişlik + Lanczos büyütme, HTML aday galerisi, lisans ve onay kapısı, srcset, credits.json denetimi |
-| [`sp-video-tedarik`](sp-video-tedarik/SKILL.md) | v202701010326 | Ticari güvenli video tedariki: pexels/pixabay/vimeo/dvids + anahtarsız nasa/wikimedia/loc/internet_archive, tarayıcılı küratörlü kaynaklar (mixkit/coverr), FFmpeg ile sessiz/HDR/deinterlace/faststart kodlama, poster + hibrit sahne kesmeli 12 karelik denetim, AI filtresi, Flickr/DVIDS/Mixkit lisans kapıları, sha256 bütünlük ve ses akışı denetimi, credits.json |
-| [`sp-google-web-ai`](sp-google-web-ai/SKILL.md) | v202701010326 | Google Web AI (AI Modu) ile tarayıcı araştırması: yeni sohbette Carbon (dosya ekliyken Helium) model seçimi, hazır sinyali bekleme, yanıt kabı ve kaynak bağlantılarının çıkarılması, ortam araç yüzeyine uyarlanan tarayıcı rol paylaşımı (günlük akış + derin teşhis) |
+| [`sp-gorsel-tedarik`](sp-gorsel-tedarik/SKILL.md) | v202701010326 | Ticari güvenli görsel tedariki: pexels/pixabay/unsplash + anahtarsız openverse/wikimedia, tarayıcı yolu (DPR ekran görüntüsü yakalama), Pillow ile WebP + çoklu genişlik + Lanczos büyütme, HTML aday galerisi, lisans ve onay kapısı, srcset, credits.json denetimi; otomatik tetiklenir |
+| [`sp-video-tedarik`](sp-video-tedarik/SKILL.md) | v202701010326 | Ticari güvenli video tedariki: pexels/pixabay/vimeo/dvids + anahtarsız nasa/wikimedia/loc/internet_archive, tarayıcılı küratörlü kaynaklar (mixkit/coverr), FFmpeg ile sessiz/HDR/deinterlace/faststart kodlama, poster + hibrit sahne kesmeli 12 karelik denetim, AI filtresi, Flickr/DVIDS/Mixkit lisans kapıları, sha256 bütünlük ve ses akışı denetimi, credits.json; otomatik tetiklenir |
+| [`sp-google-web-ai`](sp-google-web-ai/SKILL.md) | v202701010326 | Google Web AI (AI Modu) ile tarayıcı araştırması: yeni sohbette Carbon (dosya ekliyken Helium) model seçimi, hazır sinyali bekleme, yanıt kabı ve kaynak bağlantılarının çıkarılması, ortam araç yüzeyine uyarlanan tarayıcı rol paylaşımı (günlük akış + derin teşhis); otomatik tetiklenir |
 | [`sp-kutuphane-ara`](sp-kutuphane-ara/SKILL.md) | v202701010504 | Geliştirme öncesi ekosistem araştırması ve build-vs-adopt analizi: tekerlek tespiti, proje bağlamı tarama, güncel kaynak araştırması, kanıt merdiveni, uygunluk/anti-fit matrisi, 6'lı karar taksonomisi (mevcut kullan, hazır kullan, satın al, çatalla/birleştir, sıfırdan yaz, kanıt yetersiz), BUILD kapısı, proje kökündeki `sp-kutuphane-ara.md` dosyasına hızlı seçim tablosu ve araştırma kayıtları işleme; yalnız kullanıcı manuel tetiklediğinde yüklenir |
 
-Yeni yetenek eklendiğinde bu tabloya satır eklenir; sabit bir beceri sayısı varsayılmaz. Tablo elle güncellenir; `doctor` katalogla dizinleri karşılaştırır, kurulum ve doğrulama sayıyı çalışma anında okur.
+Yeni yetenek eklendiğinde bu tabloya satır eklenir; sabit bir beceri sayısı varsayılmaz. Tablo elle güncellenir; `doctor` katalogla dizinleri karşılaştırır, kurulum ve doğrulama sayıyı çalışma anında okur. Manuel/otomatik ayrımı `core/meta.json` `elIle` alanıyla yürür; otomatik tetik yalnız `sp-google-web-ai`, `sp-gorsel-tedarik` ve `sp-video-tedarik` için açıktır, diğer tüm beceriler manueldir.
 
 ## Kurulum
 
@@ -142,7 +142,7 @@ sp-skills sync --surum <önceki-damga>
 
 ## Kullanım
 
-Yetenekler `description` alanındaki tetikleyicilere göre otomatik yüklenir; manuel tetik şartı taşıyan beceriler yalnız kullanıcı çağırdığında yüklenir. Hook'lu ortamda (OpenCode plugin, Claude Code hook) çekirdek her turda pointer-only öneri bloğu enjekte eder. Hook'suz ortamda ajan isterse CLI ile sorar:
+Beceriler varsayılan olarak yalnız kullanıcı manuel tetiklediğinde yüklenir (`core/meta.json` `elIle: true`); yalnız `sp-google-web-ai`, `sp-gorsel-tedarik` ve `sp-video-tedarik` otomatik tetiklenir. Hook'lu ortamda (OpenCode plugin, Claude Code hook) çekirdek her turda pointer-only öneri bloğu enjekte eder; manuel beceriler için öneri yalnız kullanıcı mesajı beceri adını açıkça taşıdığında çıkar. Hook'suz ortamda ajan isterse CLI ile sorar:
 
 ```powershell
 node core/sp-core.mjs resolve --text "<kullanıcı mesajı>"
@@ -154,19 +154,19 @@ DSH için ajan yönergesine (AGENTS.md) şu 3 satır eklenir:
 ```markdown
 Skill seçimi gerekiyorsa önce çalıştır: node "<skills-dizini>/core/sp-core.mjs" resolve --text "<kullanıcı mesajı>"
 Çıktıdaki önerileri description eşleşmesiyle birlikte değerlendir; boş çıktı skill'siz devam demektir.
-Kullanıcı skill adını açıkça yazarsa öneri aralığına bakmadan o skill'i yükle.
+Kullanıcı skill adını açıkça yazarsa öneri aralığına bakmadan o skill'i yükle; manuel beceriler yalnız böyle yüklenir.
 ```
 
 Örnek birlikte yüklemeler:
 
-- `sp-mimari-web-uygulama` + `sp-dizayn-web-uygulama`: yeni panel modülü, oturum/yetki akışı veya panel ekranı tasarımında birlikte yüklenir; mimari ve yapısal tasarımı ayırır.
-- `sp-mimari-web-site`: kurumsal/tanıtım sitesi işlerinde PHP tek girişli mimari, npm ile Tailwind derlemesi, çok dillilik, SEO ve AI keşif, lead formu güvenliği, hafif yönetim paneli, PWA ve dağıtımı kapsar; tam panel uygulaması ve yalnız tasarım işi bu becerinin dışındadır.
-- `sp-mimari-masaustu` + `sp-dizayn-masaustu`: Rust/GPUI masaüstü uygulamasında mimari (derleme/sürüm dahil) ve arayüz işlerini ayırır.
-- `sp-mimari-web-spa` + `sp-dizayn-web-uygulama`: Vite + React SPA + PHP API hedefinde mimari ve yapısal tasarımı ayırır; SSR panel hedefiyle karıştırılmaz.
+- `sp-mimari-web-uygulama` + `sp-dizayn-web-uygulama`: ikisi de manueldir; kullanıcı iki beceriyi açıkça çağırdığında yeni panel modülü, oturum/yetki akışı veya panel ekranı tasarımında birlikte yüklenir; mimari ve yapısal tasarımı ayırır.
+- `sp-mimari-web-site`: kurumsal/tanıtım sitesi işlerinde PHP tek girişli mimari, npm ile Tailwind derlemesi, çok dillilik, SEO ve AI keşif, lead formu güvenliği, hafif yönetim paneli, PWA ve dağıtımı kapsar; tam panel uygulaması ve yalnız tasarım işi bu becerinin dışındadır; yalnız kullanıcı manuel tetiklediğinde yüklenir.
+- `sp-mimari-masaustu` + `sp-dizayn-masaustu`: ikisi de manueldir; kullanıcı iki beceriyi açıkça çağırdığında Rust/GPUI masaüstü uygulamasında mimari (derleme/sürüm dahil) ve arayüz işlerini ayırır.
+- `sp-mimari-web-spa` + `sp-dizayn-web-uygulama`: ikisi de manueldir; kullanıcı iki beceriyi açıkça çağırdığında Vite + React SPA + PHP API hedefinde mimari ve yapısal tasarımı ayırır; SSR panel hedefiyle karıştırılmaz.
 - `sp-zen-dizayn`: yalnız kullanıcı manuel tetiklediğinde yüklenir; Apple'ın klasik dönem hissini felsefe olarak yükler, tasarımı bu yöne çeker, yaratıcılığı kısıtlamaz. Yapısal/teknik uygulama istendiğinde platform becerileri kullanılır. Ayrıntı [SKILL.md](sp-zen-dizayn/SKILL.md) dosyasındadır.
-- `sp-gorsel-tedarik`: site/uygulama/video için ticari kullanımı güvenli görseli lisanslı kaynaklardan (pexels, pixabay, unsplash, openverse, wikimedia) veya tarayıcı yolundan seçer, Pillow ile WebP/çoklu genişlik/Lanczos büyütme ve DPR'lı ekran görüntüsü üretir, aday galerisi ve renk/WCAG analizi sunar, lisans/onay kaydını credits.json'da tutar; site/uygulama işleriyle birlikte yüklenir. Ayrıntı [SKILL.md](sp-gorsel-tedarik/SKILL.md) dosyasındadır.
-- `sp-video-tedarik`: stok/arşiv videoyu ticari güvenli lisans kapılarıyla (kamu-mali/serbest-ticari; AI üretimi, Mixkit Restricted, DVIDS feragatnamesi, Flickr ticari anahtar) arar, indirir, FFmpeg ile sessize alır/optimize eder (HDR tonemap, deinterlace, even-scale, faststart), poster ve hibrit sahne-kesmeli denetim karesi üretir, sha256 ve gerçek ses akışı doğrulamasıyla onaylar; credits.json tutar. Ayrıntı [SKILL.md](sp-video-tedarik/SKILL.md) dosyasındadır.
-- `sp-google-web-ai`: kullanıcı "Google Web AI ile araştır" dediğinde oturumlu tarayıcıda AI Modu'nu açar; Carbon (dosya ekliyken Helium) ile sorar, yanıtı ve kaynakları getirir. Ayrıntı [SKILL.md](sp-google-web-ai/SKILL.md) dosyasındadır.
+- `sp-gorsel-tedarik`: site/uygulama/video için ticari kullanımı güvenli görseli lisanslı kaynaklardan (pexels, pixabay, unsplash, openverse, wikimedia) veya tarayıcı yolundan seçer, Pillow ile WebP/çoklu genişlik/Lanczos büyütme ve DPR'lı ekran görüntüsü üretir, aday galerisi ve renk/WCAG analizi sunar, lisans/onay kaydını credits.json'da tutar; site/uygulama işleriyle birlikte otomatik tetiklenir. Ayrıntı [SKILL.md](sp-gorsel-tedarik/SKILL.md) dosyasındadır.
+- `sp-video-tedarik`: stok/arşiv videoyu ticari güvenli lisans kapılarıyla (kamu-mali/serbest-ticari; AI üretimi, Mixkit Restricted, DVIDS feragatnamesi, Flickr ticari anahtar) arar, indirir, FFmpeg ile sessize alır/optimize eder (HDR tonemap, deinterlace, even-scale, faststart), poster ve hibrit sahne-kesmeli denetim karesi üretir, sha256 ve gerçek ses akışı doğrulamasıyla onaylar; credits.json tutar; otomatik tetiklenir. Ayrıntı [SKILL.md](sp-video-tedarik/SKILL.md) dosyasındadır.
+- `sp-google-web-ai`: kullanıcı "Google Web AI ile araştır" dediğinde oturumlu tarayıcıda AI Modu'nu açar; Carbon (dosya ekliyken Helium) ile sorar, yanıtı ve kaynakları getirir; otomatik tetiklenir. Ayrıntı [SKILL.md](sp-google-web-ai/SKILL.md) dosyasındadır.
 - `sp-kutuphane-ara`: yalnız kullanıcı manuel tetiklediğinde yüklenir; yeni bir özellik/modül/araç kurmadan önce hazır kütüphane, açık kaynak proje, ticari ürün veya native çözümleri canlı kaynaklardan araştırır, her aday için nerede uygun / nerede uygun değil analizini kanıt düzeyiyle ve kesin değerlerle sunar, tek bir karar önerir (mevcut kullan / hazır kullan / satın al / çatalla-birleştir / sıfırdan yaz / kanıt yetersiz) ve sonucu proje kökündeki `sp-kutuphane-ara.md` dosyasına hızlı seçim tablosu + araştırma kaydı olarak işler; kullanıcı onayı olmadan paket kurmaz veya kod yazmaz. Ayrıntı [SKILL.md](sp-kutuphane-ara/SKILL.md) dosyasındadır.
 
 ## Yeni Yetenek Ekleme
@@ -190,6 +190,7 @@ DSH yalnız `name` ve `description` alanlarını okur; `description` katalogda 5
 6. Araç kullanım mekaniğini ve kurulumu yazma: yalnızca araç rolünü ve doğrulama hedefini belirt; çağrı protokolünü, fonksiyon adlarını, parametreleri ve "varsayılan ortamda şu araç kuruludur" türü varsayımları ajanın çalışma zamanına bırak. Araç yüzeyi çalışma anında çözülür: ortamda o rol için sarmalayıcı/adaptasyon varsa tek yüzey odur; yoksa ortamın eşdeğer aracı kullanılır; araç yokluğu durum/yardım denetimi yapılmadan bildirilmez. Böylece aynı beceri farklı makinelerde ve ajanlarda aynı sonucu verir.
 7. Teslim öncesi Doğrulama bölümündeki komutları çalıştırın.
 8. Beceriye sürüm/API/davranış iddiası, SRI değeri veya EOL tarihi gömmeyin; "çalışma anında context7 veya resmî kaynaktan doğrula" kuralı yazın. Araç seçimi görev türüne ve role göredir; tarayıcı işlerinde günlük akış (snapshot-öncelikli) ve derin teşhis (sayfa içi betik, DOM, konsol/ağ) aynı oturumu paylaşan iki rol olarak tanımlanır ve ekran görüntüsü son çaredir; zorunlu taban araçlarını ve erişim hatasında tanı, basit çözüm, çözülemezse işe başlamadan bildirim kuralını anayasa §4'e atıfla verin.
+9. Yeni beceriler varsayılan olarak manuel tetiklenir (`core/meta.json` `elIle: true`); otomatik tetik yalnız kullanıcının açık talimatıyla ve gerekçesiyle eklenir. Manuel becerinin `description` alanı `Yalnız kullanıcı manuel tetiklerse yükle:` önekiyle başlar ve gövdesinde `## Yükleme koşulu` bölümü bulunur.
 
 ## Depo Yapısı
 
@@ -225,7 +226,7 @@ Seviyeler: `0` yalnız CLI/dizin (hook yok), `1` pointer-only öneri bloğu (var
 | Codex | CLI + hook komutu basılır | Hook biçimi ve `~/.codex/skills` yolu doğrulanmalı |
 | DSH ve diğerleri | CLI + ajan yönergesi snippet'i | DSH davranışı bu README'deki mevcut kurala göre; resmî dokümandan doğrulanmalı |
 
-Ölçüm özeti (tahmini token, karakter/4): başlangıç açıklama toplamı 1.043 → 609. Bench: dev %100 doğru/%30 yanlış, heldout %74/%23 (baz çizgisi dev %100/%76, heldout %96/%81); hüküm seviye 1. Ayrıntı ve yöntem: [core/bench/README.md](core/bench/README.md). Tasarım belgesi depoya girmez; yerelde `md/superpowers/specs/` altında tutulur.
+Ölçüm özeti (tahmini token, karakter/4): başlangıç açıklama toplamı 1.043 → 626. Bench: dev %100 doğru/%3 yanlış, heldout %96/%0 (baz çizgisi dev %100/%89, heldout %100/%85); hüküm seviye 1. Ayrıntı ve yöntem: [core/bench/README.md](core/bench/README.md). Tasarım belgesi depoya girmez; yerelde `md/superpowers/specs/` altında tutulur.
 
 ## Güvenlik
 

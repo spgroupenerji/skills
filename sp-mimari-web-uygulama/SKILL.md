@@ -1,10 +1,14 @@
 ---
 name: sp-mimari-web-uygulama
-description: "Oturumlu rol tabanlı PHP panel mimarisi: oturum/yetki/CSRF, katman sınırları, SSR + htmx, MySQL. Kullan: yeni panel modülünde, yetki akışında. Kullanma: statik tanıtım sitesinde, Vite SPA işinde."
-version: "v202701010326"
+description: "Yalnız kullanıcı manuel tetiklerse yükle: Oturumlu rol tabanlı PHP panel mimarisi: oturum/yetki/CSRF, katman sınırları, SSR + htmx, MySQL. Kullan: yeni panel modülü, yetki akışı. Kullanma: statik site, Vite SPA."
+version: "v202701020103"
 ---
 
 # sp-mimari-web-uygulama
+
+## Yükleme koşulu
+
+Bu beceri yalnız kullanıcı manuel tetiklediğinde yüklenir: kullanıcı beceriyi adıyla çağırdığında veya açıkça bu alanda çalışma istediğinde. Kullanıcı istemeden, başka bir becerinin önerisi veya `composes` bağımlılığıyla otomatik yüklenmez.
 
 Oturumlu, rol tabanlı PHP panel uygulamalarının mimari sözleşmesi. Varsayılan mod geliştirmedir: derleme yok, her mikro değişiklikte tam kapı yok; güvenlik, erişilebilirlik, veri bütünlüğü ve sır yönetimi her modda değişmezdir. Statik site mimarisi, estetik dil ve yapısal UI tasarımı kapsam dışıdır; yapısal tasarım sp-dizayn-web-uygulama, estetik dil sp-zen-dizayn alanındadır.
 

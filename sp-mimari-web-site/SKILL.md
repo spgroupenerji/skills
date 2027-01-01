@@ -1,10 +1,14 @@
 ---
 name: sp-mimari-web-site
-description: "Kurumsal site: PHP tek girişli rota + PJAX, panel, SQLite talep, çok dilli sözlük, Tailwind derlemesi, self-host JS/font, SEO/AI keşif, PWA, git dağıtımı. Kullan: kurumsal site kurulumu, yayın. Kullanma: tam panel, SPA, yalnız tasarım."
-version: "v202701010326"
+description: "Yalnız kullanıcı manuel tetiklerse yükle: Kurumsal site: PHP tek girişli rota + PJAX, panel, SQLite talep, çok dilli sözlük, Tailwind, self-host JS/font, SEO/AI, PWA, git dağıtımı. Kullan: kurumsal site, yayın. Kullanma: tam panel, SPA."
+version: "v202701020103"
 ---
 
 # sp-mimari-web-site
+
+## Yükleme koşulu
+
+Bu beceri yalnız kullanıcı manuel tetiklediğinde yüklenir: kullanıcı beceriyi adıyla çağırdığında veya açıkça bu alanda çalışma istediğinde. Kullanıcı istemeden, başka bir becerinin önerisi veya `composes` bağımlılığıyla otomatik yüklenmez.
 
 Herkese açık kurumsal tanıtım sitesinin PHP mimarisi: tek giriş noktası, sunucuda üretilen içerik, hafif yönetim paneli, çok dil katmanı ve SEO keşif yüzeyi. Canlı referans uygulamanın güncel yapı haritası `references/yapi.md` dosyasındadır; kaynak kod tek doğruluk kaynağıdır, belgeyle çelişirse kod geçerlidir.
 

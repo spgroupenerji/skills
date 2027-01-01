@@ -1,10 +1,14 @@
 ---
 name: sp-dizayn-masaustu
-description: "GPUI masaüstü arayüzünün yapısal tasarımı: tema tokenları, erişilebilirlik. Kullan: GPUI arayüzü kurarken, masaüstü pencere yerleşiminde, bileşen durumu belirlerken. Kullanma: yalnız estetik tarifinde, yalnız Rust mimarisinde."
-version: "v202612150423"
+description: "Yalnız kullanıcı manuel tetiklerse yükle: GPUI masaüstü arayüzünün yapısal tasarımı: tema tokenları, erişilebilirlik. Kullan: GPUI arayüzü, pencere yerleşimi, bileşen durumları. Kullanma: salt estetik, salt Rust mimarisi."
+version: "v202701020103"
 ---
 
 # sp-dizayn-masaustu
+
+## Yükleme koşulu
+
+Bu beceri yalnız kullanıcı manuel tetiklediğinde yüklenir: kullanıcı beceriyi adıyla çağırdığında veya açıkça bu alanda çalışma istediğinde. Kullanıcı istemeden, başka bir becerinin önerisi veya `composes` bağımlılığıyla otomatik yüklenmez.
 
 GPUI masaüstü arayüzünün yapısal tasarımı: tema token disiplini, ölçü ve tipografi, platform bileşen ve ikon kullanımı, pencere ve yerleşim durumları, hareket, erişilebilirlik ve Türkçe metin. Beceri yapıyı ve davranışı kurar; estetik dil (renk/boşluk/tipografi hissi, materyal, derinlik, hareket karakteri) sp-zen-dizayn alanıdır ve orada aranır.
 

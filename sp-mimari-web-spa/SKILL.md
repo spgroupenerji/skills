@@ -1,10 +1,14 @@
 ---
 name: sp-mimari-web-spa
-description: "Vite + React SPA, LiteSpeed PHP REST API mimarisi: kök yayını, /api yönlendirmesi, Python veri servisi, CSRF, sözleşme-önce API. Kullan: React SPA + PHP API kurulumunda. Kullanma: SSR panelde, statik sitede."
-version: "v202701010326"
+description: "Yalnız kullanıcı manuel tetiklerse yükle: Vite + React SPA, LiteSpeed PHP REST API mimarisi: kök yayını, /api yönlendirmesi, Python veri servisi, CSRF, sözleşme-önce API. Kullan: React SPA + PHP API. Kullanma: SSR panel, statik site."
+version: "v202701020103"
 ---
 
 # sp-mimari-web-spa
+
+## Yükleme koşulu
+
+Bu beceri yalnız kullanıcı manuel tetiklediğinde yüklenir: kullanıcı beceriyi adıyla çağırdığında veya açıkça bu alanda çalışma istediğinde. Kullanıcı istemeden, başka bir becerinin önerisi veya `composes` bağımlılığıyla otomatik yüklenmez.
 
 Vite ile derlenen React SPA, LiteSpeed üzerinde PHP REST API ve aynı sunucudaki Python arka plan veri servisinin sözleşmesi: istemci yönlendirme, kökten yayınlanan derleme çıktısı, git kancasıyla otomatik dağıtım, aynı origin güvenlik, sözleşme-önce API, servis yaşam döngüsü ve mevcut sistemle süreklilik. Varsayılan mod geliştirmedir; güvenlik, erişilebilirlik, veri bütünlüğü ve sır yönetimi her modda değişmezdir.
 

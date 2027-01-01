@@ -191,24 +191,34 @@ test('acik isimlendirme kapiyi bypass eder', () => {
 
 test('buyuk İ/I içeren mesaj dogru skilli bulur', () => {
   const indeks = indeksiKur('.')
-  const r = yetenekCoz(indeks, 'İSTANBUL PANELİ için oturum akışı kur')
-  assert.ok(r.oneri.some((o) => o.id === 'sp-mimari-web-uygulama'))
+  const r = yetenekCoz(indeks, "İSTANBUL'DA TELİFSİZ GÖRSEL BUL")
+  assert.ok(r.oneri.some((o) => o.id === 'sp-gorsel-tedarik'))
 })
 
 test('olumsuz tetik yanlis skilli eler ama dogruyu elemez', () => {
   const indeks = indeksiKur('.')
-  const r = yetenekCoz(indeks, 'tanıtım sitesi paneli değil, oturumlu panel modülü kur')
+  const r = yetenekCoz(indeks, 'AI görsel üretimi istemiyorum, stok video tedarik et')
   const idler = r.oneri.map((o) => o.id)
-  assert.ok(!idler.includes('sp-mimari-web-site'), idler.join(','))
-  assert.ok(idler.includes('sp-mimari-web-uygulama'), idler.join(','))
+  assert.ok(!idler.includes('sp-gorsel-tedarik'), idler.join(','))
+  assert.ok(idler.includes('sp-video-tedarik'), idler.join(','))
 })
 
 test('elIle skill otomatik onerilmez, isimle bypass edilir', () => {
   const indeks = indeksiKur('.')
   const genel = yetenekCoz(indeks, 'sade sakin az çok kuralıyla bir his istiyorum')
   assert.ok(!genel.oneri.some((o) => o.id === 'sp-zen-dizayn'))
+  const panel = yetenekCoz(indeks, 'oturumlu panel modülü ve yetki akışı')
+  assert.ok(!panel.oneri.some((o) => o.id === 'sp-mimari-web-uygulama'))
   const isimli = yetenekCoz(indeks, 'sp-zen-dizayn kullan')
   assert.ok(isimli.oneri.some((o) => o.id === 'sp-zen-dizayn'))
+  const panelIsimli = yetenekCoz(indeks, 'sp-mimari-web-uygulama ile panel modülü')
+  assert.ok(panelIsimli.oneri.some((o) => o.id === 'sp-mimari-web-uygulama'))
+})
+
+test('manuel matris: uc beceri otomatik, digerleri elIle', () => {
+  const indeks = indeksiKur('.')
+  const otomatik = new Set(['sp-google-web-ai', 'sp-gorsel-tedarik', 'sp-video-tedarik'])
+  for (const s of indeks.skilller) assert.equal(s.elIle, !otomatik.has(s.id), s.id)
 })
 
 test('zayif eslesmede oneri bos', () => {
@@ -217,9 +227,9 @@ test('zayif eslesmede oneri bos', () => {
 })
 
 test('resolve CLI metinle oneri basar, metinsiz 2 ile cikar', () => {
-  const a = spawnSync(process.execPath, ['core/sp-core.mjs', 'resolve', '--text', 'oturumlu panel modülü ve yetki akışı'], { encoding: 'utf8' })
+  const a = spawnSync(process.execPath, ['core/sp-core.mjs', 'resolve', '--text', 'stok video tedarik et, sessize al'], { encoding: 'utf8' })
   assert.equal(a.status, 0, a.stdout + a.stderr)
-  assert.match(a.stdout, /sp-mimari-web-uygulama/)
+  assert.match(a.stdout, /sp-video-tedarik/)
   const b = spawnSync(process.execPath, ['core/sp-core.mjs', 'resolve'], { encoding: 'utf8' })
   assert.equal(b.status, 2)
   const c = spawnSync(process.execPath, ['core/sp-core.mjs', 'resolve', '--text', 'teşekkürler', '--json'], { encoding: 'utf8' })
@@ -251,20 +261,44 @@ test('doctor meta bilinmeyen hedefi ve donguyu yakalar', () => {
 })
 
 test('seviye2 composes bagimliligini pointer olarak ekler, govde sizdirmaz', () => {
-  const indeks = indeksiKur('.')
-  const r = yetenekCoz(indeks, 'htmx ile yetki akışı katmanlarını çıkar', { seviye: 2 })
-  assert.ok(r.oneri.some((o) => o.id === 'sp-mimari-web-uygulama'))
-  assert.ok(r.bagimliliklar.some((b) => b.id === 'sp-dizayn-web-uygulama' && b.kimden === 'sp-mimari-web-uygulama'))
-  assert.match(r.blok, /gerekir: sp-dizayn-web-uygulama/)
-  const govdeSatiri = readFileSync('sp-mimari-web-uygulama/SKILL.md', 'utf8')
-    .split('---').slice(2).join('---')
-    .split('\n').map((s) => s.trim()).find((s) => s.length > 60)
-  assert.ok(govdeSatiri && !r.blok.includes(govdeSatiri))
+  const govdeSatiri = 'B'.repeat(80)
+  const kayit = (id, aciklama, composes, elIle = false) => ({
+    id, ad: id, aciklama, surum: '', yol: `${id}/SKILL.md`,
+    tetikler: id === 'sp-a' ? ['alfa'] : [], olumsuzTetikler: [], composes, elIle,
+  })
+  const indeks = {
+    skilller: [
+      kayit('sp-a', govdeSatiri, [{ skill: 'sp-b', mode: 'required' }]),
+      kayit('sp-b', 'beta', []),
+    ],
+  }
+  const r = yetenekCoz(indeks, 'alfa', { seviye: 2 })
+  assert.ok(r.oneri.some((o) => o.id === 'sp-a'))
+  assert.ok(r.bagimliliklar.some((b) => b.id === 'sp-b' && b.kimden === 'sp-a'))
+  assert.match(r.blok, /gerekir: sp-b/)
+  assert.ok(!r.blok.includes(govdeSatiri))
+})
+
+test('seviye2 elIle bagimliligi otomatik eklemez', () => {
+  const kayit = (id, composes, elIle = false) => ({
+    id, ad: id, aciklama: '', surum: '', yol: `${id}/SKILL.md`,
+    tetikler: id === 'sp-a' ? ['alfa'] : [], olumsuzTetikler: [], composes, elIle,
+  })
+  const indeks = {
+    skilller: [
+      kayit('sp-a', [{ skill: 'sp-b', mode: 'required' }]),
+      kayit('sp-b', [], true),
+    ],
+  }
+  const r = yetenekCoz(indeks, 'alfa', { seviye: 2 })
+  assert.ok(r.oneri.some((o) => o.id === 'sp-a'))
+  assert.deepEqual(r.bagimliliklar, [])
+  assert.doesNotMatch(r.blok, /gerekir: sp-b/)
 })
 
 test('seviye1 bagimlilik eklemez ama blok birincilleri tasir', () => {
   const indeks = indeksiKur('.')
-  const r = yetenekCoz(indeks, 'htmx ile yetki akışı katmanlarını çıkar', { seviye: 1 })
+  const r = yetenekCoz(indeks, 'sp-mimari-web-uygulama ile htmx yetki akışı katmanlarını çıkar', { seviye: 1 })
   assert.deepEqual(r.bagimliliklar, [])
   assert.match(r.blok, /sp-mimari-web-uygulama \(yol: sp-mimari-web-uygulama\/SKILL\.md\)/)
   assert.doesNotMatch(r.blok, /gerekir:/)
@@ -287,7 +321,7 @@ test('composes dongusu sonsuza girmez ve tekillestirir', () => {
 
 test('goruldu kümesindeki skill tekrar onerilmez', () => {
   const indeks = indeksiKur('.')
-  const metin = 'oturumlu panel modülü kur'
+  const metin = 'stok video tedarik et'
   const ilk = yetenekCoz(indeks, metin)
   const id = ilk.oneri[0].id
   const ikinci = yetenekCoz(indeks, metin, { goruldu: new Set([id]) })
@@ -295,8 +329,17 @@ test('goruldu kümesindeki skill tekrar onerilmez', () => {
 })
 
 test('blok butcesi bagimliligi dusurur, birincili dusurmez', () => {
-  const indeks = indeksiKur('.')
-  const metin = 'htmx ile yetki akışı katmanlarını çıkar'
+  const kayit = (id, composes) => ({
+    id, ad: id, aciklama: '', surum: '', yol: `${id}/SKILL.md`,
+    tetikler: id === 'sp-a' ? ['alfa'] : [], olumsuzTetikler: [], composes, elIle: false,
+  })
+  const indeks = {
+    skilller: [
+      kayit('sp-a', [{ skill: 'sp-b', mode: 'required' }]),
+      kayit('sp-b', []),
+    ],
+  }
+  const metin = 'alfa'
   assert.equal(yetenekCoz(indeks, metin, { seviye: 2 }).bagimliliklar.length, 1)
   const r = yetenekCoz(indeks, metin, { seviye: 2, blokUst: 10 })
   assert.deepEqual(r.bagimliliklar, [])
@@ -417,25 +460,25 @@ test('hook CLI bozuk stdin ile 0 ve bos cikti verir', () => {
 
 test('hook CLI claude zarfi ve oturum tekrar engeli calisir', () => {
   const ev = mkdtempSync(join(tmpdir(), 'spcore-ev-'))
-  const girdi = JSON.stringify({ prompt: 'oturumlu panel modülü kur', session_id: 'calisma-1', cwd: '.' })
+  const girdi = JSON.stringify({ prompt: 'stok video tedarik et', session_id: 'calisma-1', cwd: '.' })
   const env = { ...process.env, USERPROFILE: ev, HOME: ev }
   const a = spawnSync(process.execPath, ['core/sp-core.mjs', 'hook', '--harness', 'claude', '--root', '.'], { encoding: 'utf8', input: girdi, env })
   assert.equal(a.status, 0, a.stderr)
-  assert.match(JSON.parse(a.stdout).hookSpecificOutput.additionalContext, /sp-mimari-web-uygulama/)
+  assert.match(JSON.parse(a.stdout).hookSpecificOutput.additionalContext, /sp-video-tedarik/)
   const b = spawnSync(process.execPath, ['core/sp-core.mjs', 'hook', '--harness', 'claude', '--root', '.'], { encoding: 'utf8', input: girdi, env })
   assert.equal(b.status, 0, b.stderr)
-  assert.doesNotMatch(b.stdout, /sp-mimari-web-uygulama \(yol:/)
+  assert.doesNotMatch(b.stdout, /sp-video-tedarik \(yol:/)
 })
 
 test('baglamOlayiniIsle son kullanici metninden blok uretir ve tekrar engeller', () => {
   const indeks = indeksiKur('.')
   const durum = oturumDurumuYarat()
   const coz = (metin, goruldu) => yetenekCoz(indeks, metin, { seviye: 1, goruldu })
-  const olay = { messages: [{ role: 'assistant', content: 'onceki' }, { role: 'user', content: 'oturumlu panel modülü kur' }], sessionID: 's1' }
+  const olay = { messages: [{ role: 'assistant', content: 'onceki' }, { role: 'user', content: 'stok video tedarik et' }], sessionID: 's1' }
   const blok = baglamOlayiniIsle(olay, durum, coz)
-  assert.match(blok, /sp-mimari-web-uygulama \(yol:/)
+  assert.match(blok, /sp-video-tedarik \(yol:/)
   const ikinci = baglamOlayiniIsle(olay, durum, coz)
-  assert.ok(!ikinci || !ikinci.includes('sp-mimari-web-uygulama (yol:'))
+  assert.ok(!ikinci || !ikinci.includes('sp-video-tedarik (yol:'))
 })
 
 test('baglamOlayiniIsle kullanici metni yoksa null doner', () => {
@@ -463,10 +506,10 @@ test('plugin V2 context hook kaydeder ve sisteme blok ekler', async () => {
   const ctx = v2CtxKur()
   await SpCorePlugin(ctx, { evDizini: pluginEvKur() })
   assert.equal(ctx.ad, 'context')
-  const olay = { system: [], messages: [{ role: 'user', content: 'oturumlu panel modülü kur' }], sessionID: 'px1' }
+  const olay = { system: [], messages: [{ role: 'user', content: 'stok video tedarik et' }], sessionID: 'px1' }
   ctx.geri(olay)
   assert.equal(olay.system.length, 1)
-  assert.match(olay.system[0].text, /sp-mimari-web-uygulama/)
+  assert.match(olay.system[0].text, /sp-video-tedarik/)
 })
 
 test('plugin V1 dususunde transform hook nesnesi doner', async () => {
@@ -474,9 +517,9 @@ test('plugin V1 dususunde transform hook nesnesi doner', async () => {
   const fn = donus['experimental.chat.system.transform']
   assert.equal(typeof fn, 'function')
   const cikti = { system: [] }
-  await fn({ messages: [{ role: 'user', content: 'oturumlu panel modülü kur' }], sessionID: 'px2' }, cikti)
+  await fn({ messages: [{ role: 'user', content: 'stok video tedarik et' }], sessionID: 'px2' }, cikti)
   assert.equal(cikti.system.length, 1)
-  assert.match(String(cikti.system[0].text ?? cikti.system[0]), /sp-mimari-web-uygulama/)
+  assert.match(String(cikti.system[0].text ?? cikti.system[0]), /sp-video-tedarik/)
 })
 
 test('plugin bozuk ctx ile patlamadan yalnizca nesne doner', async () => {
@@ -704,31 +747,31 @@ test('doctor derin referans yolunu hata sayar', () => {
 
 test('negasyonlu daldaki ifade veto etmez, dogru skill onerilir', () => {
   const indeks = indeksiKur('.')
-  const a = yetenekCoz(indeks, 'react spa değil, php oturumlu panel kur').oneri.map((o) => o.id)
-  assert.ok(a.includes('sp-mimari-web-uygulama'), a.join(','))
-  assert.ok(!a.includes('sp-mimari-web-spa'), a.join(','))
-  const b = yetenekCoz(indeks, 'masaüstü uygulaması değil, tanıtım sitesi kur').oneri.map((o) => o.id)
-  assert.ok(b.includes('sp-mimari-web-site'), b.join(','))
-  assert.ok(!b.includes('sp-mimari-masaustu'), b.join(','))
+  const a = yetenekCoz(indeks, 'ai video değil, stok fotoğraf bul').oneri.map((o) => o.id)
+  assert.ok(a.includes('sp-gorsel-tedarik'), a.join(','))
+  assert.ok(!a.includes('sp-video-tedarik'), a.join(','))
+  const b = yetenekCoz(indeks, 'stok fotoğraf değil, stok video tedarik et').oneri.map((o) => o.id)
+  assert.ok(b.includes('sp-video-tedarik'), b.join(','))
+  assert.ok(!b.includes('sp-gorsel-tedarik'), b.join(','))
 })
 
-test('literal İ focus vakasi panel onerir', () => {
+test('literal İ focus vakasi gorsel tedarik onerir', () => {
   const indeks = indeksiKur('.')
-  const idler = yetenekCoz(indeks, "İstanbul'da PANEL kuracağım").oneri.map((o) => o.id)
-  assert.ok(idler.includes('sp-mimari-web-uygulama'), idler.join(','))
+  const idler = yetenekCoz(indeks, "İSTANBUL'DA STOK FOTOĞRAF BUL").oneri.map((o) => o.id)
+  assert.ok(idler.includes('sp-gorsel-tedarik'), idler.join(','))
 })
 
-test('ascii turkce tanitim sitesini bulur', () => {
+test('ascii turkce gorsel tedarik bulur', () => {
   const indeks = indeksiKur('.')
-  const idler = yetenekCoz(indeks, 'tanitim sitesi kur').oneri.map((o) => o.id)
-  assert.ok(idler.includes('sp-mimari-web-site'), idler.join(','))
+  const idler = yetenekCoz(indeks, 'telifsiz gorsel bul').oneri.map((o) => o.id)
+  assert.ok(idler.includes('sp-gorsel-tedarik'), idler.join(','))
 })
 
 test('ascii negasyon da calisir', () => {
   const indeks = indeksiKur('.')
-  const idler = yetenekCoz(indeks, 'tanitim sitesi degil, oturumlu panel kur').oneri.map((o) => o.id)
-  assert.ok(idler.includes('sp-mimari-web-uygulama'), idler.join(','))
-  assert.ok(!idler.includes('sp-mimari-web-site'), idler.join(','))
+  const idler = yetenekCoz(indeks, 'ai video degil, stok fotoğraf bul').oneri.map((o) => o.id)
+  assert.ok(idler.includes('sp-gorsel-tedarik'), idler.join(','))
+  assert.ok(!idler.includes('sp-video-tedarik'), idler.join(','))
 })
 
 function geciciKaynakKok(coreIcerik = 'SURUM1') {
@@ -929,9 +972,9 @@ test('anaGirisMi kucuk surucu harfli junction yolunda true doner', { skip: proce
 })
 
 test('kok varsayilani modul koku: baska dizinden resolve oneri verir', () => {
-  const r = spawnSync(process.execPath, [join(depokoku, 'core', 'sp-core.mjs'), 'resolve', '--text', 'tanitim sitesi tasarla'], { encoding: 'utf8', cwd: tmpdir() })
+  const r = spawnSync(process.execPath, [join(depokoku, 'core', 'sp-core.mjs'), 'resolve', '--text', 'stok video tedarik et'], { encoding: 'utf8', cwd: tmpdir() })
   assert.equal(r.status, 0)
-  assert.match(r.stdout, /sp-mimari-web-site/)
+  assert.match(r.stdout, /sp-video-tedarik/)
 })
 
 test('package.json sp-skills komutunu gosterir ve ozeldir', () => {
