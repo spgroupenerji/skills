@@ -5,6 +5,7 @@
     "sp-dizayn-web-uygulama": "bb80222fbe70d09c71b694a7d417f37b807e6102bda07086522b9634262e8819",
     "sp-google-web-ai": "7fba09c197c8b104ea17b68c529efe024e87b91d7aab656f67e4a2fe29389580",
     "sp-gorsel-tedarik": "9d5508a80e2e3fd55b30ac81d1591caa2bba09c3d1474796985238c90525c465",
+    "sp-kutuphane-ara": "82312108e069ddfcaebd304d59f1bde382786166167b3d8ecab5a81cb7a90d9e",
     "sp-mimari-masaustu": "6dd918a43c3c5861c94275763f3cf4ecf45ca4ceed104b7b3935ff18a3b72f35",
     "sp-mimari-web-site": "72126cf93a42550ecbc477b372904d3cf5d15ab0c07f7eae16742ec0a9ee540d",
     "sp-mimari-web-spa": "a370e3a9816854511282ee4a5673d9075ef99ff8f2cda6a25d6cf53c60070431",
@@ -247,6 +248,48 @@
       ],
       "composes": [],
       "elIle": false
+    },
+    {
+      "id": "sp-kutuphane-ara",
+      "ad": "sp-kutuphane-ara",
+      "aciklama": "Yalnız kullanıcı manuel tetiklerse yükle: 'hazır kütüphane/araç var mı, ne kullanalım, sıfırdan mı yazalım'. Kullan: sp-kutuphane-ara, kütüphane ara, ekosistem araştır, build vs buy. Kullanma: seçilmiş aracı kurma, hata düzeltme.",
+      "surum": "v202701010504",
+      "yol": "sp-kutuphane-ara/SKILL.md",
+      "aciklamaKarakter": 229,
+      "govde": {
+        "satir": 171,
+        "karakter": 15243,
+        "tahminToken": 3811
+      },
+      "referanslar": [
+        {
+          "yol": "references/arastirma-kaydi-sablonu.md",
+          "bayt": 2488
+        },
+        {
+          "yol": "references/kanit-ve-degerlendirme.md",
+          "bayt": 9323
+        },
+        {
+          "yol": "references/tercihler.md",
+          "bayt": 991
+        }
+      ],
+      "tetikler": [
+        "kütüphane ara",
+        "ekosistem araştır",
+        "build vs buy",
+        "hazır kütüphane",
+        "hazır çözüm ara",
+        "kütüphane seçimi"
+      ],
+      "olumsuzTetikler": [
+        "seçilmiş aracı kurma",
+        "hata düzeltme",
+        "salt kod incelemesi"
+      ],
+      "composes": [],
+      "elIle": true
     },
     {
       "id": "sp-mimari-masaustu",

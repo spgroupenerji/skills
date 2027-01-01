@@ -1,6 +1,6 @@
 # Bench kayıtları
 
-Ölçüm: `node core/sp-core.mjs bench [--gate]` — `cases.json` (58 vaka: skill başına 3 dev + 2 heldout
+Ölçüm: `node core/sp-core.mjs bench [--gate]` — `cases.json` (63 vaka: skill başına 3 dev + 2 heldout
 olumlu, 6 olumsuz, 2 sınır). Sayım: hit = beklenen skill birincil top-5 içinde; `composes`
 pointer'ları nötr; beklenti dışı birincil öneri yanlış tetiktir. Baz çizgisi: 3×(ad token) +
 1×(açıklama token) örtüşmesi, puan > 0 kapısı, en çok 5.
@@ -67,3 +67,15 @@ Hüküm: **seviye 1** — doğru@5 %65 ≥ %50 tabanı; yanlış tetik %25 ≤ %
 
 Hüküm: **seviye 1** — doğru@5 %71 ≥ %50 tabanı; yanlış tetik %25 ≤ %35 tavanı ve bazın (%79) altında.
 Baz satırı 2027-01-01 açıklama güncellemesi sonrası güncel `bench` çıktısıdır; resolver ölçümü değişmedi.
+
+## sp-kutuphane-ara vakaları — 2027-01-01
+
+`sp-kutuphane-ara` için 5 vaka (3 dev + 2 heldout olumlu) eklendi; `elIle` manuel beceri olduğundan
+vaka metinleri beceri adını açıkça taşır (12 skill, 63 vaka). Tetik ve açıklamalarda ayar yapılmadı:
+
+| Küme | Resolver doğru@5 | Resolver yanlış | Baz doğru@5 | Baz yanlış |
+| --- | --- | --- | --- | --- |
+| dev (n=37) | %100 | %30 | %100 | %76 |
+| heldout (n=26) | %74 | %23 | %96 | %81 |
+
+Hüküm: **seviye 1** — doğru@5 %74 ≥ %50 tabanı; yanlış tetik %23 ≤ %35 tavanı ve bazın (%81) altında.

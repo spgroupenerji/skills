@@ -30,6 +30,7 @@ SP GROUP projelerinde kullanılan ajan yeteneklerinin (skill) tek deposu. Her ye
 | [`sp-gorsel-tedarik`](sp-gorsel-tedarik/SKILL.md) | v202701010326 | Ticari güvenli görsel tedariki: pexels/pixabay/unsplash + anahtarsız openverse/wikimedia, tarayıcı yolu (DPR ekran görüntüsü yakalama), Pillow ile WebP + çoklu genişlik + Lanczos büyütme, HTML aday galerisi, lisans ve onay kapısı, srcset, credits.json denetimi |
 | [`sp-video-tedarik`](sp-video-tedarik/SKILL.md) | v202701010326 | Ticari güvenli video tedariki: pexels/pixabay/vimeo/dvids + anahtarsız nasa/wikimedia/loc/internet_archive, tarayıcılı küratörlü kaynaklar (mixkit/coverr), FFmpeg ile sessiz/HDR/deinterlace/faststart kodlama, poster + hibrit sahne kesmeli 12 karelik denetim, AI filtresi, Flickr/DVIDS/Mixkit lisans kapıları, sha256 bütünlük ve ses akışı denetimi, credits.json |
 | [`sp-google-web-ai`](sp-google-web-ai/SKILL.md) | v202701010326 | Google Web AI (AI Modu) ile tarayıcı araştırması: yeni sohbette Carbon (dosya ekliyken Helium) model seçimi, hazır sinyali bekleme, yanıt kabı ve kaynak bağlantılarının çıkarılması, ortam araç yüzeyine uyarlanan tarayıcı rol paylaşımı (günlük akış + derin teşhis) |
+| [`sp-kutuphane-ara`](sp-kutuphane-ara/SKILL.md) | v202701010504 | Geliştirme öncesi ekosistem araştırması ve build-vs-adopt analizi: tekerlek tespiti, proje bağlamı tarama, güncel kaynak araştırması, kanıt merdiveni, uygunluk/anti-fit matrisi, 6'lı karar taksonomisi (mevcut kullan, hazır kullan, satın al, çatalla/birleştir, sıfırdan yaz, kanıt yetersiz), BUILD kapısı, proje kökündeki `sp-kutuphane-ara.md` dosyasına hızlı seçim tablosu ve araştırma kayıtları işleme; yalnız kullanıcı manuel tetiklediğinde yüklenir |
 
 Yeni yetenek eklendiğinde bu tabloya satır eklenir; sabit bir beceri sayısı varsayılmaz. Tablo elle güncellenir; `doctor` katalogla dizinleri karşılaştırır, kurulum ve doğrulama sayıyı çalışma anında okur.
 
@@ -166,6 +167,7 @@ Kullanıcı skill adını açıkça yazarsa öneri aralığına bakmadan o skill
 - `sp-gorsel-tedarik`: site/uygulama/video için ticari kullanımı güvenli görseli lisanslı kaynaklardan (pexels, pixabay, unsplash, openverse, wikimedia) veya tarayıcı yolundan seçer, Pillow ile WebP/çoklu genişlik/Lanczos büyütme ve DPR'lı ekran görüntüsü üretir, aday galerisi ve renk/WCAG analizi sunar, lisans/onay kaydını credits.json'da tutar; site/uygulama işleriyle birlikte yüklenir. Ayrıntı [SKILL.md](sp-gorsel-tedarik/SKILL.md) dosyasındadır.
 - `sp-video-tedarik`: stok/arşiv videoyu ticari güvenli lisans kapılarıyla (kamu-mali/serbest-ticari; AI üretimi, Mixkit Restricted, DVIDS feragatnamesi, Flickr ticari anahtar) arar, indirir, FFmpeg ile sessize alır/optimize eder (HDR tonemap, deinterlace, even-scale, faststart), poster ve hibrit sahne-kesmeli denetim karesi üretir, sha256 ve gerçek ses akışı doğrulamasıyla onaylar; credits.json tutar. Ayrıntı [SKILL.md](sp-video-tedarik/SKILL.md) dosyasındadır.
 - `sp-google-web-ai`: kullanıcı "Google Web AI ile araştır" dediğinde oturumlu tarayıcıda AI Modu'nu açar; Carbon (dosya ekliyken Helium) ile sorar, yanıtı ve kaynakları getirir. Ayrıntı [SKILL.md](sp-google-web-ai/SKILL.md) dosyasındadır.
+- `sp-kutuphane-ara`: yalnız kullanıcı manuel tetiklediğinde yüklenir; yeni bir özellik/modül/araç kurmadan önce hazır kütüphane, açık kaynak proje, ticari ürün veya native çözümleri canlı kaynaklardan araştırır, her aday için nerede uygun / nerede uygun değil analizini kanıt düzeyiyle ve kesin değerlerle sunar, tek bir karar önerir (mevcut kullan / hazır kullan / satın al / çatalla-birleştir / sıfırdan yaz / kanıt yetersiz) ve sonucu proje kökündeki `sp-kutuphane-ara.md` dosyasına hızlı seçim tablosu + araştırma kaydı olarak işler; kullanıcı onayı olmadan paket kurmaz veya kod yazmaz. Ayrıntı [SKILL.md](sp-kutuphane-ara/SKILL.md) dosyasındadır.
 
 ## Yeni Yetenek Ekleme
 
@@ -223,7 +225,7 @@ Seviyeler: `0` yalnız CLI/dizin (hook yok), `1` pointer-only öneri bloğu (var
 | Codex | CLI + hook komutu basılır | Hook biçimi ve `~/.codex/skills` yolu doğrulanmalı |
 | DSH ve diğerleri | CLI + ajan yönergesi snippet'i | DSH davranışı bu README'deki mevcut kurala göre; resmî dokümandan doğrulanmalı |
 
-Ölçüm özeti (tahmini token, karakter/4): başlangıç açıklama toplamı 1.043 → 551. Bench: dev %100 doğru/%32 yanlış, heldout %71/%25 (baz çizgisi dev %100/%74, heldout %95/%79); hüküm seviye 1. Ayrıntı ve yöntem: [core/bench/README.md](core/bench/README.md). Tasarım belgesi depoya girmez; yerelde `md/superpowers/specs/` altında tutulur.
+Ölçüm özeti (tahmini token, karakter/4): başlangıç açıklama toplamı 1.043 → 609. Bench: dev %100 doğru/%30 yanlış, heldout %74/%23 (baz çizgisi dev %100/%76, heldout %96/%81); hüküm seviye 1. Ayrıntı ve yöntem: [core/bench/README.md](core/bench/README.md). Tasarım belgesi depoya girmez; yerelde `md/superpowers/specs/` altında tutulur.
 
 ## Güvenlik
 

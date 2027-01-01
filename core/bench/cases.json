@@ -59,6 +59,12 @@
   { "id": "sp-video-tedarik-held1", "text": "arka plan videosu için stok video tedarik edip sessize alalım", "expect": ["sp-video-tedarik"], "kind": "positive", "kumesi": "heldout" },
   { "id": "sp-video-tedarik-held2", "text": "proje için filigransız video tedarik edelim, kaynağını ve lisansını kaydet", "expect": ["sp-video-tedarik"], "kind": "positive", "kumesi": "heldout" },
 
+  { "id": "sp-kutuphane-ara-dev1", "text": "sp-kutuphane-ara kullan: PDF'ten metin çıkaracak bir akış için hangi Node kütüphanesini kullanalım?", "expect": ["sp-kutuphane-ara"], "kind": "positive", "kumesi": "dev" },
+  { "id": "sp-kutuphane-ara-dev2", "text": "sp-kutuphane-ara ile sıfırdan yazmak yerine hazır çözüm var mı araştır", "expect": ["sp-kutuphane-ara"], "kind": "positive", "kumesi": "dev" },
+  { "id": "sp-kutuphane-ara-dev3", "text": "sp-kutuphane-ara çağır, bildirim gönderimi için build vs buy analizi istiyorum", "expect": ["sp-kutuphane-ara"], "kind": "positive", "kumesi": "dev" },
+  { "id": "sp-kutuphane-ara-held1", "text": "sp-kutuphane-ara yükle: iş kuyruğu için hazır kütüphane mi sıfırdan mı?", "expect": ["sp-kutuphane-ara"], "kind": "positive", "kumesi": "heldout" },
+  { "id": "sp-kutuphane-ara-held2", "text": "bu modül için sp-kutuphane-ara ile ekosistem araştırması yapıp net öneri ver", "expect": ["sp-kutuphane-ara"], "kind": "positive", "kumesi": "heldout" },
+
   { "id": "neg-dev1", "text": "teşekkürler, bugünlük bu kadar", "expect": [], "kind": "negative", "kumesi": "dev" },
   { "id": "neg-dev2", "text": "yarın hava nasıl olacak, piknik planı yapalım", "expect": [], "kind": "negative", "kumesi": "dev" },
   { "id": "neg-dev3", "text": "akşam yemeği için mantı tarifi verir misin", "expect": [], "kind": "negative", "kumesi": "dev" },

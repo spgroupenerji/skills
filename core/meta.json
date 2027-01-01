@@ -49,5 +49,11 @@
     "tetikler": ["google web ai", "sp google web ai", "web ai", "ai modu", "google ai mode"],
     "olumsuzTetikler": ["gemini sohbeti", "arama api"],
     "composes": []
+  },
+  "sp-kutuphane-ara": {
+    "tetikler": ["kütüphane ara", "ekosistem araştır", "build vs buy", "hazır kütüphane", "hazır çözüm ara", "kütüphane seçimi"],
+    "olumsuzTetikler": ["seçilmiş aracı kurma", "hata düzeltme", "salt kod incelemesi"],
+    "composes": [],
+    "elIle": true
   }
 }
