@@ -1,0 +1,57 @@
+name: Depo Doğrulama
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Yeni push aynı dalın bekleyen/koşan eski doğrulamasını iptal eder; macOS kuyruğu birikmez.
+concurrency:
+  group: depo-dogrula-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dogrula:
+    # Aynı betikler Windows, Linux ve macOS'ta koşularak platforma bağımlı yol, süreç ve test davranışı doğrulanır.
+    # macOS'ta standart Intel runner kullanılır: macos-latest (arm64) kapasite kuyruğunda iş 15 dk sonra düşebiliyor.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-26-intel, windows-latest]
+        node: ["24", "26"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - name: Depoyu çek
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - name: Node.js kur
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Core doğrulaması
+        run: |
+          node core/sp-core.mjs doctor
+          node core/sp-core.mjs bench --gate
+          node --test core/sp-core.test.mjs
+
+      - name: llms paketinin güncel olduğunu doğrula
+        run: node araclar/site-uret.mjs --denetle
+
+      - name: Site ve bağlantı üretici testleri
+        run: |
+          node --test araclar/site-uret.test.mjs
+          node --test araclar/link-saglik.test.mjs
+
+      - name: Üretici ve bağlantı betiği sözdizimi
+        run: |
+          node --check araclar/site-uret.mjs
+          node --check araclar/link-saglik.mjs
