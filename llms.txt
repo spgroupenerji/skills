@@ -1,0 +1,32 @@
+# spgroupenerji/skills
+
+> SP GROUP ajan yetenek kütüphanesi: her yetenek kendi dizininde `SKILL.md` tanımıyla yaşar; sıfır bağımlılıklı `sp-core` çekirdeği dizin üretimi, çözümleme, doğrulama ve senkron sağlar.
+
+## Doğrudan Erişim
+
+- [llms-full.txt (ham)](https://raw.githubusercontent.com/spgroupenerji/skills/main/llms-full.txt): Tüm belgelerin, yetenek tanımlarının ve referansların tek dosyada birleştirilmiş tam metni
+- [llms-full.txt (Pages)](https://spgroupenerji.github.io/skills/llms-full.txt): GitHub Pages üzerindeki aynı birleşik paket
+- [GitHub Ağaç API](https://api.github.com/repos/spgroupenerji/skills/git/trees/main?recursive=1): Repodaki tüm dosya yollarının güncel JSON listesi
+- Depo: https://github.com/spgroupenerji/skills · Ham kök: https://raw.githubusercontent.com/spgroupenerji/skills/main
+
+## Yetenekler
+
+- [`sp-dizayn-uygulama/SKILL.md`](https://raw.githubusercontent.com/spgroupenerji/skills/main/sp-dizayn-uygulama/SKILL.md) (v202701020243): Yalnız kullanıcı manuel tetiklerse yükle: Web panel ve GPUI masaüstü yapısal tasarımı: Tailwind ölçeği, tek ikon sağlayıcı, tema tokenı, erişilebilirlik. Kullan: panel, dashboard, SCADA, GPUI pencere. Kullanma: tanıtım sitesi, salt estetik.
+- [`sp-google-web-ai/SKILL.md`](https://raw.githubusercontent.com/spgroupenerji/skills/main/sp-google-web-ai/SKILL.md) (v202701020142): Google Web AI (AI Modu) tarayıcı araştırması. Kullan: Google Web AI ile araştır, sp google web ai, web ai ile araştır, AI Modu ile araştır. Kullanma: Gemini sohbeti, arama API'si, kazıma.
+- [`sp-gorsel-tedarik/SKILL.md`](https://raw.githubusercontent.com/spgroupenerji/skills/main/sp-gorsel-tedarik/SKILL.md) (v202701020218): Ticari güvenli görsel bulma, indirme, lisans kaydı, büyütme/yükseltme ve webp dönüştürme. Kullan: görsel bul/indir, stok fotoğraf, telifsiz görsel, görseli büyüt/yükselt, webp'ye çevir. Kullanma: AI görsel üretimi, kazıma.
+- [`sp-kod-dizin-yapisi/SKILL.md`](https://raw.githubusercontent.com/spgroupenerji/skills/main/sp-kod-dizin-yapisi/SKILL.md) (v202701020241): Yalnız kullanıcı manuel tetiklerse yükle: PHP site, PHP+Python panel, derlemeli SPA (Node yalnız derlemede) ve masaüstü için kod dizin yapısı. Kullan: dizin yapısı, proje iskeleti, dosya düzeni. Kullanma: tasarım, API ayrıntısı.
+- [`sp-kutuphane-ara/SKILL.md`](https://raw.githubusercontent.com/spgroupenerji/skills/main/sp-kutuphane-ara/SKILL.md) (v202701010504): Yalnız kullanıcı manuel tetiklerse yükle: 'hazır kütüphane/araç var mı, ne kullanalım, sıfırdan mı yazalım'. Kullan: sp-kutuphane-ara, kütüphane ara, ekosistem araştır, build vs buy. Kullanma: seçilmiş aracı kurma, hata düzeltme.
+- [`sp-php-spa-donusumu/SKILL.md`](https://raw.githubusercontent.com/spgroupenerji/skills/main/sp-php-spa-donusumu/SKILL.md) (v202701020241): Yalnız kullanıcı manuel tetiklerse yükle: PHP sayfa/API yapısını derlemeli SPA'ya dönüştür: rota eşleme, JSON API, oturum/CSRF, kesintisiz geçiş. Kullan: PHP'yi SPA'ya çevir. Kullanma: sıfırdan SPA, tasarım.
+- [`sp-video-tedarik/SKILL.md`](https://raw.githubusercontent.com/spgroupenerji/skills/main/sp-video-tedarik/SKILL.md) (v202701020313): Video tedariki: stok video, açık arşiv, filigransız video, sessiz video, arka plan/B-roll, video tedarik/indir, kırpma/optimize. Kullanma: AI video üretimi, HLS/DRM/youtube/sosyal medya kazıma.
+- [`sp-zen-dizayn/SKILL.md`](https://raw.githubusercontent.com/spgroupenerji/skills/main/sp-zen-dizayn/SKILL.md) (v202701020241): Yalnız kullanıcı manuel tetiklerse yükle: Apple'ın klasik iPhone dönemi sakin renk, cömert boşluk, sade tasarım hissi. Kullan: zen/minimal estetik, sade ama sıcak, az çok denildiğinde. Kullanma: bileşen/kod uygulaması işinde.
+
+## Belgeler
+
+- [README.md](https://raw.githubusercontent.com/spgroupenerji/skills/main/README.md): Depo girişi: yetenek kataloğu, kurulum, kullanım, lisans ve sorumluluk reddi
+- [SECURITY.md](https://raw.githubusercontent.com/spgroupenerji/skills/main/SECURITY.md): Güvenlik politikası: kapsam, bildirim yolları ve desteklenen sürümler
+- [core/bench/README.md](https://raw.githubusercontent.com/spgroupenerji/skills/main/core/bench/README.md): Çözümleyici bench ölçümü: yöntem ve sonuçlar
+
+## Kurulum (kısa)
+
+- Depo kökünde: `node core/sp-core.mjs install --harness <opencode|claude|codex|dsh>` (isteğe bağlı `--hook`)
+- Günlük senkron: `sp-skills sync`

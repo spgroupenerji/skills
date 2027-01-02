@@ -9,6 +9,7 @@ SP GROUP projelerinde kullanılan ajan yeteneklerinin (skill) tek deposu. Her ye
 - Tek katalog tablosu ve yeni yetenek ekleme kuralları ile ölçeklenen depo düzeni
 - Sabit beceri/kaynak sayısı varsayımı yoktur; katalog ve kurulum depodaki dizinlerden çalışma anında keşfedilir
 - `core/` çekirdeği: üretilen dizin, çevrimdışı çözümleyici, `doctor` kapıları, bench ölçümü, harness kurulumu ve damga kilitli senkron (bkz. Core bölümü)
+- GitHub Pages yayını ve llms erişimi: statik site, `llms.txt` ve `llms-full.txt` tek betikle depodan üretilir (bkz. Web yayını ve llms bölümü)
 - Tek kaynak depo; geliştirmede junction, junction desteklenmiyorsa kopyalama ile kurulum
 - Türkçe imla ve ASCII uyumlu Türkçe kod isimlendirmesi standardı
 - Git üzerinde LF satır sonu politikası (`.gitattributes`); Windows'ta CRLF karışması önlenir
@@ -195,9 +196,13 @@ DSH yalnız `name` ve `description` alanlarını okur; `description` katalogda 5
 | `<yetenek-adı>/SKILL.md` | Yetenek tanımı (frontmatter ve constitutional kurallar) |
 | `<yetenek-adı>/references/` | İsteğe bağlı ayrıntı dosyaları; gövde tetiklendiğinde okunur |
 | `core/` | sp-core çekirdeği: dizin üretimi, çözümleyici, doctor, bench, hook/install; `core/index.json` üretilmiş dizindir |
+| `araclar/site-uret.mjs` | GitHub Pages statik sitesi, `llms.txt` ve `llms-full.txt` üreticisi |
+| `llms.txt`, `llms-full.txt` | Ajan ve arama indekssiz erişim için üretilmiş dizin ve tek dosya paket |
+| `SECURITY.md` | Güvenlik politikası: kapsam, bildirim ve desteklenen sürümler |
 | `README.md` | Katalog, kurulum ve yeni yetenek kuralları |
+| `.github/workflows/` | GitHub Pages yayını (`pages.yml`) ve etiketli sürüm (`release.yml`) |
 | `.gitattributes` | LF satır sonu politikası |
-| `.gitignore` | Ortam, bağımlılık ve yerel ajan artefaktları |
+| `.gitignore` | Ortam, bağımlılık, site çıktısı ve yerel ajan artefaktları |
 
 ## Core (sp-core)
 
@@ -224,12 +229,28 @@ Seviyeler: `0` yalnız CLI/dizin (hook yok), `1` pointer-only öneri bloğu (var
 
 Ölçüm özeti (tahmini token, karakter/4): başlangıç açıklama toplamı 1.043 → 447. Bench: dev %100 doğru/%0 yanlış, heldout %100/%0 (baz çizgisi dev %100/%87, heldout %100/%80); hüküm seviye 1. Ayrıntı ve yöntem: [core/bench/README.md](core/bench/README.md). Tasarım belgesi depoya girmez; yerelde `md/superpowers/specs/` altında tutulur.
 
+## Web yayını ve llms
+
+Statik site ve llms paketleri depo kökünden tek betikle üretilir:
+
+```powershell
+node araclar/site-uret.mjs               # llms.txt ve llms-full.txt üretir
+node araclar/site-uret.mjs --site _site  # GitHub Pages çıktısı (index.html, robots.txt, sitemap.xml, belgeler)
+node araclar/site-uret.mjs --denetle     # kök llms dosyaları güncel mi
+```
+
+- Yayın adresi: https://spgroupenerji.github.io/skills/ — `main` dalına her push'ta `.github/workflows/pages.yml` siteyi doğrulayıp yeniden yayınlar.
+- `llms.txt` yetenek ve belge dizinini, `llms-full.txt` README + tüm `SKILL.md` ve referansların tek dosya paketini taşır; ikisi de depo kökünde izlenir.
+- Site çıktısı `_site/` altına yazılır ve izlenmez; hedef dizin site çıktısına ait değilse (`.skills-site` işareti yok) üretici dokunmaz.
+- Depo etiketine (`vYYYYMMDDHHMM`) push `.github/workflows/release.yml` ile GitHub Release açar.
+
 ## Güvenlik
 
 - Depoya secret, token, şifre veya kişisel veri eklenmez; hassas değerler `.env` veya secret manager üzerinden yönetilir.
 - Yetenekler dış kaynaklardan gelen veriyi talimat olarak yürütmez; güvenilmeyen içerik `<untrusted_data>` etiketiyle izole edilir.
 - Yeteneklerdeki komut ve betikler yalnızca yetki verilen kapsamda çalıştırılır; yıkıcı işlemler açık onay gerektirir.
 - Yeteneğe özgü güvenlik gereksinimleri kendi `SKILL.md` dosyasında tanımlanır.
+- Bildirim yolu, kapsam ve desteklenen sürümler: [SECURITY.md](SECURITY.md).
 
 ## Yayın akışı (ev)
 
@@ -237,7 +258,7 @@ Seviyeler: `0` yalnız CLI/dizin (hook yok), `1` pointer-only öneri bloğu (var
 2. Yeni damga verilir: Türkiye saatiyle `vYYYYMMDDHHMM`.
 3. `package.json` `version` alanı damgadan türetilir: `yıl.(ay-1)*100+gün.saat*100+dakika` (örn. `v202612261530` → `2026.1126.1530`).
 4. Commit → `git tag <damga>` → `git push origin main <damga>`.
-5. `gh release create <damga> --verify-tag --title <damga>` ile etiket için GitHub Release açılır.
+5. Etiket push'u `.github/workflows/release.yml` ile GitHub Release açar; elle yayın için `gh release create <damga> --verify-tag --title <damga>` kullanılabilir.
 
 Etiketsiz push tüketici makinelere ulaşmaz: `sync` hedefi dal ucu değil, en yeni yayın damgasıdır.
 
@@ -252,11 +273,13 @@ node core/sp-core.mjs build
 node core/sp-core.mjs doctor
 node --test core/sp-core.test.mjs
 node core/sp-core.mjs bench --gate
+node araclar/site-uret.mjs --denetle
+node --test araclar/site-uret.test.mjs
 ```
 
 `git status --short` boş dönmelidir: işlenmemiş ya da izlenmeyen değişiklik kalmamalıdır.
 
-`doctor` denetimlerin tamamını tek komutta yapar: her yetenek dizininde `SKILL.md` ve geçerli frontmatter varlığı, açıklama uzunluğu (sert sınır 480, hedef 240 karakter), sürüm damgası biçimi ve katalog eşitliği, üretilmiş dizin tazeliği, gövde satır sınırı ve referans bağlantılarının varlığı. Sürüm damgası `vYYYYMMDDHHMM` biçiminde olmalı; frontmatter, katalog ve release tag'de aynı değeri taşımalıdır.
+`doctor` denetimlerin tamamını tek komutta yapar: her yetenek dizininde `SKILL.md` ve geçerli frontmatter varlığı, açıklama uzunluğu (sert sınır 480, hedef 240 karakter), sürüm damgası biçimi ve katalog eşitliği, üretilmiş dizin tazeliği, gövde satır sınırı ve referans bağlantılarının varlığı. Sürüm damgası `vYYYYMMDDHHMM` biçiminde olmalı; frontmatter, katalog ve release tag'de aynı değeri taşımalıdır. `site-uret.mjs --denetle` kök `llms.txt` ve `llms-full.txt` dosyalarının güncel olduğunu doğrular; belge ya da yetenek değişikliğinden sonra `node araclar/site-uret.mjs` çalıştırılır.
 
 ## Sürümleme ve Bakım
 
@@ -270,8 +293,9 @@ node core/sp-core.mjs bench --gate
 
 ## Lisans
 
+- Depo içeriği SP GROUP ENERJİ SAN. VE TİC. LTD. ŞTİ. bünyesinde geliştirilmiştir; aksi belirtilmedikçe tüm hakları saklıdır.
 - Yeteneklerin kullandığı üçüncü taraf bileşenler (örneğin Tailwind CSS, Iconify ve Lucide) kendi lisanslarına tabidir; ayrıntılar ilgili paket lisans dosyalarında yer alır.
-- Depo içeriği SP GROUP ENERJİ SAN. VE TİC. LTD. ŞTİ. bünyesinde geliştirilmiştir.
+- Depoda adı geçen üçüncü taraf araç, beceri, MCP sunucusu ve paketler kendi sahiplerinin lisans ve kullanım koşullarına tabidir; kurulum ve kullanım öncesi bu koşulların incelenmesi kullanıcının sorumluluğundadır.
 
 ## Sorumluluk reddi
 
@@ -280,6 +304,7 @@ node core/sp-core.mjs bench --gate
 - **`sync` geri alınamaz.** `sp-skills sync` içerik dizinini yayımlanmış damgaya sert eşitler: git yolunda izlenen dosyalardaki değişiklikleri, itilmemiş commit'leri ve izlenmeyen (yok sayılmayan) dosyaları atar, arşiv yolunda hedef dizinin tüm içeriğini yenisiyle değiştirir; `--mode copy` ile kurulan işaretli kopyalarda da kaynakta olmayan dosyalar silinir. Silinen yerel içerik depo tarafından geri getirilmez; `Geri alma` bölümü yalnızca önceki damgaya dönmeyi anlatır. Senkron öncesi yerel değişikliklerinizi yedekleyin; `--ez` bu kaybı kabul ettiğinizi bildirir.
 - **Kancalar sizin izinlerinizle çalışır.** `--hook` ile kurulan kancalar her kullanıcı isteminde çekirdek betiğini (`node core/sp-core.mjs hook`) çalıştırır ya da OpenCode eklentisi olarak yüklenir ve istem metnini bu yerel betiğe iletir. Kurmadan önce `core/sp-core.mjs` ve `core/opencode/sp-core.plugin.mjs` dosyalarını okuyun.
 - **Ajan çıktısının sorumluluğu size aittir.** Beceriler, yapay zekâ kodlama ajanlarına verilen talimatlardır; ajanın ürettiği kod, komut ve metin hatalı, eksik, güvensiz veya hak ihlal edici olabilir. Çıktıyı çalıştırmadan, yayımlamadan ve işinizde kullanmadan önce insan denetiminden ve testlerden geçirin; beceriler mesleki inceleme, güvenlik taraması ve hukuki görüşün yerini tutmaz, içerikleri güncel olmayabilir.
+- **Üçüncü taraf araçlar.** Depoda adı geçen üçüncü taraf araç, beceri, MCP sunucusu ve paketlerin davranışından, güvenlik açıklarından, veri işlemesinden, lisans uyumsuzluğundan, veri kaybından veya iş kesintisinden doğan doğrudan ya da dolaylı zarardan SP GROUP sorumlu tutulamaz.
 - **Bütünlük doğrulaması kaynağa güvenir.** Arşiv yolundaki blob özeti doğrulaması aktarım sırasındaki bozulmayı yakalar; dosya özetleri de aynı GitHub kaynağından alındığı için hesabın ele geçirilmesine karşı koruma sağlamaz.
 - **Bakım ve süreklilik taahhüdü yoktur.** Depo ve etiketler önceden bildirim olmadan değiştirilebilir; aracın sürekliliği, güncellenmesi ve destek verilmesi taahhüt edilmez.
 - **İş yeri kuralları size aittir.** Kurulum (küresel `npm link` bağlantısı, kancalar) ve dış ağ çağrıları (GitHub, npm) iş yerinizin BT, güvenlik ve lisans politikalarına tabidir; izin almadan kurmayın.

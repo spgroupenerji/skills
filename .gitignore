@@ -38,6 +38,9 @@ AGENTS.md
 CLAUDE.md
 GEMINI.md
 
+# Site ciktisi (GitHub Pages artefakti)
+_site/
+
 # IDE, gelistirme notlari ve gecici dosyalar
 .idea/
 .vscode/
