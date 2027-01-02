@@ -154,8 +154,7 @@ def bos_manifest() -> dict[str, Any]:
 
 @contextmanager
 def manifest_kilidi(klasor: Path, zaman_asimi: float = 5.0):
-    """credits.json okuma-değiştirme-yazma bölümü için süreçler arası kilidi yönetir."""
-    klasor.mkdir(parents=True, exist_ok=True)
+    """credits.json okuma-değiştirme-yazma bölümü için süreçler arası kilidi yönetir; klasörü oluşturmaz."""
     kilit = klasor / f"{MANIFEST_ADI}.kilidi"
     bitis = time.monotonic() + zaman_asimi
     while True:
@@ -1779,6 +1778,16 @@ def _ortak_metin(parcalar: list[Any]) -> str:
     return " ".join(str(p or "") for p in parcalar).strip()
 
 
+def _indir_adayi_bul(klasor: Path, kaynak: str, kimlik: str, arama: str | None) -> dict[str, Any]:
+    manifest = manifest_yukle(klasor)
+    mevcut = kayit_bul(manifest, kaynak, kimlik)
+    if not mevcut:
+        mevcut = _aday_arama_dosyasindan(Path(arama or ARAMA_ADI), kaynak, kimlik)
+    if not mevcut:
+        raise AracHatasi(CIKIS_BULUNAMADI, f"Kayıt bulunamadı: {kaynak}/{kimlik}. Önce 'ara' çalıştırıp adayı seçin.")
+    return mevcut
+
+
 def cmd_indir(args: argparse.Namespace) -> int:
     kaynak = str(args.kaynak)
     kimlik = str(args.id)
@@ -1792,29 +1801,27 @@ def cmd_indir(args: argparse.Namespace) -> int:
         raise AracHatasi(CIKIS_KULLANIM, "--max-boyut-mb pozitif olmalı.")
     feragatname = bool(getattr(args, "feragatname_kabul", False))
     klasor = Path(getattr(args, "klasor", None) or "videos")
+    mevcut = _indir_adayi_bul(klasor, kaynak, kimlik, getattr(args, "arama", None))
+    lisans_sinifi = str(mevcut.get("lisans_sinifi") or "")
+    ek_alan = mevcut.get("ek") if isinstance(mevcut.get("ek"), dict) else {}
+    kaynak_metni = _ortak_metin([
+        kaynak, mevcut.get("lisans_adi"), mevcut.get("sayfa_url"), mevcut.get("indirme_url"),
+        mevcut.get("varlik_url"), mevcut.get("baslik"), ek_alan.get("risk_metni"),
+    ])
+    _lisans_kapilari(str(mevcut.get("lisans_adi") or ""), lisans_sinifi, sessiz, kaynak_metni, feragatname)
+    indirme_url = str(mevcut.get("indirme_url") or mevcut.get("varlik_url") or "").strip()
+    if not indirme_url:
+        raise AracHatasi(CIKIS_DOGRULAMA, "Aday için doğrudan indirme URL'si yok; 'kaydet --url/--varlik-url' veya tarayıcı yolu kullanın.")
+    _url_guvenli_mi(indirme_url)
+    _arac_kapisi()
+    govde = ikili_istek(indirme_url, azami_bayt=max_mb * 1024 * 1024)
+    if not _video_icerik_mi(govde):
+        raise AracHatasi(CIKIS_KODEK, "İndirilen içerik geçerli bir video dosyası değil.")
+    klasor.mkdir(parents=True, exist_ok=True)
     with manifest_kilidi(klasor):
         manifest = manifest_yukle(klasor)
-        mevcut = kayit_bul(manifest, kaynak, kimlik)
-        eski = copy.deepcopy(mevcut) if mevcut else None
-        if not mevcut:
-            mevcut = _aday_arama_dosyasindan(Path(getattr(args, "arama", None) or ARAMA_ADI), kaynak, kimlik)
-        if not mevcut:
-            raise AracHatasi(CIKIS_BULUNAMADI, f"Kayıt bulunamadı: {kaynak}/{kimlik}. Önce 'ara' çalıştırıp adayı seçin.")
-        lisans_sinifi = str(mevcut.get("lisans_sinifi") or "")
-        ek_alan = mevcut.get("ek") if isinstance(mevcut.get("ek"), dict) else {}
-        kaynak_metni = _ortak_metin([
-            kaynak, mevcut.get("lisans_adi"), mevcut.get("sayfa_url"), mevcut.get("indirme_url"),
-            mevcut.get("varlik_url"), mevcut.get("baslik"), ek_alan.get("risk_metni"),
-        ])
-        _lisans_kapilari(str(mevcut.get("lisans_adi") or ""), lisans_sinifi, sessiz, kaynak_metni, feragatname)
-        indirme_url = str(mevcut.get("indirme_url") or mevcut.get("varlik_url") or "").strip()
-        if not indirme_url:
-            raise AracHatasi(CIKIS_DOGRULAMA, "Aday için doğrudan indirme URL'si yok; 'kaydet --url/--varlik-url' veya tarayıcı yolu kullanın.")
-        _url_guvenli_mi(indirme_url)
-        _arac_kapisi()
-        govde = ikili_istek(indirme_url, azami_bayt=max_mb * 1024 * 1024)
-        if not _video_icerik_mi(govde):
-            raise AracHatasi(CIKIS_KODEK, "İndirilen içerik geçerli bir video dosyası değil.")
+        eski_kayit = kayit_bul(manifest, kaynak, kimlik)
+        eski = copy.deepcopy(eski_kayit) if eski_kayit else None
         meta, dosyalar, poster, denetim = _islenmis_uret(klasor, ad, govde, {
             "bicimler": bicimler, "cozunurlukler": cozunurlukler,
             "baslangic": baslangic, "sure_kirp": sure_kirp, "sessiz": sessiz,
@@ -1836,8 +1843,8 @@ def cmd_indir(args: argparse.Namespace) -> int:
         kayit_ekle(manifest, kayit)
         manifest_yaz(klasor, manifest)
         _eski_dosyalari_temizle(klasor, eski, kayit)
-        print(f"İndirildi ve kaydedildi: {ad} ({len(dosyalar)} dosya, poster=var, denetim=var)")
-        return CIKIS_BASARILI
+    print(f"İndirildi ve kaydedildi: {ad} ({len(dosyalar)} dosya, poster=var, denetim=var)")
+    return CIKIS_BASARILI
 
 
 def cmd_kaydet(args: argparse.Namespace) -> int:
@@ -1872,6 +1879,7 @@ def cmd_kaydet(args: argparse.Namespace) -> int:
     if not _video_icerik_mi(govde):
         raise AracHatasi(CIKIS_KODEK, "İçerik geçerli bir video dosyası değil.")
     klasor = Path(getattr(args, "klasor", None) or "videos")
+    klasor.mkdir(parents=True, exist_ok=True)
     with manifest_kilidi(klasor):
         manifest = manifest_yukle(klasor)
         kimlik = hashlib.sha256(govde).hexdigest()[:16]
@@ -1951,6 +1959,8 @@ def cmd_onayla(args: argparse.Namespace) -> int:
     if not onaylayan:
         raise AracHatasi(CIKIS_KULLANIM, "--onaylayan zorunlu (denetimi yapan kişi).")
     riskler_arg = list(getattr(args, "risk", None) or [])
+    if not (klasor / MANIFEST_ADI).is_file():
+        raise AracHatasi(CIKIS_BULUNAMADI, "Kayıt bulunamadı.")
     with manifest_kilidi(klasor):
         manifest = manifest_yukle(klasor)
         hedef = _hedef_kayit_bul(manifest, args)
@@ -2068,6 +2078,9 @@ def _kayit_sorunlari(kayit: dict[str, Any], klasor: Path | None = None) -> list[
 
 def cmd_denetle(args: argparse.Namespace) -> int:
     klasor = Path(getattr(args, "klasor", None) or "videos")
+    if not (klasor / MANIFEST_ADI).is_file():
+        print("Tüm kayıtlar geçerli ve onaylı/reddedilmiş. (reddedilen: 0)")
+        return CIKIS_BASARILI
     with manifest_kilidi(klasor):
         manifest = manifest_yukle(klasor)
         sorunlu: list[tuple[dict[str, Any], list[str]]] = []

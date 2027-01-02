@@ -7,7 +7,7 @@
     "sp-kod-dizin-yapisi": "e2b1e8c027a11978d3cc87e95f6cb8fdc6b4b814c3cf41eb07b98ed827e07ccd",
     "sp-kutuphane-ara": "82312108e069ddfcaebd304d59f1bde382786166167b3d8ecab5a81cb7a90d9e",
     "sp-php-spa-donusumu": "8ee4562afd7bbc4b83b994544e62e4502361a2ccc162a6ec2b939be6598b25e1",
-    "sp-video-tedarik": "0edc36749a090c69db1da254d75f84416151538cc5beb420e0e51656f54b8314",
+    "sp-video-tedarik": "c3a5bb1d5ac6a0ca261a5d28b8d01e67f576051fc49c298b8180953eed69eb0f",
     "sp-zen-dizayn": "3d3a2524f57f6637a25a7666032984cd9b360286efa4a3492273898311b3ede5"
   },
   "skilller": [
@@ -365,7 +365,7 @@
       "id": "sp-video-tedarik",
       "ad": "sp-video-tedarik",
       "aciklama": "Video tedariki: stok video, açık arşiv, filigransız video, sessiz video, arka plan/B-roll, video tedarik/indir, kırpma/optimize. Kullanma: AI video üretimi, HLS/DRM/youtube/sosyal medya kazıma.",
-      "surum": "v202701020255",
+      "surum": "v202701020313",
       "yol": "sp-video-tedarik/SKILL.md",
       "aciklamaKarakter": 193,
       "govde": {
@@ -392,11 +392,11 @@
         },
         {
           "yol": "scripts/test_video_tedarik.py",
-          "bayt": 48632
+          "bayt": 49729
         },
         {
           "yol": "scripts/video_tedarik.py",
-          "bayt": 97775
+          "bayt": 98309
         }
       ],
       "tetikler": [

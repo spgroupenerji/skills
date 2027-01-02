@@ -175,6 +175,29 @@ class TestSabitlerVeDogrulama(unittest.TestCase):
         self.assertEqual(vt.hedef_genislikleri(0, 0, [1920, 1920]), [(1920, None)])
 
 
+class TestKlasorYanEtkisi(unittest.TestCase):
+    def test_okuma_ve_hata_yollarinda_videos_klasoru_olusmaz(self):
+        eski_cwd = Path.cwd()
+        with tempfile.TemporaryDirectory() as td:
+            os.chdir(td)
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(vt.cmd_denetle(argparse_namespace()), vt.CIKIS_BASARILI)
+                self.assertFalse((Path(td) / "videos").exists())
+
+                with self.assertRaises(vt.AracHatasi) as ctx:
+                    vt.cmd_onayla(argparse_namespace(id="a", karar="uygun", onaylayan="T"))
+                self.assertEqual(ctx.exception.kod, vt.CIKIS_BULUNAMADI)
+                self.assertFalse((Path(td) / "videos").exists())
+
+                with self.assertRaises(vt.AracHatasi) as ctx:
+                    vt.cmd_indir(argparse_namespace(kaynak="nasa", id="yok", ad="x"))
+                self.assertEqual(ctx.exception.kod, vt.CIKIS_BULUNAMADI)
+                self.assertFalse((Path(td) / "videos").exists())
+            finally:
+                os.chdir(eski_cwd)
+
+
 class TestHttpKatmani(unittest.TestCase):
     def test_localhost_reddedilir(self):
         with self.assertRaises(vt.AracHatasi) as ctx:

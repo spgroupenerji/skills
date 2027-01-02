@@ -1,7 +1,7 @@
 ---
 name: sp-video-tedarik
 description: "Video tedariki: stok video, açık arşiv, filigransız video, sessiz video, arka plan/B-roll, video tedarik/indir, kırpma/optimize. Kullanma: AI video üretimi, HLS/DRM/youtube/sosyal medya kazıma."
-version: "v202701020255"
+version: "v202701020313"
 ---
 
 # sp-video-tedarik
