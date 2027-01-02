@@ -21,7 +21,7 @@ SP GROUP projelerinde kullanılan ajan yeteneklerinin (skill) tek deposu. Her ye
 - Sabit beceri/kaynak sayısı varsayımı yoktur; katalog ve kurulum depodaki dizinlerden çalışma anında keşfedilir
 - `core/` çekirdeği: üretilen dizin, çevrimdışı çözümleyici, `doctor` kapıları, bench ölçümü, harness kurulumu ve damga kilitli senkron (bkz. Core bölümü)
 - GitHub Pages yayını ve llms erişimi: statik site, `llms.txt` ve `llms-full.txt` tek betikle depodan üretilir (bkz. Web yayını ve llms bölümü)
-- Çapraz platform doğrulama (`dogrula.yml`: Linux, macOS, Windows × Node 24/26) ve haftalık bağlantı sağlığı (`link-saglik.yml`) workflow'ları
+- Çapraz platform doğrulama (`dogrula.yml`: Linux, macOS, Windows × Node 24/26; `pages.yml` tarafından yeniden kullanılır) ve haftalık bağlantı sağlığı (`link-saglik.yml`) workflow'ları
 - Tek kaynak depo; geliştirmede junction, junction desteklenmiyorsa kopyalama ile kurulum
 - Türkçe imla ve ASCII uyumlu Türkçe kod isimlendirmesi standardı
 - Git üzerinde LF satır sonu politikası (`.gitattributes`); Windows'ta CRLF karışması önlenir
@@ -213,7 +213,7 @@ DSH yalnız `name` ve `description` alanlarını okur; `description` katalogda 5
 | `llms.txt`, `llms-full.txt` | Ajan ve arama indekssiz erişim için üretilmiş dizin ve tek dosya paket |
 | `SECURITY.md` | Güvenlik politikası: kapsam, bildirim ve desteklenen sürümler |
 | `README.md` | Katalog, kurulum ve yeni yetenek kuralları |
-| `.github/workflows/` | GitHub Pages (`pages.yml`), sürüm (`release.yml`), çapraz platform doğrulama (`dogrula.yml`) ve bağlantı sağlığı (`link-saglik.yml`) |
+| `.github/workflows/` | GitHub Pages (`pages.yml`), sürüm (`release.yml`), çapraz platform doğrulama (`dogrula.yml`; `pages.yml` tarafından yeniden kullanılır) ve bağlantı sağlığı (`link-saglik.yml`) |
 | `.gitattributes` | LF satır sonu politikası |
 | `.gitignore` | Ortam, bağımlılık, site çıktısı ve yerel ajan artefaktları |
 
@@ -252,7 +252,7 @@ node araclar/site-uret.mjs --site _site  # GitHub Pages çıktısı (index.html,
 node araclar/site-uret.mjs --denetle     # kök llms dosyaları güncel mi
 ```
 
-- Yayın adresi: https://spgroupenerji.github.io/skills/ — `main` dalına her push'ta `.github/workflows/pages.yml` siteyi doğrulayıp yeniden yayınlar.
+- Yayın adresi: https://spgroupenerji.github.io/skills/ — `main` dalına her push'ta `.github/workflows/pages.yml` doğrulamayı `.github/workflows/dogrula.yml` matrisiyle yapıp siteyi yeniden yayınlar.
 - `llms.txt` yetenek ve belge dizinini, `llms-full.txt` README + tüm `SKILL.md` ve referansların tek dosya paketini taşır; ikisi de depo kökünde izlenir.
 - Site çıktısı `_site/` altına yazılır ve izlenmez; hedef dizin site çıktısına ait değilse (`.skills-site` işareti yok) üretici dokunmaz.
 - Depo etiketine (`vYYYYMMDDHHMM`) push `.github/workflows/release.yml` ile GitHub Release açar.
@@ -295,7 +295,7 @@ node --test araclar/link-saglik.test.mjs
 
 `doctor` denetimlerin tamamını tek komutta yapar: her yetenek dizininde `SKILL.md` ve geçerli frontmatter varlığı, açıklama uzunluğu (sert sınır 480, hedef 240 karakter), sürüm damgası biçimi ve katalog eşitliği, üretilmiş dizin tazeliği, gövde satır sınırı ve referans bağlantılarının varlığı. Sürüm damgası `vYYYYMMDDHHMM` biçiminde olmalı; frontmatter, katalog ve release tag'de aynı değeri taşımalıdır. `site-uret.mjs --denetle` kök `llms.txt` ve `llms-full.txt` dosyalarının güncel olduğunu doğrular; belge ya da yetenek değişikliğinden sonra `node araclar/site-uret.mjs` çalıştırılır.
 
-`dogrula.yml` aynı doğrulamayı Linux, macOS ve Windows üzerinde Node 24 ve 26 matrisinde koşar; `link-saglik.yml` haftalık olarak `node araclar/link-saglik.mjs` ile belgelerdeki dış bağlantıları denetler. Bağlantı denetimi kod bloklarındaki ve şablon (`...`, `{id}`, `<id>`) adreslerini atlar; bot korumalı 401/403/405/406/418/429/999 yanıtları uyarı, gerçek kayıp ve sunucu hataları hatadır.
+`dogrula.yml` aynı doğrulamayı Linux, macOS ve Windows üzerinde Node 24 ve 26 matrisinde koşar; `pages.yml` bu workflow'u yeniden kullanır (`main` push'unda tekrar doğrulama koşusu açmadan aynı matrisi çalıştırır), pull request ve elle tetiklemede doğrudan koşar. `link-saglik.yml` haftalık olarak `node araclar/link-saglik.mjs` ile belgelerdeki dış bağlantıları denetler. Bağlantı denetimi kod bloklarındaki ve şablon (`...`, `{id}`, `<id>`) adreslerini atlar; bot korumalı 401/403/405/406/418/429/999 yanıtları uyarı, gerçek kayıp ve sunucu hataları hatadır.
 
 ## Sürümleme ve Bakım
 
