@@ -33,6 +33,24 @@ jobs:
           git rev-parse -q --verify "refs/tags/$TAG" >/dev/null
           git log -1 --oneline "$TAG"
 
+      - name: package.json sürümünü etiket damgasıyla doğrula
+        env:
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          T="${TAG#v}"
+          YIL=$((10#${T:0:4}))
+          AY=$((10#${T:4:2}))
+          GUN=$((10#${T:6:2}))
+          SAAT=$((10#${T:8:2}))
+          DAKIKA=$((10#${T:10:2}))
+          BEKLENEN="${YIL}.$(( (AY - 1) * 100 + GUN )).$(( SAAT * 100 + DAKIKA ))"
+          SURUM="$(node -p "require('./package.json').version")"
+          if [ "$SURUM" != "$BEKLENEN" ]; then
+            echo "package.json sürümü etiketle uyumsuz: $SURUM != $BEKLENEN ($TAG)" >&2
+            exit 1
+          fi
+          echo "package.json sürümü etiketle uyumlu: $SURUM ($TAG)"
+
       - name: GitHub Release oluştur
         env:
           GH_TOKEN: ${{ github.token }}
