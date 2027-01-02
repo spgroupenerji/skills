@@ -41,6 +41,9 @@
   { "id": "sp-video-tedarik-dev3", "text": "ticari güvenli stok video tedarik et, lisans kaydını credits.json yap", "expect": ["sp-video-tedarik"], "kind": "positive", "kumesi": "dev" },
   { "id": "sp-video-tedarik-held1", "text": "arka plan videosu için stok video tedarik edip sessize alalım", "expect": ["sp-video-tedarik"], "kind": "positive", "kumesi": "heldout" },
   { "id": "sp-video-tedarik-held2", "text": "proje için filigransız video tedarik edelim, kaynağını ve lisansını kaydet", "expect": ["sp-video-tedarik"], "kind": "positive", "kumesi": "heldout" },
+  { "id": "sp-video-tedarik-neg1", "text": "youtube'dan video indir, HLS akışını kaydet", "expect": [], "kind": "negative", "kumesi": "dev" },
+  { "id": "sp-video-tedarik-neg2", "text": "AI video üret: güneşli bir plaj sahnesi oluştur", "expect": [], "kind": "negative", "kumesi": "dev" },
+  { "id": "sp-video-tedarik-sinir1", "text": "AI video üretimi değil, stok video tedarik et ve sessize al", "expect": ["sp-video-tedarik"], "kind": "boundary", "kumesi": "dev" },
 
   { "id": "sp-kutuphane-ara-dev1", "text": "sp-kutuphane-ara kullan: PDF'ten metin çıkaracak bir akış için hangi Node kütüphanesini kullanalım?", "expect": ["sp-kutuphane-ara"], "kind": "positive", "kumesi": "dev" },
   { "id": "sp-kutuphane-ara-dev2", "text": "sp-kutuphane-ara ile sıfırdan yazmak yerine hazır çözüm var mı araştır", "expect": ["sp-kutuphane-ara"], "kind": "positive", "kumesi": "dev" },

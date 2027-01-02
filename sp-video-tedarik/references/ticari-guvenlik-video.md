@@ -40,12 +40,12 @@ Aşağıdaki her biri `ticari_durum` alanını `engelli` / `manuel_dogrulama_ger
 - Özel mülk / hassas içerik (asker, silah, tıbbi, politik, din, ciddi olay).
 - Gömülü kanal logosu, abone ol / kanal filigranı, altyazı (burned-in), tarayıcı oynatıcı arayüzü kalıntısı.
 - NASA insignia/logotype/mührü ve aktif NASA çalışanı/astronot yüzü tanıtım/ticari materyalde kullanılamaz (NASA logosu kamu malı değildir; NASA onayı ima edilmez). Prelinger/Internet Archive öğelerinde koleksiyon adına güvenilmez; yetim/telifli eser riski öğe bazlı `licenseurl` ile kontrol edilir.
-- AI üretimi videolar (`is_ai_generated: true`, "AI generated" etiketleri) varsayılan olarak dışlanır; indirilen stok videolar AI eğitimi/fine-tune veri setine sokulamaz (Pexels/Pixabay/Coverr koşulları).
+- AI üretimi videolar (`is_ai_generated: true`, "AI generated" etiketleri) varsayılan olarak dışlanır; indirilen stok videolar AI eğitimi/fine-tune veri setine sokulamaz (Pexels/Pixabay/Coverr koşulları). AI tespiti platform AI alanı yoksa başlık/etiket sezgiseldir; kesin değildir, şüpheli aday kare denetiminde elenir.
 
 ## 3. Ses (Audio) Güvenliği
 
-- Varsayılan `--sessiz` (`ffmpeg -an`): ses kanalı tamamen çıkarılır.
-- Sesli kullanım istenirse sadece `kamu-mali` veya ses lisansı doğrulanmış kaynak.
+- Varsayılan sessiz (`ffmpeg -an`): ses kanalı tamamen çıkarılır.
+- Sesli kullanım (`--sesli`) yalnız `kamu-mali` kaynakta açık istekle mümkündür; onay `onayla --sesli-onay` bayrağı ister, serbest-ticari kayıt sesli onaylanamaz.
 - Arka planda radyo / müzik / insan diyaloğu duyulan stok klip ticari projeye sokulmaz.
 - Telifli müzik izi bulunan video `ticari_durum: reddedildi` ile işaretlenir.
 - `denetle`, `credits.json` içindeki `sessiz: true` bayrağına güvenmez; `ffprobe -select_streams a` ile gerçek ses akışı kalmadığını doğrular ve dosya `sha256` özetini onayla karşılaştırır; uyuşmazsa onayı geçersiz sayar.
@@ -74,4 +74,4 @@ Aşağıdaki her biri `ticari_durum` alanını `engelli` / `manuel_dogrulama_ger
 - `riskler`: tespit edilen risk kategorilerinin listesi (`insan`, `marka`, `eser`, `hassas`, `lisans_kosullu`, `ses_riskli`)
 - `not`: denetim notu
 
-`onayla --karar uygun` sonrası `ticari_durum: onaylandi` ve `ticari_onay` kaydı eklenir. Onaysız kayıt `denetle` ile yakalanır ve ticari yüzeye girmez.
+`indir` / `kaydet` sonrası `ticari_degerlendirme.durum` `manuel_dogrulama_gerekli` başlar. `onayla --karar uygun` için `riskler` boş ve `durum != engelli` olmalıdır; `--risk <kategori>` işaretlenen kayıt engelli sayılır ve uygun onaylanamaz. Onay sonrası `ticari_durum: onaylandi` ve `ticari_onay` kaydı eklenir; `denetle` onaysız, eksik, bütünlüğü bozuk, riskli veya onaysız sesli kaydı yakalar (sorun varsa çıkış 8) ve ticari yüzeye girmez.

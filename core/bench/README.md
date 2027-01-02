@@ -1,7 +1,7 @@
 # Bench kayıtları
 
-Ölçüm: `node core/sp-core.mjs bench [--gate]` — `cases.json` (51 vaka: skill başına 3 dev + 2 heldout
-olumlu, 8 olumsuz, 2 sınır). Sayım: hit = beklenen skill birincil top-5 içinde; `composes`
+Ölçüm: `node core/sp-core.mjs bench [--gate]` — `cases.json` (54 vaka: 25 dev + 16 heldout
+olumlu, 7 dev + 3 heldout olumsuz, 2 dev + 1 heldout sınır). Sayım: hit = beklenen skill birincil top-5 içinde; `composes`
 pointer'ları nötr; beklenti dışı birincil öneri yanlış tetiktir. Baz çizgisi: 3×(ad token) +
 1×(açıklama token) örtüşmesi, puan > 0 kapısı, en çok 5.
 Kapı kuralı (spec §5.1, kullanıcı kararı 2026-12-15 ile mutlak tabanlara çevrildi): seviye 0 yalnız
@@ -167,3 +167,16 @@ Açıklama toplamı 499 → 447 token; tetik ve açıklamalarda ek ayar yapılma
 | heldout (n=20) | %100 | %0 | %100 | %80 |
 
 Hüküm: **seviye 1** — doğru@5 %100 ≥ %50 tabanı; yanlış tetik %0 ≤ %35 tavanı ve bazın (%87/%80) altında.
+
+## sp-video-tedarik inceleme düzeltmeleri — 2027-01-02
+
+`sp-video-tedarik` inceleme turu düzeltmeleri (24 bulgu + sadeleştirme) sonrası açıklama güncellendi
+(`filigransız video` / `sessiz video` tetikleri eklendi); 2 dev negatif (YouTube/HLS, AI video üretimi) ve
+1 dev sınır vakası (olumsuzlamalı stok video tedariki) eklendi (toplam 54 vaka). Tetiklerde ek ayar yapılmadı:
+
+| Küme | Resolver doğru@5 | Resolver yanlış | Baz doğru@5 | Baz yanlış |
+| --- | --- | --- | --- | --- |
+| dev (n=34) | %100 | %0 | %100 | %85 |
+| heldout (n=20) | %100 | %0 | %100 | %80 |
+
+Hüküm: **seviye 1** — doğru@5 %100 ≥ %50 tabanı; yanlış tetik %0 ≤ %35 tavanı ve bazın (%85/%80) altında.

@@ -19,9 +19,9 @@ Tarayıcı yolu yalnız şu durumlarda kullanılır:
    - Yoksa `<video>` ve `<source>` etiketlerindeki `currentSrc` / `src` adreslerini ve `videoWidth` / `videoHeight` değerlerini oku. Önizleme düşük çözünürlüklü (`_preview.mp4`, `_small.mp4`) ise indirme bağlantısındaki tam çözünürlüklü `.mp4` varlığını tercih et.
    - Gerekirse ağ isteklerini inceleyerek `media` / `.mp4` isteklerini kontrol et.
    - Sayfa/DOM kara listesi: `premium`, `watermark`, `sponsored`, `istockphoto`, `shutterstock`, `plus` (`Premium`/`Plus` plan etiketi), `_preview`/`_small` düşük çözünürlük, HLS/DASH (`m3u8`/`mpd`) içeren URL veya DOM sınıfları; bunlardan herhangi biri varsa adayı atla.
-4. **Özgün dosyayı indir:** `kaydet --url <video-url> --referer <sayfa-url> --sayfa-url <sayfa-url> --lisans "<lisans>" --lisans-sinifi <kamu-mali|serbest-ticari> --ad <seo-ad> --sessiz`.
+4. **Özgün dosyayı indir:** `kaydet --url <video-url> --referer <sayfa-url> --sayfa-url <sayfa-url> --lisans "<lisans>" --lisans-sinifi <kamu-mali|serbest-ticari> --lisans-url <lisans-url> --ad <seo-ad>`.
    - `--referer` yalnız tarayıcının doğal gönderdiği sayfa adresidir; sahte başlık veya DRM / token atlatma kullanılmaz.
-5. **Tarayıcı indirmesiyle geldiyse:** Dosya tarayıcı üzerinden diske indiyse `kaydet --dosya <yerel-yol> --sayfa-url <sayfa-url> --varlik-url <video-url> --lisans "<lisans>" --lisans-sinifi <sınıf> --yontem tarayici --ad <seo-ad> --sessiz` ile arşive al; araç otomatik olarak `ffprobe` doğrulamasını, poster üretimini ve hibrit denetim tablosunu çıkarır.
+5. **Tarayıcı indirmesiyle geldiyse:** Dosya tarayıcı üzerinden diske indiyse `kaydet --dosya <yerel-yol> --sayfa-url <sayfa-url> --varlik-url <video-url> --lisans "<lisans>" --lisans-sinifi <sınıf> --lisans-url <lisans-url> --yontem tarayici --ad <seo-ad>` ile arşive al; araç otomatik olarak `ffprobe` doğrulamasını, poster üretimini ve hibrit denetim tablosunu çıkarır.
 
 ## 3. Önerilen Sayfa Bağlamı Seçicileri
 
@@ -59,12 +59,12 @@ Aşağıdaki durumlar tespit edilirse o aday **atlanır**, sonraki kaynağa geç
 ## 5. Denetim Listesi (Kurucu)
 
 - [ ] Lisans `serbest-ticari` veya `kamu-mali` olarak sayfada onaylandı.
-- [ ] Sayfa ve lisans URL'si `credits.json` içinde `sayfa_url` ve `lisans_url` olarak kaydedildi.
+- [ ] Sayfa ve lisans URL'si `credits.json` içinde `sayfa_url` ve `lisans_url` olarak kaydedildi (`--sayfa-url` ve `--lisans-url` zorunlu).
 - [ ] Özgün `.mp4` / `.webm` / `.mov` dosyası bulundu (önizleme değil, tam çözünürlük).
 - [ ] Sponsorlu kutu / filigran / ekran arayüzü kalıntısı yok.
 - [ ] `--referer` sadece sayfanın kendi adresi; sahte başlık yok.
 - [ ] HLS / DRM akışı yok.
-- [ ] `kaydet --sessiz` ile ses kanalı çıkarıldı.
+- [ ] Varsayılan sessiz kodlama ile ses kanalı çıkarıldı (`--sesli` yalnız kamu-mali + açık istek).
 - [ ] Lisans bağlantısında `videoRestricted`/`Restricted License` yok (Mixkit).
 - [ ] Premium / watermark / sponsored / istockphoto / shutterstock kara listesi temiz.
 - [ ] AI üretimi video değil (AI videolar varsayılan olarak dışlanır).

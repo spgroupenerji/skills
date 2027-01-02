@@ -1,1 +1,1 @@
-Pillow>=13,<14
+# Ek Python bağımlılığı yok; ffmpeg ve ffprobe sistemde bulunmalıdır.

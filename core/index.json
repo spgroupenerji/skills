@@ -7,7 +7,7 @@
     "sp-kod-dizin-yapisi": "e2b1e8c027a11978d3cc87e95f6cb8fdc6b4b814c3cf41eb07b98ed827e07ccd",
     "sp-kutuphane-ara": "82312108e069ddfcaebd304d59f1bde382786166167b3d8ecab5a81cb7a90d9e",
     "sp-php-spa-donusumu": "8ee4562afd7bbc4b83b994544e62e4502361a2ccc162a6ec2b939be6598b25e1",
-    "sp-video-tedarik": "5a8682ef0d37745cf3e2974b5737c6cd660bc43f131d0d31e42ec0517547ff84",
+    "sp-video-tedarik": "0edc36749a090c69db1da254d75f84416151538cc5beb420e0e51656f54b8314",
     "sp-zen-dizayn": "3d3a2524f57f6637a25a7666032984cd9b360286efa4a3492273898311b3ede5"
   },
   "skilller": [
@@ -364,39 +364,39 @@
     {
       "id": "sp-video-tedarik",
       "ad": "sp-video-tedarik",
-      "aciklama": "Güvenli video tedariki: stok/açık arşiv, tarayıcı yakalama, FFmpeg dönüştürme, çok kareli denetim, credits.json. Kullan: stok video bul/indir, arka plan/B-roll, kırp/optimize et. Kullanma: AI üretimi, HLS/DRM kazıma, YouTube/sosyal medya.",
-      "surum": "v202701010326",
+      "aciklama": "Video tedariki: stok video, açık arşiv, filigransız video, sessiz video, arka plan/B-roll, video tedarik/indir, kırpma/optimize. Kullanma: AI video üretimi, HLS/DRM/youtube/sosyal medya kazıma.",
+      "surum": "v202701020255",
       "yol": "sp-video-tedarik/SKILL.md",
-      "aciklamaKarakter": 238,
+      "aciklamaKarakter": 193,
       "govde": {
-        "satir": 140,
-        "karakter": 19577,
-        "tahminToken": 4895
+        "satir": 133,
+        "karakter": 19170,
+        "tahminToken": 4793
       },
       "referanslar": [
         {
           "yol": "references/tarayici-video-yakalama.md",
-          "bayt": 6753
+          "bayt": 6883
         },
         {
           "yol": "references/ticari-guvenlik-video.md",
-          "bayt": 6132
+          "bayt": 6645
         },
         {
           "yol": "references/video-api-sozlesmesi.md",
-          "bayt": 9573
+          "bayt": 11064
         },
         {
           "yol": "requirements.txt",
-          "bayt": 15
+          "bayt": 78
         },
         {
           "yol": "scripts/test_video_tedarik.py",
-          "bayt": 18159
+          "bayt": 48632
         },
         {
           "yol": "scripts/video_tedarik.py",
-          "bayt": 65154
+          "bayt": 97775
         }
       ],
       "tetikler": [
