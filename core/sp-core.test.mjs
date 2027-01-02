@@ -1101,7 +1101,7 @@ function taklitUzakKur({ etiketsizCommit = false } = {}) {
     GIT_COMMITTER_NAME: 'sp-test',
     GIT_COMMITTER_EMAIL: 'sp-test@example.com',
     GIT_CONFIG_COUNT: '1',
-    GIT_CONFIG_KEY_0: `url.${kaynak.replaceAll('\\', '/')}\\.insteadOf`,
+    GIT_CONFIG_KEY_0: `url.${kaynak.replaceAll('\\', '/')}.insteadOf`,
     GIT_CONFIG_VALUE_0: 'https://github.com/spgroupenerji/skills.git',
   }
   const gitKok = (args) => gitKomutu(kaynak, ortam, ...args)
